@@ -30,9 +30,17 @@ Validated three independent ways (figures in
 
 | Check | Figure | Result |
 |---|---|---|
-| Extraction (autodiff vs. central difference on the network's own output) | `fig3_extraction` | agree to 2.2e-3 of peak; both theoretical error exponents (−2 roundoff, +2 truncation) recovered |
+| Extraction (autodiff vs. central difference on the network's own output) | `fig3_extraction` | agree to 2.2e-3 of peak; both theoretical error exponents (−2 roundoff, +2 truncation) recovered — an extraction/implementation check only; it says nothing about density accuracy |
 | Self-consistency (analytic density vs. a 40,000-path MC reprice of the same learned local vol) | `fig6_selfconsistency` | KS ≤ 0.0047 across all five maturities |
 | Shape vs. realised path (Nicolas's discounted-DAX method) | `fig5_realised` | both left-skewed in the same direction; explicitly not a formal test (one ℙ-path vs. a ℚ-density) |
+
+**Publication-figure revision (2026-09-25).**
+[`density_validation/`](../Synthetic_Data_Tensorflow_Advanced/density_validation/README.md) reorganises this evidence into three journal figures under `presentation/figures/forward_density/pub3/`:
+1. A synthetic ground-truth benchmark: raw-quote FD vs NN + autodiff from the same noisy quotes.
+2. DAX raw quotes vs the calibration.
+3. The h-sweep extraction check, as an appendix figure.
+
+The README there lists deck claims that should be revised. In particular, the DAX raw-FD "36/207 negative" values all lie within the 0.001 price-rounding bound: the quoted prices are piecewise-linear in K. The 11-panel `forward_test/d2C_dK2_nn_vs_fd_7aug.png` is a development artifact, not a paper figure.
 
 Explicit scope, per the deck's own closing slide: this is the market's
 risk-neutral view on that one day, not a ℙ-measure forecast.

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Fig 1 noise sweep: 4 IV-noise levels x 2 seeds = 8 exp_k calibrations (PBS array 0-7).
+#PBS -N fig1_sweep
+#PBS -q gpu_a100_zsq
+#PBS -P gs_spms_zhisong.qu
+#PBS -l select=1:ncpus=8:ngpus=1:mem=32gb
+#PBS -l walltime=08:00:00
+#PBS -J 0-7
+#PBS -o /home/ameirshaa.akberali/LocalVolatility-experiments/density_sweep_20260924/logs/
+#PBS -e /home/ameirshaa.akberali/LocalVolatility-experiments/density_sweep_20260924/logs/
+set -euo pipefail
+ROOT=/home/ameirshaa.akberali/LocalVolatility-experiments/density_sweep_20260924
+PY=/home/ameirshaa.akberali/miniconda3/envs/tf216/bin/python
+LEVELS=(0.000 0.000 0.001 0.001 0.003 0.003 0.010 0.010)
+SEEDS=(1 2 1 2 1 2 1 2)
+i=${PBS_ARRAY_INDEX}
+L=${LEVELS[$i]}; S=${SEEDS[$i]}
+# The A100 node segfaults inside TF GPU kernels (tf.exp, job 3935450); CPU on the same node
+# works (~0.1 s/epoch), so train on CPU.
+export OMP_NUM_THREADS=8 TF_CPP_MIN_LOG_LEVEL=1 CUDA_VISIBLE_DEVICES=""
+cd $ROOT/adv
+echo "=== case s=$L seed=$S start $(date) on $(hostname) ==="
+$PY -c "import tensorflow as tf; print('TF', tf.__version__, tf.config.list_physical_devices('GPU'))"
+$PY -u density_validation/train_noise_case.py \
+    --dataset density_validation/fig1_data/quotes_s${L}_seed${S}.npz \
+    --out $ROOT/runs/s${L}_seed${S} --seed $S
+echo "=== end $(date) ==="

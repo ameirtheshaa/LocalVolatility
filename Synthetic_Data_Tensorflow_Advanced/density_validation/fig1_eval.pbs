@@ -1,0 +1,20 @@
+#!/bin/bash
+# Fig 1 evaluation: runs after the training array (depend=afterany) and renders fig1_density.
+#PBS -N fig1_eval
+#PBS -q gpu_a100_zsq
+#PBS -P gs_spms_zhisong.qu
+#PBS -l select=1:ncpus=4:ngpus=1:mem=16gb
+#PBS -l walltime=00:45:00
+#PBS -W depend=afterany:3935453[].hpc-pbs-sched1
+#PBS -o /home/ameirshaa.akberali/LocalVolatility-experiments/density_sweep_20260924/logs/fig1_eval.out
+#PBS -e /home/ameirshaa.akberali/LocalVolatility-experiments/density_sweep_20260924/logs/fig1_eval.err
+set -uo pipefail
+ROOT=/home/ameirshaa.akberali/LocalVolatility-experiments/density_sweep_20260924
+PY=/home/ameirshaa.akberali/miniconda3/envs/tf216/bin/python
+export TF_CPP_MIN_LOG_LEVEL=2 CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg FIG1_RUNS=$ROOT/runs
+cd $ROOT/adv
+echo "=== fig1_eval start $(date) ==="
+ls -la $ROOT/runs/*/NN_phi_final.keras
+$PY -u density_validation/fig1_eval.py --plot
+echo "=== exit $? end $(date) ==="
+ls -la $ROOT/adv/presentation/figures/forward_density/pub3/
