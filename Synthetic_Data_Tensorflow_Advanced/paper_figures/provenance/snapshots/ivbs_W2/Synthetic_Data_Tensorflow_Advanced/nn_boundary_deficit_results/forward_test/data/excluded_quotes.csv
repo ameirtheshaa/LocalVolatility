@@ -1,0 +1,4 @@
+tau,K,market_price,C_f_raw,price_error,discounted_intrinsic,reason
+0.123,3800.0,1972.486,1970.8564560198881,-1.6295439801119755,1971.1600831744586,C_f_raw at/below discounted intrinsic -- Brent bracket has no root
+0.123,3900.0,1873.137,1871.414960628103,-1.7220393718969262,1871.6508748369442,C_f_raw at/below discounted intrinsic -- Brent bracket has no root
+0.123,4000.0,1773.828,1772.0110240805836,-1.8169759194163362,1772.14166649943,C_f_raw at/below discounted intrinsic -- Brent bracket has no root

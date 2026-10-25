@@ -1,0 +1,12 @@
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py
+index 9097253..2d00dc8 100644
+--- a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py
+@@ -35,6 +35,7 @@ RENDER_SCRIPTS = [
+     "pub_extraction.py",   # fig3_extraction, fig4_stepsize
+     "pub_realised.py",     # fig5_realised
+     "pub_consistency.py",  # fig6_selfconsistency, figA1_residual
++    "pub_selfconsistency.py",  # fig_selfconsistency (paper), figS_selfconsistency_all
+ ]
+ 
+ 

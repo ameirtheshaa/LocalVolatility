@@ -1,0 +1,1985 @@
+diff --git a/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md b/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md
+new file mode 100644
+index 0000000..d865bd6
+--- /dev/null
++++ b/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md
+@@ -0,0 +1,299 @@
++# Figures 7 and 8: market reconstruction and Black-Scholes benchmark
++
++Two additional figures for the forward-density deck (`journal_forward_density.tex`),
++built entirely from the frozen 7 Aug 2001 exp_k calibration (`nbexpk7`) — no
++retraining. Pipeline: `pub_compute_ivbs.py` (the one TensorFlow step) →
++`pub_ivbs_analysis.py` (deterministic, TF-free) → `pub_ivsmile.py` / `pub_bsbench.py`
++(render). All numbers below are pulled from `data/ivbs_metrics.json`, the same file
++`pub_captions.py` reads to emit the deck's `\FD*` macros.
++
++## Quote set — checked, not assumed
++
++The 7 Aug 2001 CSV carries an `Active` column (411/421 rows overall, 207/217 among
++the calls). **Neither the training loader**
++(`dupire_pipeline.PDFAnalyzer.from_market_csv`) **nor** `forward_test.load_quotes`
++**filters on it** — both keep every row of the requested option type and nothing
++else. So the calibration was fit to **all 217 calls**, not the 207 Active ones. That
++makes all 217 calls the primary quote set here, matching the training loader
++exactly; the 207 Active-only calls are a supporting subset only. The
++`pub_captions.py` comment that used to claim "the calibration consumes the active
++calls only" was wrong and has been corrected alongside this work.
++
++## Figure 7 — density-reconstructed calls vs. the market smile
++
++**What it shows.** The recovered density `f(K) = e^{rT} d²C_NN/dK²` is integrated
++back into call prices — `C_f(K) = e^{-rT}∫_K^U (S-K) f(S) dS` by trapezoid on
++`K∈[100,15000]`, **never from `C_NN` directly** — and those reconstructed prices are
++inverted to Black-Scholes implied vol via the same Brent solver used everywhere else
++in this study. Three of the five quoted maturities (τ = 0.123, 0.373, 0.871) are
++shown as compact panels in x = log(K/F_T): market quotes as open circles, the
++density-reconstructed curve solid, small filled markers at the actual quote strikes.
++
++**Numbers (IV space).** Overall implied-vol RMSE 1.77 vol points (MAE 0.91, worst
++13.41) across 214 invertible quotes of 217. Per maturity:
++
++| τ | n | RMSE | MAE | max | central RMSE | wing RMSE | up mean (n) | down mean (n) |
++|---|---|------|-----|-----|---------------|-----------|-------------|-----------------|
++| 0.123 | 55 | 2.86 | 1.68 | 13.41 | 0.70 | 3.21 | +1.27 (15) | **−5.73 (9)** |
++| 0.200 | 31 | 0.50 | 0.41 | 1.13  | 0.37 | 0.56 | −0.90 (3)  | −0.62 (2) |
++| 0.373 | 62 | 1.70 | 1.07 | 3.86  | 0.21 | 1.88 | **−2.55 (22)** | −0.29 (13) |
++| 0.603 | 33 | 0.64 | 0.31 | 2.97  | 0.16 | 0.69 | −0.18 (8)  | +0.49 (8) |
++| 0.871 | 33 | 0.69 | 0.39 | 2.42  | 0.06 | 0.77 | −0.64 (11) | +0.19 (8) |
++
++"up"/"down" = signed mean IV error (density-reconstructed − market, vol points) on
++the upside wing x>0.15 / downside wing x<−0.15. Pooled across all maturities: upside
++mean **−0.82** vol points (n=59), downside mean **−1.28** (n=40, dominated by the
++τ=0.123 outlier below).
++
++**The upside wing is systematically under-priced, at every maturity, and this is
++the calibrated surface's own doing, not an integration artefact of Figure 7's
++reconstruction.** `C_f≈C_NN` to ≤6×10⁻⁴ currency units everywhere (see the
++self-check below), so the reconstructed calls are, to that precision, exactly what
++the calibrated network itself prices — the IV shortfall for x≳0.2 (visible in Fig 7
++panels b/c at τ=0.373, 0.871) reflects the network under-pricing OTM calls, not a
++reconstruction error. **Consequence for Figure 8: the thinner right tail of the
++recovered density relative to BS cannot be attributed to a market feature** — it is
++downstream of this same under-fit. `Q(S_T>1.2F_T)` is reported in
++`moments_quantiles_tails.csv` for completeness but is not used as an economic
++result anywhere in this study.
++
++**The downside wing is good from τ≥0.2 on** (signed mean error within ±0.9 vol
++points, no systematic sign), which is what licenses reading Figure 8's
++`Q(S_T<0.8F_T)` comparison economically at those maturities. **At τ=0.123 the
++downside fit is poor** (mean −5.73 vol points over 9 quotes): these are deep-ITM
++calls at short maturity, and 0.8·F_T≈4625 there sits at x≈−0.22, inside that
++badly-fit region (nearest quote K=4600, IV error −4.12 vol points) — see the
++resolution flag on the τ=0.123 tail ratio below.
++
++**Price-space metrics** (index points; the vol-point view above is vega-blind and
++blows up on tiny-vega deep-ITM/short-maturity quotes — e.g. K=4100 at τ=0.123 has a
++price error of ~1.9 index points but a 13.4-vol-point IV error): overall RMSE 2.64,
++MAE 2.03, max 8.80 (70.1% relative RMSE, driven by the deep-OTM quotes where the
++market price itself is small). Per-maturity price RMSE ranges 2.09–3.24, roughly flat
++across maturities — unlike the IV-space RMSE, which is τ=0.123-dominated. BS vega at
++each quote (using the market IV) is reported in `iv_reconstruction_by_quote.csv`.
++
++**Excluded quotes (3, all τ=0.123): reconstructed IV is undefined** because `C_f_raw`
++sits at or below the discounted intrinsic value, so the Brent bracket has no root:
++
++| τ | K | market price | C_f_raw | price error | discounted intrinsic |
++|---|---|---------------|---------|--------------|------------------------|
++| 0.123 | 3800 | 1972.486 | 1970.856 | −1.63 | 1971.160 |
++| 0.123 | 3900 | 1873.137 | 1871.415 | −1.72 | 1871.651 |
++| 0.123 | 4000 | 1773.828 | 1772.011 | −1.82 | 1772.142 |
++
++All three are ≤2 index points off — this is the same deep-ITM/near-zero-vega
++conditioning as the large IV errors above, not a distinct failure mode; `n_excluded`
++is reported per maturity and overall in `ivbs_metrics.json`.
++
++**Self-check.** `C_f ≠ C_NN`: max|C_f − C_NN| is nonzero at every maturity
++(3.2e-4 to 6.3e-4 currency units) but tiny — the truncation and quadrature error the
++reconstruction carries, not a bug that would make the two identical.
++
++**Round-trip.** Repricing the recovered implied vols with `bs_call` reproduces
++`C_f` to at most 2.6e-8 (< 1e-8·S0 = 5.75e-5) at every maturity.
++
++## Figure 8 — against a Black-Scholes economic benchmark
++
++**What it shows.** Panel (a): the recovered density against a lognormal at the
++ATM-forward vol, τ=0.373 (widest quote range), plotted as g(x)=f(K)K in
++x=log(S_T/F_T), x-axis restricted to the reliable support
++`[log(3600/F_T), log(10000/F_T)]`, so the Jacobian from K to log-moneyness is
++explicit and neither curve is shown where it isn't evaluated on trained ground.
++Panel (b): Q(S_T<0.8F_T) against τ for both densities, **downside only** (see the
++upside-confound note above) — included because the two curves visibly diverge as τ
++grows, which panel (a) alone (one τ) cannot show. The τ=0.123 point is drawn as an
++open marker because it is not well resolved (see below).
++
++**ATM vol** (linear interpolation of the market IV in x=log(K/F_T) between the two
++quoted strikes bracketing x=0; none of the five maturities needed the
++outside-the-quoted-range fallback):
++
++| τ | F_T | σ_ATM | bracket K |
++|---|-----|-------|-----------|
++| 0.123 | 5780.88 | 19.47% | 5750 / 5800 |
++| 0.200 | 5798.71 | 20.19% | 5750 / 5800 |
++| 0.373 | 5838.98 | 21.05% | 5800 / 5850 |
++| 0.603 | 5892.95 | 21.44% | 5800 / 5900 |
++| 0.871 | 5956.46 | 21.83% | 5900 / 6000 |
++
++### Moments are contaminated by extrapolation on the full support — fixed
++
++Checking directly from `ivbs_arrays.npz`: the full-support ([100,15000])
++central-moment skew at τ=0.123 is **+0.82**, but restricted to the trained band
++[3600,10000] (renormalised) it is **−0.59**. The flip is caused by K≈135–2000, where
++f<0 (neg. mass ≈ −7×10⁻⁴) plus a compensating positive lobe near K→0 — both
++entirely extrapolated, no quotes anywhere near there. Reporting the naive
++full-support skew as "the" shape statistic would have been reading extrapolation
++noise as signal. Four changes were made in response:
++
++1. **The headline shape statistic is now quantile (Bowley) skew**,
++   `(q95+q05−2·q50)/(q95−q05)`, computed from the same three quantiles already
++   reported. It is bounded, insensitive to a small amount of mass sitting anywhere
++   outside the quantile window, and does not flip sign from a compensating
++   far-tail dipole the way a central moment does.
++2. **Trained-band-conditional moments** (renormalised on [3600,10000] only) are
++   reported alongside the full-support ones, labelled `_cond`.
++3. **Full-support mean is kept** for the forward check (mean is far less
++   extrapolation-sensitive than the third moment — see below); full-support
++   variance and central-moment skew are explicitly labelled
++   extrapolation-sensitive.
++4. **`skew_frac_below_3600`** reports what fraction of the full-support third
++   central moment comes from K<3600, so the contamination is quantified, not just
++   asserted.
++
++**Bowley (quantile) skew, market vs BS** (full support / trained-band conditional):
++
++| τ | mkt full | mkt cond | bs full | bs cond | central skew (full) | % from K<3600 |
++|---|----------|----------|---------|---------|----------------------|-----------------|
++| 0.123 | −0.159 | −0.160 | +0.056 | +0.056 | +0.821 | **+186%** |
++| 0.200 | −0.169 | −0.164 | +0.074 | +0.074 | −0.211 | −164% |
++| 0.373 | −0.164 | −0.138 | +0.105 | +0.106 | −0.494 | +55% |
++| 0.603 | −0.157 | −0.103 | +0.136 | +0.138 | −0.460 | +106% |
++| 0.871 | −0.146 | −0.067 | +0.166 | +0.170 | −0.377 | +154% |
++
++Bowley skew is **consistently negative for the market density and consistently
++positive for BS at every maturity** — a robust finding the contaminated
++full-support central skew obscured at the shortest maturity (where it read
+++0.82, the opposite sign). This, not the central-moment skew, is now the
++figure's and the deck's headline shape statistic.
++
++**Moments/quantiles/tails (market vs BS)**, from `moments_quantiles_tails.csv`
++(full-support values shown; mean is the forward check, sd/skew are
++extrapolation-sensitive — see Bowley table above for the robust statistic):
++
++| τ | side | mean | sd | q05 | q50 | q95 | Q(S<0.8F) |
++|---|------|------|----|-----|-----|-----|-----------|
++| 0.123 | market | 5783.6 | 404 | 5027 | 5820 | 6396 | 0.0125 |
++| 0.123 | bs | 5780.9 | 395 | 5155 | 5767 | 6453 | 0.0006 |
++| 0.373 | market | 5841.2 | 772 | 4430 | 5915 | 6981 | 0.0768 |
++| 0.373 | bs | 5839.0 | 754 | 4687 | 5791 | 7154 | 0.0473 |
++| 0.871 | market | 5958.8 | 1221 | 3749 | 6070 | 7799 | 0.1650 |
++| 0.871 | bs | 5956.4 | 1226 | 4173 | 5834 | 8157 | 0.1603 |
++
++(Full five-maturity table, plus the `_cond` rows, in `moments_quantiles_tails.csv`.)
++
++### Q(S<0.8F) ratio — resolved flags, and why τ=0.123 is not headlined
++
++Every α·F_T for α∈{0.8,1.2} sits inside the reliable support
++`[3600,10000]∩[quote range ± 250]` at every maturity (`reliable=True`
++throughout) — but "reliable" only checks the *support*, not the *fit quality*
++there. A second, independent flag, `resolved = reliable AND fit_ok`, checks the
++reconstruction's own IV error at the nearest quote to α·F_T against a 3-vol-point
++tolerance:
++
++| τ | ratio Q(S<0.8F) | nearest quote K | IV error there (vol pts) | resolved? |
++|---|-------------------|-------------------|-----------------------------|-----------|
++| 0.123 | **20.4** | 4600 | **−4.12** | **NO** |
++| 0.200 | 4.58  | 4800 | −0.52 | yes |
++| 0.373 | 1.62  | 4700 | −0.40 | yes |
++| 0.603 | 1.17  | 4800 | −0.25 | yes |
++| 0.871 | 1.03  | 4800 | −0.34 | yes |
++
++**τ=0.123's ratio of 20× is driven by a poorly-fit deep-ITM downside quote (K=4600,
++x≈−0.22, 4.1 vol points off) and is not well resolved — it is not headlined, and
++is marked with an open marker in Figure 8(b).** From τ=0.200 on, the nearest-quote
++IV error is under 0.6 vol points and the ratio is read as an economically
++meaningful, if still support-limited, comparison. `Q(S<0.8F)` itself is small under
++either model at short maturity (0.0006–0.0125), so even the resolved ratios at
++τ≥0.2 are ratios of small numbers and are reported with that caveat, not smoothed
++into a single headline number.
++
++## Density diagnostics (never clipped, never silently renormalised)
++
++| τ | mass | neg_mass | neg_frac | missing upper tail | missing lower tail |
++|---|------|----------|----------|---------------------|----------------------|
++| 0.123 | 0.99953 | −0.00075 | 5.4% | 3.3e-17 | 4.5e-4 |
++| 0.200 | 0.99957 | −0.00068 | 7.2% | 4.3e-17 | 4.1e-4 |
++| 0.373 | 0.99961 | −0.00067 | 6.5% | 7.6e-17 | 3.7e-4 |
++| 0.603 | 0.99964 | −0.00065 | 5.7% | 1.6e-16 | 3.5e-4 |
++| 0.871 | 0.99961 | −0.00073 | 5.8% | 3.8e-16 | 3.8e-4 |
++
++The missing-upper-tail contribution (beyond K=15000) is negligible at every
++maturity (≤4e-16). The "missing lower tail" (below K=100) assumes the true density
++integrates to 1 over all of (0,∞), which is only exact for the analytic lognormal
++fixture in the unit tests — for the NN density, evaluated deep outside its trained
++band `[3600,10000]`, this number should be read as an order-of-magnitude diagnostic,
++not a precise mass accounting. Negative density touches 5–7% of grid points at
++every maturity, all consistent with the extrapolated region outside the quoted
++strikes documented already in Fig 4's caveat; it is reported here as-is, per the
++project's hard rule against clipping or renormalising primary results.
++
++## Grid convergence
++
++`C_f` at the ATM strike, evaluated on three step sizes dK = 2.5, 1.25, 0.625
++(n = 5961, 11921, 23841 points on `K∈[100,15000]`):
++
++| dK | τ=0.123 | τ=0.200 | τ=0.373 | τ=0.603 | τ=0.871 |
++|----|---------|---------|---------|---------|---------|
++| 2.5   | 163.274004 | 215.804885 | 297.624513 | 382.700597 | 468.337874 |
++| 1.25  | 163.274390 | 215.805177 | 297.624725 | 382.700764 | 468.337996 |
++| 0.625 | 163.274484 | 215.805248 | 297.624779 | 382.700807 | 468.338027 |
++
++Each halving of dK shrinks the change by roughly 4x (e.g. τ=0.123:
++Δ(2.5→1.25)=3.9e-4, Δ(1.25→0.625)=9.4e-5, ratio ≈4.1), consistent with the
++trapezoid rule's second-order convergence (also unit-tested against an analytic BS
++reference in `tests/test_ivbs_core.py`). dK=0.625 was used throughout as the
++primary grid; the full three-level compute took under 2 seconds wall time (well
++inside the 60s local-run budget — see `data/ivbs_provenance.json`).
++
++## Compute provenance
++
++No retraining anywhere on this path: only `load_weights()` is called on
++`NN_phi_final.keras` / `NN_eta_final.keras`, verified two ways — (1) a static
++source-text check that `.fit(`/`.compile(` do not appear on the functions actually
++called, and (2) SHA-256 file hashes taken before load, after load, and after the
++full compute pass, all identical. Jacobian cross-check (autodiff ∂²C/∂K² vs. central
++finite difference of `call_nn`, 20 points per maturity in the trained band): max
++relative disagreement 1.5e-3.
++
++## What this is, and is not
++
++Per the study's five-question evidentiary structure: **Figures 1, 2 and 4 are
++fidelity checks** (does the extraction machinery do what it claims), **Figure 3 is
++qualitative** (does the shape look plausible), and **Figure 6 is an
++internal-consistency check** (does the analytic density agree with an independent
++Monte Carlo simulation of its own implied dynamics). **Figures 7 and 8 here are
++also checks of specific, narrower claims, not independent validations of the model
++overall:**
++
++- **Figure 7 is an in-sample reconstruction, not a prediction.** The same 217 quotes
++  that calibrated the surface are the quotes being reconstructed against. There is
++  no bid/ask in this dataset, so no within-spread fraction can be reported — only
++  the RMSE/MAE/max against the single quoted price.
++- **Figure 8 is an interpretation, not a validation.** The benchmark depends
++  entirely on the ATM-vol rule (linear interpolation in log-moneyness between the
++  two bracketing quotes) and is reported only where the relevant threshold
++  (α·F_T for α∈{0.8,1.2}) falls inside the reliable support. A different ATM-vol
++  convention (e.g. a smile fit instead of two-point interpolation) would shift
++  every number in this figure's table by a small but nonzero amount; the point of
++  the figure is the qualitative divergence pattern across maturity, not the
++  precise ratio at any one τ.
++
++Neither figure should be read as "the LV surface correctly prices the market" in a
++generalisation sense — both are checks that the density this study extracted is
++self-consistent with the same prices it came from (Fig 7) and interpretable against
++a textbook reference (Fig 8), which is what the two figures are captioned to claim
++and no more.
++
++## Files
++
++- `ivbs_core.py` — pure numpy/scipy core (no TensorFlow), unit-tested in
++  `tests/test_ivbs_core.py` against a synthetic Black-Scholes ground truth.
++- `pub_compute_ivbs.py` — the one TF step; writes `data/ivbs_arrays.npz` and
++  `data/ivbs_provenance.json`.
++- `pub_ivbs_analysis.py` — deterministic, TF-free; writes `data/ivbs_metrics.json`
++  and the CSVs `iv_reconstruction_by_quote.csv` (now also carries `price_error`,
++  `price_error_pct`, `bs_vega`, `iv_undefined`), `iv_metrics_by_maturity.csv` (now
++  also `mean_err_upside`/`mean_err_downside`, `price_rmse`/`price_mae`/
++  `price_max_abs`, `n_excluded`), `density_diagnostics.csv`,
++  `bs_benchmark_params.csv`, `moments_quantiles_tails.csv` (now also `bowley_skew`,
++  the `_cond` trained-band rows, `skew_frac_below_3600`, and `resolved_0p8`/
++  `resolved_1p2`), `grid_convergence.csv`, and `excluded_quotes.csv`.
++- `pub_ivsmile.py` → `fig7_ivsmile.{pdf,png}`.
++- `pub_bsbench.py` → `fig8_bsbench.{pdf,png}`.
++- Registered in `pub_all.py` (compute gated behind `--recompute`, analysis and
++  render always run) and captioned via new `\FD*` macros in `pub_captions.py`.
++- Deck slides: `presentation/journal_forward_density.tex`, "Turning the density
++  back into calls" (Figure 7) and "Against a textbook lognormal" (Figure 8),
++  inserted after the self-consistency slide (Figure 6) and before "The claim".
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/ivbs_core.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/ivbs_core.py
+new file mode 100644
+index 0000000..8b168aa
+--- /dev/null
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/ivbs_core.py
+@@ -0,0 +1,294 @@
++#!/usr/bin/env python3
++r"""Pure numpy/scipy core for the market-reconstruction (Fig 7) and BS-benchmark (Fig 8)
++figures.  Deliberately has NO TensorFlow import, so it is fast to unit-test
++(tests/test_ivbs_core.py) and can be imported by the analysis script without paying the
++TF-load cost a second time.
++
++Conventions (shared with forward_test.py / d2surface.py, duplicated here rather than
++imported so this module stays TF-free):
++    S0 = 5752.51, r = 0.04, q = 0.  Forward F_T = S0 e^{rT}.
++    Calls are quoted, so C(K,T) = e^{-rT} E[(S_T-K)^+] and the risk-neutral density on
++    strikes is f(K) = e^{rT} d^2C/dK^2 (per unit K).
++
++bs_call / implied_vol below are bit-for-bit the same formulas as forward_test.bs_call /
++forward_test.implied_vol (branch-free BS price, Brent inversion) -- checked by
++tests/test_ivbs_core.py against forward_test's own outputs when TF is available, and
++kept here as an independent, TF-free copy so pub_ivbs_analysis.py never needs to import
++TensorFlow.
++"""
++import numpy as np
++from scipy.stats import norm
++from scipy.optimize import brentq
++from scipy.integrate import cumulative_trapezoid
++
++_trapz = getattr(np, "trapezoid", None) or np.trapz
++
++
++# ============================================================ Black-Scholes ====
++def bs_call(S, K, tau, sig, r):
++    """Black-Scholes call, q=0.  Branch-free: works for scalars and arrays alike."""
++    S, K, tau, sig = np.broadcast_arrays(*(np.asarray(v, float) for v in (S, K, tau, sig)))
++    v = np.where((sig > 0) & (tau > 0), sig * np.sqrt(np.maximum(tau, 0.0)), np.nan)
++    with np.errstate(divide="ignore", invalid="ignore"):
++        d1 = (np.log(S / K) + (r + 0.5 * sig ** 2) * tau) / v
++        bs = S * norm.cdf(d1) - K * np.exp(-r * tau) * norm.cdf(d1 - v)
++    intrinsic = np.maximum(S - K * np.exp(-r * tau), 0.0)
++    return np.where(np.isfinite(bs), bs, intrinsic)
++
++
++def bs_vega(S, K, tau, sig, r):
++    """Analytic BS vega = S sqrt(tau) phi(d1) (per unit vol, e.g. dC for d_sigma=1)."""
++    S, K, tau, sig = (np.asarray(v, float) for v in (S, K, tau, sig))
++    v = sig * np.sqrt(tau)
++    with np.errstate(divide="ignore", invalid="ignore"):
++        d1 = (np.log(S / K) + (r + 0.5 * sig ** 2) * tau) / v
++    return S * np.sqrt(tau) * norm.pdf(d1)
++
++
++def bs_dCdK(S, K, tau, sig, r):
++    """Analytic dC/dK = -e^{-r tau} N(d2).  Used only by the tests as an independent
++    check of upper_tail_price / mass_diagnostics against a closed form."""
++    S, K, tau, sig = (np.asarray(v, float) for v in (S, K, tau, sig))
++    v = sig * np.sqrt(tau)
++    d1 = (np.log(S / K) + (r + 0.5 * sig ** 2) * tau) / v
++    d2 = d1 - v
++    return -np.exp(-r * tau) * norm.cdf(d2)
++
++
++def implied_vol(P, S, K, tau, r):
++    """Brent inversion of bs_call.  NaN when the quote sits outside no-arbitrage bounds.
++
++    Identical logic to forward_test.implied_vol (same bracket, same tolerances); kept
++    as a separate scalar routine here so this module needs no TensorFlow import.
++    """
++    lo = max(S - K * np.exp(-r * tau), 0.0)
++    if not (lo + 1e-8 < P < S - 1e-8):
++        return np.nan
++    f = lambda s: float(bs_call(S, K, tau, s, r)) - P
++    try:
++        return brentq(f, 1e-4, 5.0, xtol=1e-10, maxiter=200)
++    except ValueError:
++        return np.nan
++
++
++def implied_vol_array(P, S, K, tau, r):
++    P, S, K, tau = (np.atleast_1d(np.asarray(v, float)) for v in (P, S, K, tau))
++    P, S, K, tau = np.broadcast_arrays(P, S, K, tau)
++    return np.array([implied_vol(p, s, k, t, r) for p, s, k, t in
++                      zip(P.ravel(), S.ravel(), K.ravel(), tau.ravel())]).reshape(P.shape)
++
++
++# ================================================== call reconstruction ====
++def reconstruct_calls(K_grid, f, T, r, strikes):
++    r"""C_f(K_i) = e^{-rT} \int_{K_i}^{U} (S-K_i) f(S) dS, by trapezoid on K_grid.
++
++    This is the TRUNCATED, RAW integral -- exactly what the grid supports, with no
++    tail correction and no renormalisation.  It is reported as the primary
++    reconstruction; upper_tail_price() below is the (separately labelled) correction
++    for the mass beyond U = K_grid[-1].
++
++    K_grid must be sorted ascending. For each strike K_i (K_i must lie within
++    [K_grid[0], K_grid[-1]) for the integral to include any interior points), the
++    integrand (S-K_i) f(S) is evaluated at K_i itself (where it is exactly zero) and
++    at every grid node strictly above K_i, then integrated by the trapezoid rule on
++    that node set -- so the result is a genuine Riemann-sum limit as the grid is
++    refined, not an ad hoc interpolation.
++    """
++    K_grid = np.asarray(K_grid, float)
++    f = np.asarray(f, float)
++    U = K_grid[-1]
++    out = np.empty(len(np.atleast_1d(strikes)), dtype=float)
++    for i, Ki in enumerate(np.atleast_1d(strikes).astype(float)):
++        mask = K_grid > Ki
++        nodes = np.concatenate([[Ki], K_grid[mask]])
++        vals = np.concatenate([[0.0], (K_grid[mask] - Ki) * f[mask]])
++        out[i] = np.exp(-r * T) * float(_trapz(vals, nodes))
++    return out if np.ndim(strikes) else float(out[0])
++
++
++def upper_tail_price(C_U, dCdK_U, U, K_i, T, r):
++    r"""Analytic price contribution from S > U = K_grid[-1], NEVER added silently.
++
++    Derivation (integration by parts on C(K) = e^{-rT} E[(S-K)^+]):
++        \int_U^\infty (S-K_i) f(S) dS
++            = \int_U^\infty (S-U) f(S) dS + (U-K_i) \int_U^\infty f(S) dS
++            = e^{rT} C(U) + (U-K_i) * (-e^{rT} dC/dK|_U)
++    so, after re-applying the e^{-rT} discount,
++        tail price = C(U) + (U - K_i) * (-dC/dK|_U).
++    T, r are accepted for API symmetry with reconstruct_calls/mass_diagnostics; the
++    discount factor cancels out of the algebra above and does not appear explicitly.
++    """
++    return C_U + (np.asarray(U, float) - np.asarray(K_i, float)) * (-np.asarray(dCdK_U, float))
++
++
++def mass_diagnostics(K, f, r=None, T=None, dCdK_hi=None, dCdK_lo=None):
++    r"""Retained mass, negative-density mass, and (if the boundary slopes are
++    supplied) the missing tail mass on either side of the grid.
++
++    - mass: raw trapezoid \int f dK on the grid (no clipping).
++    - neg_mass / neg_frac: the mass and point-fraction where f < 0 -- reported, never
++      silently clipped away (HARD RULE: primary results are never renormalised).
++    - missing_upper_tail = e^{rT}(-dC/dK)|_U = \int_U^\infty f dS (exact identity;
++      needs dCdK_hi, r, T).
++    - missing_lower_tail = 1 - e^{rT}(-dC/dK)|_L (needs dCdK_lo, r, T; assumes the
++      TRUE density integrates to 1 over (0,\infty) -- exact for the analytic
++      lognormal test fixture, approximate for the NN density since its own total
++      mass is only known up to the retained-mass diagnostic itself).
++    """
++    K = np.asarray(K, float)
++    f = np.asarray(f, float)
++    mass = float(_trapz(f, K))
++    fneg = np.where(f < 0.0, f, 0.0)
++    out = dict(mass=mass, neg_mass=float(_trapz(fneg, K)),
++               neg_frac=float(np.mean(f < 0.0)), min_f=float(f.min()))
++    if dCdK_hi is not None and r is not None and T is not None:
++        out["missing_upper_tail"] = float(-np.exp(r * T) * dCdK_hi)
++    if dCdK_lo is not None and r is not None and T is not None:
++        mass_above_lo = float(-np.exp(r * T) * dCdK_lo)
++        out["missing_lower_tail"] = 1.0 - mass_above_lo
++    return out
++
++
++# ======================================================= ATM-forward vol ====
++def atm_forward_vol(K_quotes, iv_quotes, F):
++    """Linear interpolation of the market IV in x = log(K/F) between the two quoted
++    strikes bracketing x = 0 (i.e. K = F).  Returns (sigma_atm, info) with info
++    carrying the bracketing strikes and an `extrapolated` flag: True when F lies
++    outside the quoted range, in which case the nearest-strike IV is used instead
++    and the flag records that fallback.
++    """
++    K_quotes = np.asarray(K_quotes, float)
++    iv_quotes = np.asarray(iv_quotes, float)
++    order = np.argsort(K_quotes)
++    K_quotes, iv_quotes = K_quotes[order], iv_quotes[order]
++    x = np.log(K_quotes / F)
++
++    if x[0] > 0 or x[-1] < 0:
++        # F outside the quoted range: fall back to the nearest strike.
++        j = int(np.argmin(np.abs(x)))
++        return float(iv_quotes[j]), dict(extrapolated=True, K_lo=float(K_quotes[j]),
++                                          K_hi=float(K_quotes[j]), iv_lo=float(iv_quotes[j]),
++                                          iv_hi=float(iv_quotes[j]))
++    i = int(np.searchsorted(x, 0.0))
++    if x[i] == 0.0:
++        return float(iv_quotes[i]), dict(extrapolated=False, K_lo=float(K_quotes[i]),
++                                          K_hi=float(K_quotes[i]), iv_lo=float(iv_quotes[i]),
++                                          iv_hi=float(iv_quotes[i]))
++    i0, i1 = i - 1, i
++    x0, x1 = x[i0], x[i1]
++    w = -x0 / (x1 - x0)          # x=0 sits a fraction w of the way from x0 to x1
++    sigma = float((1 - w) * iv_quotes[i0] + w * iv_quotes[i1])
++    return sigma, dict(extrapolated=False, K_lo=float(K_quotes[i0]), K_hi=float(K_quotes[i1]),
++                        iv_lo=float(iv_quotes[i0]), iv_hi=float(iv_quotes[i1]))
++
++
++# =========================================================== lognormal ====
++def lognormal_pdf(S, F, sigma, T):
++    """f(S) with log S ~ N(log F - sigma^2 T/2, sigma^2 T); this is exactly the
++    Black-Scholes risk-neutral density of S_T under a forward F and flat vol sigma:
++    E[S] = F, and C_BS(K) = e^{-rT} E[(S-K)^+] reproduces bs_call(F e^{-rT}... )."""
++    S = np.asarray(S, float)
++    v2 = sigma ** 2 * T
++    mu = np.log(F) - 0.5 * v2
++    out = np.zeros_like(S)
++    pos = S > 0
++    out[pos] = np.exp(-0.5 * (np.log(S[pos]) - mu) ** 2 / v2) / (S[pos] * np.sqrt(2 * np.pi * v2))
++    return out
++
++
++def lognormal_quantile(p, F, sigma, T):
++    v2 = sigma ** 2 * T
++    mu = np.log(F) - 0.5 * v2
++    return np.exp(mu + norm.ppf(p) * np.sqrt(v2))
++
++
++def lognormal_moments(F, sigma, T):
++    """Analytic (mean, sd, skew) of the above lognormal -- for cross-checks."""
++    v2 = sigma ** 2 * T
++    mean = F
++    var = F ** 2 * (np.exp(v2) - 1.0)
++    skew = (np.exp(v2) + 2.0) * np.sqrt(np.exp(v2) - 1.0)
++    return float(mean), float(np.sqrt(var)), float(skew)
++
++
++# ============================================================== moments ====
++def moments(S, f, quantiles=(0.05, 0.50, 0.95), split_below=None):
++    """(mean, sd, skew, quantiles) of f over S by RAW trapezoid integration.
++
++    The mean/variance/skew are mass-normalised (divided by \\int f dS) because a
++    probability-weighted moment is only meaningful that way -- this is a property of
++    the *statistic*, not a renormalisation of f itself, and the realised mass is
++    returned alongside so a reader can see how far from 1 it was.
++
++    ALSO returns `bowley_skew` = (q95+q05-2*q50)/(q95-q05), the quantile
++    (Bowley-type) skewness from the SAME three quantiles this function already
++    computes. Unlike the central-moment `skew` above, it is bounded, robust to a
++    small amount of mass sitting anywhere outside the quantile window, and does not
++    flip sign because of a compensating positive/negative pair of far-tail lobes --
++    exactly the failure mode `skew` has on the full support here (see
++    docs/FORWARD_DENSITY_IV_BS.md). `quantiles` MUST include the values used for
++    `bowley_skew` (0.05, 0.50, 0.95 by default) for it to be computed; otherwise it
++    is NaN.
++
++    `split_below`, if given, additionally reports what fraction of the (raw,
++    mass-normalised) THIRD CENTRAL MOMENT integral comes from S < split_below --
++    i.e. how much of `skew` is being set by that region. A large-magnitude or
++    sign-flipping fraction is the signature of a moment contaminated by
++    extrapolation outside a trained/quoted region, which is exactly the diagnostic
++    this field exists for.
++    """
++    S = np.asarray(S, float)
++    f = np.asarray(f, float)
++    mass = float(_trapz(f, S))
++    w = f / mass
++    mean = float(_trapz(S * w, S))
++    var = float(_trapz((S - mean) ** 2 * w, S))
++    sd = float(np.sqrt(max(var, 0.0)))
++    skew = float(_trapz(((S - mean) / sd) ** 3 * w, S)) if sd > 0 else float("nan")
++    cdf = np.concatenate([[0.0], cumulative_trapezoid(w, S)])
++    cdf = cdf / cdf[-1]
++    qs = {float(p): float(np.interp(p, cdf, S)) for p in quantiles}
++    bowley = float("nan")
++    if 0.05 in qs and 0.5 in qs and 0.95 in qs and (qs[0.95] - qs[0.05]) != 0:
++        bowley = (qs[0.95] + qs[0.05] - 2 * qs[0.5]) / (qs[0.95] - qs[0.05])
++    out = dict(mass=mass, mean=mean, sd=sd, skew=skew, bowley_skew=bowley, quantiles=qs)
++    if split_below is not None and sd > 0:
++        z3 = ((S - mean) / sd) ** 3 * w
++        cum3 = np.concatenate([[0.0], cumulative_trapezoid(z3, S)])
++        total3 = cum3[-1]                      # == skew, by construction
++        below3 = float(np.interp(split_below, S, cum3))
++        out["split_below"] = float(split_below)
++        out["skew_frac_below_split"] = float(below3 / total3) if total3 != 0 else float("nan")
++    return out
++
++
++def tail_probs(S, f, F, alphas=(0.8, 1.2), support=None):
++    """Q(S < alpha F) and Q(S > alpha F) by mass-normalised grid CDF, for each alpha.
++
++    `support` = (lo, hi), the reliable strike band; if alpha*F falls outside it the
++    entry is flagged unreliable=True rather than silently reported.
++    """
++    S = np.asarray(S, float)
++    f = np.asarray(f, float)
++    mass = float(_trapz(f, S))
++    w = f / mass
++    cdf = np.concatenate([[0.0], cumulative_trapezoid(w, S)])
++    cdf = cdf / cdf[-1]
++    out = {}
++    for a in alphas:
++        thr = a * F
++        reliable = True if support is None else (support[0] <= thr <= support[1])
++        q_below = float(np.interp(thr, S, cdf))
++        out[float(a)] = dict(threshold=float(thr), Q_below=q_below,
++                              Q_above=1.0 - q_below, reliable=bool(reliable))
++    return out
++
++
++def jacobian_gK_to_gx(K, f):
++    """g(x) = f(K) K,  x = log K  (log-moneyness density from the strike density).
++    Returns (x, g).  \\int g dx must equal \\int f dK (Jacobian check)."""
++    K = np.asarray(K, float)
++    f = np.asarray(f, float)
++    x = np.log(K)
++    g = f * K
++    return x, g
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py
+index 9097253..17f9746 100644
+--- a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py
+@@ -35,8 +35,15 @@ RENDER_SCRIPTS = [
+     "pub_extraction.py",   # fig3_extraction, fig4_stepsize
+     "pub_realised.py",     # fig5_realised
+     "pub_consistency.py",  # fig6_selfconsistency, figA1_residual
++    "pub_ivsmile.py",      # fig7_ivsmile
++    "pub_bsbench.py",      # fig8_bsbench
+ ]
+ 
++# The one TF step for figs 7-8 (market reconstruction / BS benchmark), separate from
++# the older pub_compute.py cache: only runs with --recompute, same as pub_compute.py.
++IVBS_COMPUTE = "pub_compute_ivbs.py"
++IVBS_ANALYSIS = "pub_ivbs_analysis.py"   # TF-free, deterministic; always re-run
++
+ 
+ def run(script):
+     print(f"=== {script} ===")
+@@ -48,6 +55,8 @@ def run(script):
+ def main():
+     if "--recompute" in sys.argv:
+         run("pub_compute.py")
++        run(IVBS_COMPUTE)
++    run(IVBS_ANALYSIS)
+     for script in RENDER_SCRIPTS:
+         run(script)
+     run("pub_captions.py")
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py
+new file mode 100644
+index 0000000..c631f9e
+--- /dev/null
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py
+@@ -0,0 +1,134 @@
++#!/usr/bin/env python3
++r"""Figure 8 (deck numbering): the recovered density against a Black-Scholes economic
++benchmark -- a lognormal at the ATM-forward vol.
++
++Panel (a), tau=0.373 (the widest quote range of the five): the recovered density
++versus the BS lognormal, in log-moneyness x = log(S_T/F_T), plotted as
++g(x) = f(K) K so the Jacobian is explicit (solid vs dashed).
++
++Panel (b), included when it adds interpretation beyond panel (a): Q(S_T < 0.8 F_T)
++against tau for the market (reconstructed) and BS densities, wherever both are
++inside the reliable support -- panel (b) shows how the two disagree GROWS with
++maturity, which panel (a) (a single tau) cannot show; that is the interpretive
++content that justifies keeping it.
++
++Reads data/ivbs_arrays.npz and data/ivbs_metrics.json; writes fig8_bsbench.{pdf,png}.
++No TensorFlow import.
++"""
++import json
++import os
++import sys
++
++import numpy as np
++import matplotlib.pyplot as plt
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import ivbs_core as C          # noqa: E402
++import pubstyle as PS          # noqa: E402
++
++OUTDIR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "presentation",
++                      "figures", "forward_density")
++DATA = os.path.join(HERE, "data")
++
++PANEL_A_TAU = 0.373
++
++
++def main():
++    PS.use()
++    arr = np.load(DATA + "/ivbs_arrays.npz")
++    metrics = json.load(open(DATA + "/ivbs_metrics.json"))
++    taus_all = [float(t) for t in arr["taus"]]
++    S0, r = float(arr["S0"]), float(arr["r"])
++    K = arr["K"]
++    f_all = arr["f"]
++    cols = PS.tau_colors(len(taus_all))
++
++    bs_rows = {row["tau"]: row for row in metrics["bs_benchmark_params"]}
++
++    ia = taus_all.index(PANEL_A_TAU)
++    T = taus_all[ia]
++    F = S0 * np.exp(r * T)
++    sigma_atm = bs_rows[T]["sigma_atm"]
++    f = f_all[ia]
++    f_bs = C.lognormal_pdf(K, F, sigma_atm, T)
++
++    x = np.log(K / F)
++    g_mkt = f * K
++    g_bs = f_bs * K
++
++    # decide whether panel (b) adds interpretation: does the mkt/BS gap in
++    # Q(S<0.8F) vary materially (>20% relative) across tau?
++    mq = {}
++    import csv
++    with open(DATA + "/moments_quantiles_tails.csv") as fh:
++        for r_ in csv.DictReader(fh):
++            mq.setdefault(float(r_["tau"]), {})[r_["side"]] = r_
++    ratios = [float(mq[t]["market"]["ratio_Q0p8"]) for t in taus_all]
++    include_b = (max(ratios) / max(min(ratios), 1e-9)) > 1.2  # ratio varies with tau
++
++    ncols = 2 if include_b else 1
++    fig = plt.figure(figsize=(PS.SLIDE_W, 2.35 if include_b else 2.35))
++    gs = fig.add_gridspec(1, ncols, width_ratios=[1.35, 1.0] if include_b else [1.0])
++
++    # Panel (a) x-range restricted to the RELIABLE SUPPORT (trained band intersected
++    # with a margin beyond the quoted range, same convention as the analysis script)
++    # rather than an arbitrary +-0.9 window -- outside it neither density is being
++    # evaluated on ground the model was fit on.
++    x_lo, x_hi = np.log(3600.0 / F), np.log(10000.0 / F)
++
++    ax = fig.add_subplot(gs[0, 0])
++    win = (x >= x_lo) & (x <= x_hi)
++    ax.plot(x[win], g_bs[win], "--", color=PS.GREY, lw=1.3, zorder=3,
++            label="Black-Scholes (ATM-fwd vol)")
++    ax.plot(x[win], g_mkt[win], "-", color=cols[ia], lw=1.6, zorder=4,
++            label="recovered density")
++    ax.axvline(0.0, color=PS.GREY, lw=0.5, ls=(0, (1, 1.6)))
++    ax.set_xlim(x_lo, x_hi)
++    # headroom above the peak so the legend box (upper right) sits in clear white
++    # space rather than clipping the curve tip, which both peaks (mkt and BS) sit
++    # close to at x~0.
++    ax.set_ylim(0.0, 1.32 * max(g_bs[win].max(), g_mkt[win].max()))
++    ax.set_xlabel(r"$x=\log(S_T/F_T)$")
++    ax.set_ylabel(r"$g(x)=f(K)\,K$")
++    ax.set_title(rf"$\tau={T:.3f}$", fontsize=7.4)
++    ax.legend(fontsize=5.8, loc="upper right", framealpha=0.9, handlelength=1.6)
++    PS.panel_tag(ax, "(a)")
++
++    if include_b:
++        axb = fig.add_subplot(gs[0, 1])
++        q_mkt = [float(mq[t]["market"]["Q_below_0p8F"]) for t in taus_all]
++        q_bs = [float(mq[t]["bs"]["Q_below_0p8F"]) for t in taus_all]
++        # "resolved" (review item 2d) = inside the reliable support AND the
++        # reconstruction's own IV error near 0.8F is within tolerance -- NOT just
++        # "reliable" (support-only). tau=0.123's ratio of 20x is NOT resolved: 0.8F
++        # sits at x~-0.22, in the poorly-fit deep-ITM downside wing there (see
++        # nearest_quote_iv_err_0p8 in moments_quantiles_tails.csv).
++        resolved_mkt = [mq[t]["market"]["resolved_0p8"] == "True" for t in taus_all]
++        axb.plot(taus_all, q_bs, "--o", color=PS.GREY, lw=1.2, ms=3.2, zorder=3,
++                label="Black-Scholes (ATM-fwd vol)")
++        axb.plot(taus_all, q_mkt, "-", color=PS.REF, lw=1.4, zorder=4,
++                label="recovered density")
++        for j, ok_ in enumerate(resolved_mkt):
++            if ok_:
++                axb.plot(taus_all[j], q_mkt[j], "o", color=PS.REF, ms=4.2, zorder=5)
++            else:
++                # open marker: not well resolved -- fit quality poor near 0.8F here
++                axb.plot(taus_all[j], q_mkt[j], "o", mfc="none", mec=PS.ACCENT,
++                        mew=1.1, ms=5.6, zorder=6)
++        axb.set_xlabel(r"maturity $\tau$ (years)")
++        axb.set_ylabel(r"$Q(S_T<0.8F_T)$")
++        axb.legend(fontsize=5.8, loc="upper left", framealpha=0.9)
++        PS.panel_tag(axb, "(b)")
++
++    PS.finish(fig, left=0.10, right=0.985, top=0.88, bottom=0.16,
++             wspace=0.32 if include_b else 0.0)
++    PS.check_fit(fig, "fig8_bsbench")
++    PS.save(fig, OUTDIR, "fig8_bsbench")
++    print(f"panel (b) included: {include_b}  (Q(S<0.8F) ratio range "
++          f"{min(ratios):.2f}-{max(ratios):.2f} across tau; "
++          f"resolved flags: {resolved_mkt if include_b else 'n/a'})")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py
+index 7361376..ebb9b29 100644
+--- a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py
+@@ -16,10 +16,26 @@ OUTDIR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "presentation",
+                       "figures", "forward_density")
+ 
+ # The raw 7 Aug 2001 file carries 421 rows (calls and puts, active and inactive).
+-# The calibration consumes the active calls only; load_quotes reports how many.
++# CHECKED, not assumed (see pub_ivbs_analysis.py's module docstring): neither the
++# training loader (dupire_pipeline.PDFAnalyzer.from_market_csv) nor
++# forward_test.load_quotes filters on the CSV's `Active` column -- both keep every
++# row of the requested option type and nothing else. So the calibration consumes
++# ALL 217 calls (207 Active + 10 inactive), not "the active calls only" as this
++# comment used to claim; load_quotes reports how many.
+ RAW_ROWS = 421
+ 
+ 
++def sci(val, digits=1):
++    """`val` as LaTeX scientific notation, mantissa x 10^exp, any exponent width --
++    robust to the fragile `.replace("e-0", ...)` pattern used elsewhere in this file,
++    which silently breaks (drops the minus, mismatches braces) on a two-digit
++    exponent such as the 1e-16-scale missing-tail numbers figs 7/8 can produce."""
++    s = f"{val:.{digits}e}"
++    mant, exp = s.split("e")
++    exp = int(exp)
++    return rf"{mant}\times 10^{{{exp}}}"
++
++
+ def main():
+     st = json.load(open(os.path.join(HERE, "pub_stats.json")))
+     taus = st["taus"]
+@@ -112,6 +128,76 @@ def main():
+     # ---- fig 4
+     cmd("FDnTauDense", f"{st['f4']['n_tau']}")
+ 
++    # ---- figs 7-8 (market reconstruction + BS benchmark), from ivbs_metrics.json
++    ivbs_path = os.path.join(HERE, "data", "ivbs_metrics.json")
++    if os.path.exists(ivbs_path):
++        iv = json.load(open(ivbs_path))
++        ov = iv["overall_iv"]
++        cmd("FDivRmse", f"{ov['rmse']:.2f}")
++        cmd("FDivMae", f"{ov['mae']:.2f}")
++        cmd("FDivMax", f"{ov['max_abs']:.2f}")
++        cmd("FDivN", f"{ov['n']}")
++        cmd("FDivChecksPassed", f"{iv['n_passed']}/{iv['n_checks']}")
++        sig = [r["sigma_atm"] for r in iv["bs_benchmark_params"]]
++        cmd("FDsigmaAtmLo", f"{100*min(sig):.1f}\\%")
++        cmd("FDsigmaAtmHi", f"{100*max(sig):.1f}\\%")
++        neg = [d["neg_frac"] for d in iv["density_diagnostics"]]
++        cmd("FDivNegFracWorst", f"{100*max(neg):.1f}\\%")
++        miss = [abs(d.get("missing_upper_tail", 0.0)) for d in iv["density_diagnostics"]]
++        cmd("FDmissUpperWorst", sci(max(miss)))
++        cmd("FDquoteTotal", f"{iv['quote_counts']['n_calls_total']}")
++        cmd("FDquoteActive", f"{iv['quote_counts']['n_active']}")
++        cmd("FDquoteInactive", f"{iv['quote_counts']['n_inactive']}")
++        n_per_tau = {row["tau"]: row for row in iv["per_maturity"]}
++        worst_wing = max(row["rmse_wing"] for row in iv["per_maturity"])
++        best_central = min(row["rmse_central"] for row in iv["per_maturity"])
++        cmd("FDivWingWorst", f"{worst_wing:.2f}")
++        cmd("FDivCentralBest", f"{best_central:.2f}")
++
++        # ---- price-space (review item 3) ----
++        opx = iv["overall_price"]
++        cmd("FDpriceRmse", f"{opx['rmse']:.2f}")
++        cmd("FDpriceMae", f"{opx['mae']:.2f}")
++        cmd("FDpriceMax", f"{opx['max_abs']:.2f}")
++        cmd("FDpriceRelRmse", f"{opx['rel_rmse_pct']:.1f}\\%")
++        cmd("FDnExcluded", f"{iv['n_excluded_total']}")
++
++        # ---- signed wing errors (review item 2a) ----
++        ws = iv["wing_summary"]
++        cmd("FDwingUpMean", f"{ws['upside_mean_err']:+.2f}")
++        cmd("FDwingDownMean", f"{ws['downside_mean_err']:+.2f}")
++
++        # ---- Bowley (quantile) skew, headline shape statistic (review item 1a) ----
++        # pub_ivbs_analysis.py's moments_quantiles_tails.csv rows: "market"/"bs" are
++        # FULL SUPPORT, "market_cond"/"bs_cond" are trained-band [3600,10000]
++        # renormalised. tau=0.373 used as the representative maturity (Fig 8 panel a).
++        mqcsv_path = os.path.join(HERE, "data", "moments_quantiles_tails.csv")
++        if os.path.exists(mqcsv_path):
++            import csv as _csv
++            rows = list(_csv.DictReader(open(mqcsv_path)))
++            rep_tau = "0.373"
++
++            def _get(side):
++                for rr in rows:
++                    if rr["side"] == side and abs(float(rr["tau"]) - 0.373) < 1e-6:
++                        return rr
++                return None
++            mkt, bs_, mktc, bsc = (_get("market"), _get("bs"),
++                                   _get("market_cond"), _get("bs_cond"))
++            if mkt and bs_ and mktc and bsc:
++                cmd("FDbowleyMktFull", f"{float(mkt['bowley_skew']):+.2f}")
++                cmd("FDbowleyBsFull", f"{float(bs_['bowley_skew']):+.2f}")
++                cmd("FDbowleyMktCond", f"{float(mktc['bowley_skew']):+.2f}")
++                cmd("FDbowleyBsCond", f"{float(bsc['bowley_skew']):+.2f}")
++            tau123 = [rr for rr in rows if rr["side"] == "market"
++                     and abs(float(rr["tau"]) - 0.123) < 1e-6]
++            if tau123:
++                r0 = tau123[0]
++                cmd("FDskewFracBelow3600Tau123", f"{100*float(r0['skew_frac_below_3600']):+.0f}\\%")
++                cmd("FDratioQ08Tau123", f"{float(r0['ratio_Q0p8']):.1f}")
++                cmd("FDratioQ08Tau123Resolved",
++                    "resolved" if r0["ratio_Q0p8_resolved"] == "True" else "NOT resolved")
++
+     os.makedirs(OUTDIR, exist_ok=True)
+     p = os.path.join(OUTDIR, "fd_numbers.tex")
+     with open(p, "w") as fh:
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_compute_ivbs.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_compute_ivbs.py
+new file mode 100644
+index 0000000..7d2cd89
+--- /dev/null
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_compute_ivbs.py
+@@ -0,0 +1,220 @@
++#!/usr/bin/env python3
++r"""The ONE TensorFlow step for Figures 7 (market reconstruction) and 8 (BS benchmark).
++
++Loads the frozen 7 Aug 2001 exp_k calibration (nbexpk7) with FWD_MODELS / FWD_DATA
++pointed at the main checkout (see forward_test.py:105-106 for the exact env-var
++semantics), evaluates the density/price surface on the comparison grid at three step
++sizes for the grid-convergence check, and writes:
++
++    data/ivbs_arrays.npz          -- K grids, f, C_NN, boundary derivatives, per dK
++    data/ivbs_provenance.json     -- model file hashes/mtimes (before & after,
++                                      asserted unchanged), versions, grid, timing
++
++NO retraining: only load_weights() is ever called on the two networks (identical to
++forward_test.load_models). There is no .fit(/.compile( anywhere in the loaded call
++path, verified below by asserting on the source text of the functions actually
++called -- so a future edit that quietly added one would fail this script loudly.
++
++Run (from this directory):
++    FWD_MODELS=.../dax_expk/models FWD_DATA=.../dax_expk/data \
++        /opt/anaconda3/bin/python3 pub_compute_ivbs.py
++Defaults to the main checkout M's dax_expk/{models,data} if the env vars are unset.
++"""
++import hashlib
++import inspect
++import json
++import os
++import sys
++import time
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++ADV = os.path.dirname(os.path.dirname(HERE))                 # Synthetic_Data_Tensorflow_Advanced
++WORKTREE = os.path.dirname(ADV)                               # this worktree's root
++
++# The frozen models/data live in the MAIN checkout, not this worktree -- resolve M by
++# walking up from the worktree root
++# (.../LocalVolatility/.claude/worktrees/<name> -> .../LocalVolatility) if
++# FWD_MODELS/FWD_DATA are not already set by the caller.
++_MAIN_CANDIDATES = [
++    os.path.normpath(os.path.join(WORKTREE, "..", "..", "..")),   # .../LocalVolatility (main)
++]
++
++
++def _default_main_dax_expk():
++    for cand in _MAIN_CANDIDATES:
++        p = os.path.join(cand, "Synthetic_Data_Tensorflow_Advanced",
++                          "nn_boundary_deficit_results", "dax_expk")
++        if os.path.isdir(p):
++            return p
++    raise SystemExit("could not locate the main checkout's dax_expk/ directory; "
++                      "set FWD_MODELS and FWD_DATA explicitly")
++
++
++if "FWD_MODELS" not in os.environ or "FWD_DATA" not in os.environ:
++    _dax = _default_main_dax_expk()
++    os.environ.setdefault("FWD_MODELS", os.path.join(_dax, "models"))
++    os.environ.setdefault("FWD_DATA", os.path.join(_dax, "data"))
++
++import numpy as np                      # noqa: E402
++
++sys.path.insert(0, HERE)
++import d2surface as D2                  # noqa: E402
++import forward_test as FT               # noqa: E402
++
++DAY = D2.DAY
++MODEL_DIR = os.path.join(FT.MODELS, FT.DAYS[DAY]["model"])
++MODEL_FILES = ["NN_phi_final.keras", "NN_eta_final.keras", "metadata.json"]
++
++K_LO, K_HI = 100.0, 15000.0
++DKS = [2.5, 1.25, 0.625]
++H_FD = D2.H_FD             # 50.0 -- the module's own validated central-difference step
++TIME_BUDGET_S = 60.0
++
++
++def _hash_state():
++    out = {}
++    for fn in MODEL_FILES:
++        p = os.path.join(MODEL_DIR, fn)
++        h = hashlib.sha256(open(p, "rb").read()).hexdigest()
++        out[fn] = dict(sha256=h, mtime=os.path.getmtime(p), size=os.path.getsize(p))
++    return out
++
++
++def _assert_no_training_calls():
++    """Static guard: the source of the functions on the model-loading path must not
++    call .fit( or .compile( anywhere. Loud failure here means a future edit put a
++    training call on this path, not that one silently ran."""
++    for fn in (FT.load_models, FT._build_arch, D2.load, D2.call_nn, D2.d2_autodiff):
++        src = inspect.getsource(fn)
++        for bad in (".fit(", ".compile("):
++            assert bad not in src, f"{fn.__name__} source contains {bad!r} -- retraining risk"
++
++
++def dCdK_fd(phi, S0, Tmax, T, K, h=H_FD):
++    """Central finite difference of call_nn -- the boundary slope used for the
++    upper/lower tail diagnostics. K must stay >= 2h above zero (K_LO=100 > 2*50)."""
++    Cp = D2.call_nn(phi, S0, Tmax, T, np.asarray(K, float) + h)
++    Cm = D2.call_nn(phi, S0, Tmax, T, np.asarray(K, float) - h)
++    return (Cp - Cm) / (2.0 * h)
++
++
++def main():
++    t_start = time.time()
++    print(f"FWD_MODELS = {FT.MODELS}")
++    print(f"FWD_DATA   = {FT.DATA}")
++    print(f"model dir  = {MODEL_DIR}")
++
++    _assert_no_training_calls()
++    print("static check: no .fit(/.compile( on the model-loading path -- OK")
++
++    hash_before = _hash_state()
++
++    phi, eta, S0, Tmax, taus = D2.load()
++    quotes = FT.load_quotes(DAY)
++    print(f"nbexpk7  S0={S0}  Tmax={Tmax}  r={FT.R}  taus={taus}")
++    print(f"quotes file rows (calls, option_type==1): {len(quotes)}")
++
++    hash_after_load = _hash_state()
++    for fn in MODEL_FILES:
++        assert hash_before[fn]["sha256"] == hash_after_load[fn]["sha256"], (
++            f"{fn} hash changed after load_weights() -- retraining suspected")
++    print("model file hashes unchanged after load() -- OK")
++
++    grids = {}
++    timings = {}
++    for dK in DKS:
++        n = int(round((K_HI - K_LO) / dK)) + 1
++        K = np.linspace(K_LO, K_HI, n)
++        t0 = time.time()
++        f_by_tau, C_by_tau = [], []
++        for T in taus:
++            f_by_tau.append(D2.density(phi, S0, Tmax, T, K, clip=False))
++            C_by_tau.append(D2.call_nn(phi, S0, Tmax, T, K))
++        wall = time.time() - t0
++        timings[dK] = wall
++        grids[dK] = dict(K=K, f=np.array(f_by_tau), C=np.array(C_by_tau))
++        print(f"  dK={dK:<6g} n={n:<6d} wall={wall:.2f}s"
++              f"  ({'OK' if wall < TIME_BUDGET_S else 'OVER BUDGET'})")
++        if wall > TIME_BUDGET_S:
++            print(f"COMPUTE BUDGET EXCEEDED at dK={dK} ({wall:.1f}s > {TIME_BUDGET_S}s) "
++                  f"-- stopping per the 60s local-run hard rule; not attempting a finer grid.")
++            break
++
++    dK_primary = min(grids.keys())   # finest grid actually computed
++    K_fine = grids[dK_primary]["K"]
++
++    # boundary derivatives (FD) at the top and bottom of the primary grid, per tau,
++    # for the upper/lower tail diagnostics computed downstream in the analysis script.
++    dCdK_hi = np.array([float(np.asarray(dCdK_fd(phi, S0, Tmax, T, K_HI)).reshape(-1)[0])
++                        for T in taus])
++    dCdK_lo = np.array([float(np.asarray(dCdK_fd(phi, S0, Tmax, T, K_LO)).reshape(-1)[0])
++                        for T in taus])
++
++    # call price exactly at the quoted strikes (for the C_f-vs-C_NN self-check and
++    # for the market-quote IV; NEVER used to build the density itself).
++    C_nn_at_quotes = []
++    for T in taus:
++        g = quotes[np.isclose(quotes["T"], T)].sort_values("K")
++        C_nn_at_quotes.append(D2.call_nn(phi, S0, Tmax, T, g["K"].to_numpy(float)))
++
++    # Jacobian cross-check: autodiff d2C/dK2 vs central-FD d2C/dK2 of call_nn, at
++    # ~20 points per tau spanning the reliable band.
++    n_jac = 20
++    Kj = np.linspace(3600.0, 10000.0, n_jac)
++    jac_an = np.array([D2.d2_autodiff(phi, S0, Tmax, T, Kj) for T in taus])
++    jac_fd = np.array([D2.d2_fd(phi, S0, Tmax, T, Kj) for T in taus])
++
++    hash_after = _hash_state()
++    for fn in MODEL_FILES:
++        assert hash_before[fn]["sha256"] == hash_after[fn]["sha256"], (
++            f"{fn} hash changed during the compute pass -- retraining suspected")
++    print("model file hashes unchanged after the full compute pass -- OK")
++
++    jac_rel = np.abs(jac_an - jac_fd) / np.maximum(np.abs(jac_an).max(axis=1, keepdims=True), 1e-12)
++    print(f"Jacobian cross-check: max relative |autodiff-FD| = {jac_rel.max():.3e}")
++
++    os.makedirs(os.path.join(HERE, "data"), exist_ok=True)
++    npz_path = os.path.join(HERE, "data", "ivbs_arrays.npz")
++    save_kwargs = dict(
++        taus=np.array(taus), S0=S0, Tmax=Tmax, r=FT.R,
++        K=K_fine, f=grids[dK_primary]["f"], C_nn=grids[dK_primary]["C"],
++        dK_primary=dK_primary,
++        dCdK_hi=dCdK_hi, dCdK_lo=dCdK_lo,
++        K_hi=K_HI, K_lo=K_LO,
++        Kj=Kj, jac_autodiff=jac_an, jac_fd=jac_fd,
++    )
++    for i, dK in enumerate(sorted(grids)):
++        save_kwargs[f"conv_K_{i}"] = grids[dK]["K"]
++        save_kwargs[f"conv_f_{i}"] = grids[dK]["f"]
++        save_kwargs[f"conv_dK_{i}"] = dK
++    for i, T in enumerate(taus):
++        save_kwargs[f"quotes_K_{i}"] = quotes[np.isclose(quotes["T"], T)].sort_values("K")["K"].to_numpy(float)
++        save_kwargs[f"quotes_P_{i}"] = quotes[np.isclose(quotes["T"], T)].sort_values("K")["P"].to_numpy(float)
++        save_kwargs[f"C_nn_at_quotes_{i}"] = C_nn_at_quotes[i]
++    np.savez_compressed(npz_path, **save_kwargs)
++    print(f"-> {npz_path}  ({os.path.getsize(npz_path)/1024:.0f} KB)")
++
++    prov = dict(
++        timestamp=time.strftime("%Y-%m-%dT%H:%M:%S"),
++        model_dir=MODEL_DIR,
++        hash_before=hash_before, hash_after=hash_after,
++        hashes_unchanged=True,
++        numpy_version=np.__version__,
++        DKS_attempted=list(timings.keys()), timings_s=timings,
++        dK_primary=dK_primary,
++        grid=dict(K_lo=K_LO, K_hi=K_HI),
++        n_jacobian_points=n_jac,
++        jac_max_relative_diff=float(jac_rel.max()),
++        total_wall_s=time.time() - t_start,
++        taus=[float(t) for t in taus],
++        n_quotes_total=int(len(quotes)),
++    )
++    prov_path = os.path.join(HERE, "data", "ivbs_provenance.json")
++    with open(prov_path, "w") as fh:
++        json.dump(prov, fh, indent=2)
++    print(f"-> {prov_path}")
++    print(f"total wall {time.time()-t_start:.2f}s")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py
+new file mode 100644
+index 0000000..6c53dfc
+--- /dev/null
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py
+@@ -0,0 +1,513 @@
++#!/usr/bin/env python3
++r"""Deterministic, TF-free analysis pass for Figures 7 (market reconstruction) and 8
++(BS benchmark).  Reads data/ivbs_arrays.npz (written by pub_compute_ivbs.py) and the
++quoted calls, and produces every number the two figures and their captions cite.
++
++QUOTE SET.  The 7 Aug 2001 CSV carries an `Active` column (411/421 rows Active==1
++overall; 207/217 Active==1 among the calls). Neither the training loader
++(dupire_pipeline.PDFAnalyzer.from_market_csv) nor forward_test.load_quotes filters on
++it -- both keep every row of the requested option type and nothing else. So the set
++the model was actually calibrated on is ALL 217 calls, not the 207 Active ones. That
++makes ALL CALLS the primary quote set here (matching the training loader exactly);
++the 207 Active-only calls are reported as a supporting subset. pub_captions.py's
++"the calibration consumes the active calls only" comment was therefore wrong and is
++fixed alongside this file.
++
++HARD RULES enforced here:
++  - the reconstructed call C_f(K) is built ONLY by integrating f over the grid
++    (ivbs_core.reconstruct_calls); C_NN never enters the reconstruction, only the
++    C_f-vs-C_NN self-check below.
++  - f is never clipped or renormalised for the primary numbers; the negative-density
++    mass is reported (density_diagnostics.csv).  A renormalised variant is computed
++    too, but only as a clearly labelled diagnostic.
++"""
++import json
++import os
++import sys
++
++import numpy as np
++import pandas as pd
++
++_trapz = getattr(np, "trapezoid", None) or np.trapz
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import ivbs_core as C          # noqa: E402
++
++DATA = os.path.join(HERE, "data")
++R_ = 0.04
++TRAINED_BAND = (3600.0, 10000.0)
++SUPPORT_MARGIN = 250.0          # small margin beyond each maturity's quoted strike range
++WING_X = 0.15                   # |x| beyond which a quote counts as "wing" for the
++                                 # signed upside/downside error breakdown (review item 2a)
++FIT_ERR_TOL_VOLPTS = 3.0        # |IV error| tolerance, near an alpha*F threshold, above
++                                 # which that tail probability is flagged "not well
++                                 # resolved" (review item 2d) -- separate from the
++                                 # `reliable` support flag, which only checks that
++                                 # alpha*F sits inside the trained band.
++
++
++def _resolve_quotes_csv():
++    """dax_expk/data is untracked and lives in the MAIN checkout, not this worktree.
++    Resolution order: FWD_DATA env var (same convention as forward_test.py) -> this
++    worktree's own dax_expk/data (if ever populated) -> the main checkout, found by
++    walking up from this worktree's root (.../LocalVolatility/.claude/worktrees/<name>
++    -> .../LocalVolatility)."""
++    fname = "dataTrain_7_August_2001.csv"
++    base = os.environ.get("FWD_DATA")
++    if base and os.path.isfile(os.path.join(base, fname)):
++        return os.path.join(base, fname)
++    local = os.path.join(os.path.dirname(HERE), "dax_expk", "data", fname)
++    if os.path.isfile(local):
++        return local
++    adv = os.path.dirname(os.path.dirname(HERE))
++    worktree = os.path.dirname(adv)
++    main_guess = os.path.normpath(os.path.join(worktree, "..", "..", ".."))
++    cand = os.path.join(main_guess, "Synthetic_Data_Tensorflow_Advanced",
++                        "nn_boundary_deficit_results", "dax_expk", "data", fname)
++    if os.path.isfile(cand):
++        return cand
++    raise FileNotFoundError(f"could not find {fname} via FWD_DATA, this worktree, "
++                            f"or the main checkout guess {cand}")
++
++
++def load_quotes_raw():
++    """Read the CSV directly (no TF import needed) exactly as forward_test.load_quotes
++    does: filter Option type == 1 (calls) only, no Active filter -- this IS the
++    training set. Also returns the Active-only subset for comparison."""
++    csv_path = _resolve_quotes_csv()
++    df = pd.read_csv(csv_path)
++    df.columns = [str(c).replace("\n", " ").strip() for c in df.columns]
++    tc = [c for c in df.columns if "type" in c.lower()][0]
++    pc = [c for c in df.columns if "price" in c.lower()][0]
++    ac = [c for c in df.columns if c.lower() == "active"][0]
++    calls = df[df[tc] == 1].copy()
++    all_calls = calls[["Maturity", "Strike", pc]].copy()
++    all_calls.columns = ["T", "K", "P"]
++    active_calls = calls[calls[ac] == 1][["Maturity", "Strike", pc]].copy()
++    active_calls.columns = ["T", "K", "P"]
++    return (all_calls.astype(float).sort_values(["T", "K"]).reset_index(drop=True),
++            active_calls.astype(float).sort_values(["T", "K"]).reset_index(drop=True),
++            dict(n_calls_total=int(len(calls)), n_active=int((calls[ac] == 1).sum()),
++                 n_inactive=int((calls[ac] != 1).sum())))
++
++
++def reliable_support(K_quotes_tau):
++    lo = max(TRAINED_BAND[0], float(K_quotes_tau.min()) - SUPPORT_MARGIN)
++    hi = min(TRAINED_BAND[1], float(K_quotes_tau.max()) + SUPPORT_MARGIN)
++    return lo, hi
++
++
++def main():
++    arr = np.load(DATA + "/ivbs_arrays.npz")
++    prov = json.load(open(DATA + "/ivbs_provenance.json"))
++    taus = [float(t) for t in arr["taus"]]
++    S0, r = float(arr["S0"]), float(arr["r"])
++    K = arr["K"]
++    f_all = arr["f"]              # (n_tau, n_K), unclipped, primary grid
++    Cnn_all = arr["C_nn"]
++    dCdK_hi, dCdK_lo = arr["dCdK_hi"], arr["dCdK_lo"]
++    K_hi, K_lo = float(arr["K_hi"]), float(arr["K_lo"])
++    dK_primary = float(arr["dK_primary"])
++
++    quotes_all, quotes_active, quote_counts = load_quotes_raw()
++    print(f"quote set: {quote_counts['n_calls_total']} calls total "
++          f"({quote_counts['n_active']} Active, {quote_counts['n_inactive']} inactive); "
++          f"PRIMARY = all calls (matches the training loader, which does not filter "
++          f"on Active), SUPPORTING = the {quote_counts['n_active']} Active-only calls")
++
++    checks = []   # list of (name, passed: bool, detail: str)
++
++    def add_check(name, passed, detail):
++        checks.append(dict(name=name, passed=bool(passed), detail=detail))
++
++    add_check("model_hashes_unchanged", prov["hashes_unchanged"],
++              "before==after for NN_phi_final.keras, NN_eta_final.keras, metadata.json")
++    add_check("jacobian_crosscheck", prov["jac_max_relative_diff"] < 0.05,
++              f"max relative |autodiff-FD| = {prov['jac_max_relative_diff']:.3e} (< 0.05)")
++
++    per_tau_rows = []
++    quote_rows = []
++    density_diag_rows = []
++    bs_params_rows = []
++    moments_rows = []
++    excluded_rows = []
++
++    F_of = {}
++    for i, T in enumerate(taus):
++        F_of[T] = S0 * np.exp(r * T)
++
++    for i, T in enumerate(taus):
++        f = f_all[i]
++        Cnn = Cnn_all[i]
++        F = F_of[T]
++        support = reliable_support(quotes_all[np.isclose(quotes_all["T"], T)]["K"].to_numpy(float))
++
++        g = quotes_all[np.isclose(quotes_all["T"], T)].sort_values("K")
++        Kq, Pq = g["K"].to_numpy(float), g["P"].to_numpy(float)
++
++        # ---- market IV, from the quoted call prices ----
++        iv_mkt = np.array([C.implied_vol(p, S0, k, T, r) for p, k in zip(Pq, Kq)])
++
++        # ---- density-reconstructed calls: RAW truncated integral (primary) ----
++        C_f_raw = C.reconstruct_calls(K, f, T, r, Kq)
++        iv_raw = np.array([C.implied_vol(p, S0, k, T, r) for p, k in zip(C_f_raw, Kq)])
++
++        # ---- diagnostic 1: tail-corrected (add the analytic beyond-U contribution) ----
++        C_U = float(Cnn[-1])
++        tail_add = C.upper_tail_price(C_U, float(dCdK_hi[i]), K_hi, Kq, T, r)
++        C_f_tail = C_f_raw + tail_add
++        iv_tail = np.array([C.implied_vol(p, S0, k, T, r) for p, k in zip(C_f_tail, Kq)])
++
++        # ---- diagnostic 2: renormalised to unit mass (exploratory only) ----
++        mass = float(_trapz(f, K))
++        C_f_renorm = C_f_raw / mass
++        iv_renorm = np.array([C.implied_vol(p, S0, k, T, r) for p, k in zip(C_f_renorm, Kq)])
++
++        # ---- round-trip check: reprice the recovered IV and compare to C_f_raw ----
++        ok_iv = np.isfinite(iv_raw)
++        C_reprice = C.bs_call(S0, Kq[ok_iv], T, iv_raw[ok_iv], r)
++        round_trip_max = float(np.max(np.abs(C_reprice - C_f_raw[ok_iv]))) if ok_iv.any() else np.nan
++        add_check(f"round_trip_tau{T:.3f}", round_trip_max < 1e-8 * S0,
++                  f"max|C(sigma_hat)-C_f| = {round_trip_max:.3e} (< {1e-8*S0:.3e})")
++
++        # ---- self-check: C_f is not C_NN (truncation + quadrature != 0, but small) ----
++        Cnn_at_quotes = arr[f"C_nn_at_quotes_{i}"]
++        diff_f_nn = np.abs(C_f_raw - Cnn_at_quotes)
++        max_diff = float(diff_f_nn.max())
++        add_check(f"Cf_ne_Cnn_tau{T:.3f}", 0.0 < max_diff < 5.0,
++                  f"max|C_f-C_NN| = {max_diff:.4e} (nonzero, < 5.0 currency units)")
++
++        # ---- mass diagnostics ----
++        diag = C.mass_diagnostics(K, f, r=r, T=T, dCdK_hi=float(dCdK_hi[i]), dCdK_lo=float(dCdK_lo[i]))
++        density_diag_rows.append(dict(tau=T, **diag, max_Cf_minus_Cnn=max_diff,
++                                      trunc_contribution_at_ATM=float(
++                                          tail_add[int(np.argmin(np.abs(Kq - F)))])
++                                      if len(Kq) else np.nan))
++
++        # ---- Fig 5: ATM vol, BS benchmark, moments/quantiles/tails ----
++        ok_mkt = np.isfinite(iv_mkt)
++        sigma_atm, atm_info = C.atm_forward_vol(Kq[ok_mkt], iv_mkt[ok_mkt], F)
++        bs_params_rows.append(dict(tau=T, F=F, sigma_atm=sigma_atm, **atm_info))
++
++        Sfine = K   # reuse the same primary grid as the sampling grid for both densities
++        f_bs = C.lognormal_pdf(Sfine, F, sigma_atm, T)
++        bs_mass = float(_trapz(f_bs, Sfine))
++        # The analytic lognormal mass ON THE FINITE GRID [K_lo,K_hi] is not exactly 1
++        # even before any quadrature error: a sliver of true probability sits outside
++        # [100, 15000] (e.g. ~1.8e-6 at the longest maturity, whose ATM vol and T give
++        # the widest lognormal). That is a domain-truncation fact, not a numerical
++        # defect, so the check isolates the QUADRATURE error by comparing bs_mass to
++        # the analytic CDF difference across the grid, not to 1.
++        from scipy.stats import norm as _norm
++        v_ = sigma_atm * np.sqrt(T)
++        z_hi = (np.log(K_hi / F) + 0.5 * v_ ** 2) / v_
++        z_lo = (np.log(K_lo / F) + 0.5 * v_ ** 2) / v_
++        bs_mass_exact_on_grid = float(_norm.cdf(z_hi) - _norm.cdf(z_lo))
++        bs_domain_tail = 1.0 - bs_mass_exact_on_grid
++        quad_err = abs(bs_mass - bs_mass_exact_on_grid)
++        add_check(f"bs_mass_tau{T:.3f}", quad_err < 1e-6,
++                  f"|trapz mass - analytic grid mass| = {quad_err:.2e} (< 1e-6); "
++                  f"domain tail beyond [{K_lo:.0f},{K_hi:.0f}] = {bs_domain_tail:.2e} "
++                  f"(excluded by construction, not a quadrature error)")
++
++        # ---- moments: FULL SUPPORT (mean kept for the forward check; variance and
++        # the central-moment `skew` are marked extrapolation-sensitive -- see the
++        # skew_frac_below_split diagnostic) and TRAINED-BAND CONDITIONAL (renormalised
++        # on [3600,10000] only). Review finding: full-support skew at short tau is
++        # dominated by an extrapolated dipole below the trained band (K roughly
++        # 135-2000, f<0 there plus a compensating positive lobe near K=0), which
++        # FLIPS ITS SIGN relative to the trained-band-conditional value -- so the
++        # headline shape statistic is the quantile (Bowley) skew, not this one.
++        m_mkt = C.moments(Sfine, f, split_below=TRAINED_BAND[0])
++        m_bs = C.moments(Sfine, f_bs, split_below=TRAINED_BAND[0])
++        band_mask = (Sfine >= TRAINED_BAND[0]) & (Sfine <= TRAINED_BAND[1])
++        m_mkt_cond = C.moments(Sfine[band_mask], f[band_mask])
++        m_bs_cond = C.moments(Sfine[band_mask], f_bs[band_mask])
++
++        tp_mkt = C.tail_probs(Sfine, f, F, alphas=(0.8, 1.2), support=support)
++        tp_bs = C.tail_probs(Sfine, f_bs, F, alphas=(0.8, 1.2), support=support)
++        moments_rows.append(dict(tau=T, F=F, support_lo=support[0], support_hi=support[1],
++                                 market=m_mkt, bs=m_bs, market_cond=m_mkt_cond,
++                                 bs_cond=m_bs_cond, bs_domain_tail=bs_domain_tail,
++                                 tail_market=tp_mkt, tail_bs=tp_bs))
++
++        # ---- error breakdown: |x| bucket, distance to trained-band edge, AND signed
++        # upside-vs-downside wing error (review item 2a) ----
++        x = np.log(Kq / F)
++        dist_edge = np.minimum(Kq - TRAINED_BAND[0], TRAINED_BAND[1] - Kq)
++        err = 100.0 * (iv_raw - iv_mkt)          # SIGNED, vol points
++        okerr = np.isfinite(err)
++        bucket = np.where(np.abs(x[okerr]) < 0.05, "central", "wing")
++        up_mask = okerr & (x > WING_X)
++        down_mask = okerr & (x < -WING_X)
++        per_tau_rows.append(dict(
++            tau=T, n=int(okerr.sum()),
++            rmse=float(np.sqrt(np.mean(err[okerr] ** 2))) if okerr.any() else np.nan,
++            mae=float(np.mean(np.abs(err[okerr]))) if okerr.any() else np.nan,
++            max_abs=float(np.max(np.abs(err[okerr]))) if okerr.any() else np.nan,
++            rmse_central=float(np.sqrt(np.mean(err[okerr][bucket == "central"] ** 2)))
++                if (bucket == "central").any() else np.nan,
++            rmse_wing=float(np.sqrt(np.mean(err[okerr][bucket == "wing"] ** 2)))
++                if (bucket == "wing").any() else np.nan,
++            mean_err_upside=float(np.mean(err[up_mask])) if up_mask.any() else np.nan,
++            n_upside=int(up_mask.sum()),
++            mean_err_downside=float(np.mean(err[down_mask])) if down_mask.any() else np.nan,
++            n_downside=int(down_mask.sum()),
++            n_edge_near=int(np.sum(dist_edge[okerr] < 500)),
++        ))
++
++        # ---- fit-quality flag for each tail threshold (review item 2d): `reliable`
++        # (in tail_probs) only checks that alpha*F sits inside the trained band --
++        # it says nothing about whether the RECONSTRUCTION is actually accurate near
++        # alpha*F. Find the nearest quote to alpha*F and flag the ratio "not well
++        # resolved" if the reconstruction's own IV error there exceeds
++        # FIT_ERR_TOL_VOLPTS -- e.g. at tau=0.123, 0.8F sits at x~-0.22, right in the
++        # poorly-fit deep-ITM downside wing.
++        for alpha in (0.8, 1.2):
++            thr = alpha * F
++            j = int(np.argmin(np.abs(Kq - thr))) if len(Kq) else None
++            fit_ok, nearest_err, nearest_K = True, np.nan, np.nan
++            if j is not None and np.isfinite(err[j]):
++                nearest_err, nearest_K = float(err[j]), float(Kq[j])
++                fit_ok = abs(nearest_err) <= FIT_ERR_TOL_VOLPTS
++            tp_mkt[alpha]["fit_ok"] = bool(fit_ok)
++            tp_mkt[alpha]["nearest_quote_K"] = nearest_K
++            tp_mkt[alpha]["nearest_quote_iv_err_volpts"] = nearest_err
++            tp_mkt[alpha]["resolved"] = bool(tp_mkt[alpha]["reliable"] and fit_ok)
++
++        # ---- price-space metrics (review item 3a): the IV metric above is vega-
++        # weighted-blind and blows up on tiny-vega deep-ITM/deep-OTM quotes; price
++        # space is what the reconstruction actually gets graded on economically ----
++        price_err = C_f_raw - Pq
++        price_err_rel = 100.0 * price_err / Pq
++        vega_at_mkt = C.bs_vega(S0, Kq, T, np.where(np.isfinite(iv_mkt), iv_mkt, np.nan), r)
++        per_tau_rows[-1].update(
++            price_rmse=float(np.sqrt(np.mean(price_err ** 2))),
++            price_mae=float(np.mean(np.abs(price_err))),
++            price_max_abs=float(np.max(np.abs(price_err))),
++            price_rel_rmse_pct=float(np.sqrt(np.mean(price_err_rel ** 2))),
++            price_rel_mae_pct=float(np.mean(np.abs(price_err_rel))),
++            n_excluded=int((~np.isfinite(iv_raw)).sum()),
++        )
++
++        # ---- excluded quotes: C_f_raw at/under the discounted intrinsic value, so
++        # implied_vol returns NaN (review item 3c) ----
++        excl_mask = ~np.isfinite(iv_raw)
++        for k_, p_, cf_, pe_ in zip(Kq[excl_mask], Pq[excl_mask], C_f_raw[excl_mask],
++                                    price_err[excl_mask]):
++            intrinsic = max(S0 - k_ * np.exp(-r * T), 0.0)
++            excluded_rows.append(dict(tau=T, K=float(k_), market_price=float(p_),
++                                      C_f_raw=float(cf_), price_error=float(pe_),
++                                      discounted_intrinsic=float(intrinsic),
++                                      reason="C_f_raw at/below discounted intrinsic "
++                                             "-- Brent bracket has no root"))
++
++        for k_, p_, x_, ivm_, ivr_, ivt_, ivn_, cf_, ct_, cn_, cnn_, de_, pe_, per_, vg_ in zip(
++                Kq, Pq, x, iv_mkt, iv_raw, iv_tail, iv_renorm, C_f_raw, C_f_tail,
++                C_f_renorm, Cnn_at_quotes, dist_edge, price_err, price_err_rel, vega_at_mkt):
++            quote_rows.append(dict(tau=T, K=k_, x=x_, market_price=p_,
++                                   market_iv=ivm_, C_f_raw=cf_, iv_raw=ivr_,
++                                   C_f_tailcorrected=ct_, iv_tailcorrected=ivt_,
++                                   C_f_renorm=cn_, iv_renorm=ivn_, C_nn=cnn_,
++                                   dist_to_trained_edge=de_, price_error=pe_,
++                                   price_error_pct=per_, bs_vega=vg_,
++                                   iv_undefined=bool(not np.isfinite(ivr_))))
++
++    # ---- 18th check across all tau (aggregate): "BS mean equals F" and "recovered
++    # density's mean equals F within the measured truncation bound", combined.
++    # The BS-side bound is the same finite-domain tail computed for bs_mass above
++    # (a lognormal mean integrated over [K_lo,K_hi] misses at most ~K_hi*tail of
++    # probability-weighted strike beyond the domain, so bound the relative error by
++    # a generous 5x the domain tail fraction, floored at 1e-9 for numerical slack).
++    mean_errs = [abs(row["bs"]["mean"] - row["F"]) / row["F"] for row in moments_rows]
++    bs_bounds = [max(5.0 * row["bs_domain_tail"], 1e-9) for row in moments_rows]
++    mkt_mean_errs = [abs(row["market"]["mean"] - row["F"]) / row["F"] for row in moments_rows]
++    trunc_bounds = [abs(d.get("missing_upper_tail", 0.0)) + abs(d.get("neg_mass", 0.0))
++                    for d in density_diag_rows]
++    ok_bs = all(mean_errs[j] < bs_bounds[j] for j in range(len(taus)))
++    ok_mkt = all(mkt_mean_errs[j] < max(trunc_bounds[j], 1e-3) + 1e-3 for j in range(len(taus)))
++    add_check("mean_vs_forward", ok_bs and ok_mkt,
++              f"BS mean err worst {max(mean_errs):.2e} vs domain-tail bound "
++              f"{max(bs_bounds):.2e}; recovered mean err vs truncation bound: worst "
++              f"{max(mkt_mean_errs):.4f} vs bound {max(trunc_bounds):.4f}")
++
++    # ---------------------------------------------------------------- overall metrics
++    q = pd.DataFrame(quote_rows)
++    err_overall = 100.0 * (q["iv_raw"] - q["market_iv"])
++    ok = np.isfinite(err_overall)
++    overall = dict(n=int(ok.sum()),
++                  rmse=float(np.sqrt(np.mean(err_overall[ok] ** 2))),
++                  mae=float(np.mean(np.abs(err_overall[ok]))),
++                  max_abs=float(np.max(np.abs(err_overall[ok]))))
++
++    # price-space overall (review item 3a) -- ALL quotes have a price error, even
++    # the ones with no defined IV, so this uses every row, not just `ok`.
++    pe, per = q["price_error"].to_numpy(float), q["price_error_pct"].to_numpy(float)
++    overall_price = dict(n=int(len(q)),
++                         rmse=float(np.sqrt(np.mean(pe ** 2))),
++                         mae=float(np.mean(np.abs(pe))),
++                         max_abs=float(np.max(np.abs(pe))),
++                         rel_rmse_pct=float(np.sqrt(np.mean(per ** 2))),
++                         rel_mae_pct=float(np.mean(np.abs(per))))
++
++    # signed wing errors, pooled overall (review item 2a/2c)
++    x_all = q["x"].to_numpy(float)
++    err_signed = (q["iv_raw"] - q["market_iv"]).to_numpy(float) * 100.0
++    up_all = np.isfinite(err_signed) & (x_all > WING_X)
++    down_all = np.isfinite(err_signed) & (x_all < -WING_X)
++    wing_summary = dict(
++        upside_mean_err=float(np.mean(err_signed[up_all])) if up_all.any() else np.nan,
++        n_upside=int(up_all.sum()),
++        downside_mean_err=float(np.mean(err_signed[down_all])) if down_all.any() else np.nan,
++        n_downside=int(down_all.sum()))
++
++    # ---------------------------------------------------------------- grid convergence
++    conv = []
++    ref_strikes = np.array([float(row["F"]) for row in bs_params_rows])   # ATM per tau
++    for lvl in range(3):
++        Kc = arr[f"conv_K_{lvl}"]
++        fc = arr[f"conv_f_{lvl}"]
++        dKc = float(arr[f"conv_dK_{lvl}"])
++        row = dict(dK=dKc)
++        for i, T in enumerate(taus):
++            row[f"C_f_ATM_tau{T:.3f}"] = float(
++                C.reconstruct_calls(Kc, fc[i], T, r, ref_strikes[i]))
++        conv.append(row)
++    conv_df = pd.DataFrame(conv)
++
++    # -------------------------------------------------------------------- write CSVs
++    pd.DataFrame(quote_rows).to_csv(DATA + "/iv_reconstruction_by_quote.csv", index=False)
++    pd.DataFrame(per_tau_rows).to_csv(DATA + "/iv_metrics_by_maturity.csv", index=False)
++    pd.DataFrame(density_diag_rows).to_csv(DATA + "/density_diagnostics.csv", index=False)
++    pd.DataFrame(bs_params_rows).to_csv(DATA + "/bs_benchmark_params.csv", index=False)
++
++    # side: "market"/"bs" = FULL SUPPORT [100,15000] (mean is the forward check;
++    # sd/skew are extrapolation-sensitive, see skew_frac_below_split);
++    # "market_cond"/"bs_cond" = renormalised on the TRAINED BAND [3600,10000] only.
++    mq_rows = []
++    for row in moments_rows:
++        for side, key in (("market", "market"), ("bs", "bs"),
++                          ("market_cond", "market_cond"), ("bs_cond", "bs_cond")):
++            m = row[key]
++            d = dict(tau=row["tau"], side=side, F=row["F"], mass=m["mass"], mean=m["mean"],
++                     sd=m["sd"], skew=m["skew"], bowley_skew=m["bowley_skew"],
++                     q05=m["quantiles"][0.05], q50=m["quantiles"][0.5],
++                     q95=m["quantiles"][0.95])
++            if "skew_frac_below_split" in m:
++                d["skew_frac_below_3600"] = m["skew_frac_below_split"]
++            if side in ("market", "bs"):
++                tp = row["tail_market"] if side == "market" else row["tail_bs"]
++                d.update(Q_below_0p8F=tp[0.8]["Q_below"], Q_below_1p2F=tp[1.2]["Q_below"],
++                         reliable_0p8=tp[0.8]["reliable"], reliable_1p2=tp[1.2]["reliable"])
++                if side == "market":
++                    d.update(resolved_0p8=tp[0.8]["resolved"], resolved_1p2=tp[1.2]["resolved"],
++                             fit_ok_0p8=tp[0.8]["fit_ok"], fit_ok_1p2=tp[1.2]["fit_ok"],
++                             nearest_quote_K_0p8=tp[0.8]["nearest_quote_K"],
++                             nearest_quote_iv_err_0p8=tp[0.8]["nearest_quote_iv_err_volpts"])
++            mq_rows.append(d)
++    mq_df = pd.DataFrame(mq_rows)
++    ratio_rows = []
++    for row in moments_rows:
++        q8_mkt, q8_bs = row["tail_market"][0.8]["Q_below"], row["tail_bs"][0.8]["Q_below"]
++        q12_mkt, q12_bs = row["tail_market"][1.2]["Q_below"], row["tail_bs"][1.2]["Q_below"]
++        ratio_rows.append(dict(
++            tau=row["tau"],
++            ratio_Q0p8=q8_mkt / q8_bs if q8_bs > 0 else np.nan,
++            ratio_Q0p8_resolved=row["tail_market"][0.8]["resolved"],
++            ratio_Q1p2=q12_mkt / q12_bs if q12_bs > 0 else np.nan,
++            ratio_Q1p2_resolved=row["tail_market"][1.2]["resolved"],
++            # Q(S>1.2F): confounded by the calibrated surface's own upside under-fit
++            # (review item 2b) -- reported for completeness, never headlined as a
++            # market feature.
++            upside_confounded=True))
++    mq_df = mq_df.merge(pd.DataFrame(ratio_rows), on="tau", how="left")
++    mq_df.to_csv(DATA + "/moments_quantiles_tails.csv", index=False)
++
++    conv_df.to_csv(DATA + "/grid_convergence.csv", index=False)
++
++    if excluded_rows:
++        pd.DataFrame(excluded_rows).to_csv(DATA + "/excluded_quotes.csv", index=False)
++    else:
++        pd.DataFrame(columns=["tau", "K", "market_price", "C_f_raw", "price_error",
++                              "discounted_intrinsic", "reason"]).to_csv(
++            DATA + "/excluded_quotes.csv", index=False)
++
++    metrics = dict(
++        taus=taus, S0=S0, r=r, dK_primary=dK_primary, K_lo=K_lo, K_hi=K_hi,
++        quote_counts=quote_counts,
++        overall_iv=overall,
++        overall_price=overall_price,
++        wing_summary=wing_summary,
++        per_maturity=per_tau_rows,
++        density_diagnostics=density_diag_rows,
++        bs_benchmark_params=bs_params_rows,
++        excluded_quotes=excluded_rows,
++        n_excluded_total=len(excluded_rows),
++        checks=checks,
++        n_checks=len(checks), n_passed=int(sum(c["passed"] for c in checks)),
++        grid_convergence=conv,
++    )
++    with open(DATA + "/ivbs_metrics.json", "w") as fh:
++        json.dump(metrics, fh, indent=2, default=lambda o: float(o))
++
++    # ------------------------------------------------------------------------- report
++    print(f"\n{'CHECK':<28}{'RESULT':<8}DETAIL")
++    for c_ in checks:
++        print(f"{c_['name']:<28}{'PASS' if c_['passed'] else 'FAIL':<8}{c_['detail']}")
++    n_pass = sum(c_["passed"] for c_ in checks)
++    print(f"\n{n_pass}/{len(checks)} checks passed")
++    if n_pass != len(checks):
++        raise SystemExit(f"{len(checks)-n_pass} cross-check(s) FAILED -- see table above")
++
++    print(f"\noverall IV metrics (vol points): RMSE={overall['rmse']:.3f} "
++          f"MAE={overall['mae']:.3f} max={overall['max_abs']:.3f}  n={overall['n']}")
++    print(f"overall PRICE metrics (index points): RMSE={overall_price['rmse']:.3f} "
++          f"MAE={overall_price['mae']:.3f} max={overall_price['max_abs']:.3f}  "
++          f"(rel RMSE={overall_price['rel_rmse_pct']:.3f}%, rel MAE="
++          f"{overall_price['rel_mae_pct']:.3f}%)  n={overall_price['n']}")
++    print(f"signed wing errors (vol points, |x|>{WING_X}): upside mean "
++          f"{wing_summary['upside_mean_err']:+.3f} (n={wing_summary['n_upside']})"
++          f"  downside mean {wing_summary['downside_mean_err']:+.3f} "
++          f"(n={wing_summary['n_downside']})")
++    print("\nper-maturity IV / price metrics:")
++    for row in per_tau_rows:
++        print(f"  tau={row['tau']:.3f}  n={row['n']:3d}  IV RMSE={row['rmse']:.3f}  "
++              f"MAE={row['mae']:.3f}  max={row['max_abs']:.3f}  "
++              f"central={row['rmse_central']:.3f}  wing={row['rmse_wing']:.3f}  "
++              f"up={row['mean_err_upside']:+.3f}(n={row['n_upside']})  "
++              f"down={row['mean_err_downside']:+.3f}(n={row['n_downside']})  |  "
++              f"price RMSE={row['price_rmse']:.3f} MAE={row['price_mae']:.3f} "
++              f"max={row['price_max_abs']:.3f}  n_excluded={row['n_excluded']}")
++
++    if excluded_rows:
++        print(f"\n{len(excluded_rows)} excluded quote(s) (reconstructed IV undefined):")
++        for e in excluded_rows:
++            print(f"  tau={e['tau']:.3f}  K={e['K']:.0f}  market={e['market_price']:.3f}  "
++                  f"C_f_raw={e['C_f_raw']:.3f}  price_error={e['price_error']:+.3f}  "
++                  f"discounted_intrinsic={e['discounted_intrinsic']:.3f}")
++
++    print("\nquantile (Bowley) skew, market vs BS -- full support and trained-band-"
++          "conditional [3600,10000]:")
++    for row in moments_rows:
++        T = row["tau"]
++        print(f"  tau={T:.3f}  full: mkt bowley={row['market']['bowley_skew']:+.3f} "
++              f"(central skew={row['market']['skew']:+.3f}, "
++              f"{100*row['market']['skew_frac_below_split']:+.0f}% of it from K<3600)  "
++              f"bs bowley={row['bs']['bowley_skew']:+.3f}   |  cond: mkt bowley="
++              f"{row['market_cond']['bowley_skew']:+.3f}  bs bowley="
++              f"{row['bs_cond']['bowley_skew']:+.3f}")
++
++    print("\ngrid convergence (C_f at ATM strike, by dK):")
++    print(conv_df.to_string(index=False))
++
++    print(f"\nwrote metrics -> {DATA}/ivbs_metrics.json")
++    for fn in ("iv_reconstruction_by_quote.csv", "iv_metrics_by_maturity.csv",
++               "density_diagnostics.csv", "bs_benchmark_params.csv",
++               "moments_quantiles_tails.csv", "grid_convergence.csv",
++               "excluded_quotes.csv"):
++        print(f"wrote {DATA}/{fn}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py
+new file mode 100644
+index 0000000..c8e307b
+--- /dev/null
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py
+@@ -0,0 +1,100 @@
++#!/usr/bin/env python3
++r"""Figure 7 (deck numbering): the recovered density, turned back into calls and
++inverted to implied vol, against the market smile it was extracted from.
++
++Three compact panels (tau = 0.123, 0.373, 0.871 -- short, middle, long of the five
++quoted maturities), x-axis x = log(K/F_T). Market IV as open circles; the
++density-reconstructed IV (RAW truncated integral -- never the tail-corrected or
++renormalised diagnostics) as a solid curve on a dense strike grid, with small filled
++markers at the actual quotes. Metrics live in the caption (pub_captions.py), not on
++the canvas.
++
++Reads data/ivbs_arrays.npz and data/ivbs_metrics.json; writes fig7_ivsmile.{pdf,png}.
++This script has no TensorFlow import -- it only reads the compute cache.
++"""
++import json
++import os
++import sys
++
++import numpy as np
++import matplotlib.pyplot as plt
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import ivbs_core as C          # noqa: E402
++import pubstyle as PS          # noqa: E402
++
++OUTDIR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "presentation",
++                      "figures", "forward_density")
++DATA = os.path.join(HERE, "data")
++
++PANEL_TAUS = (0.123, 0.373, 0.871)
++N_DENSE = 121
++
++
++def main():
++    PS.use()
++    arr = np.load(DATA + "/ivbs_arrays.npz")
++    metrics = json.load(open(DATA + "/ivbs_metrics.json"))
++    taus_all = [float(t) for t in arr["taus"]]
++    S0, r = float(arr["S0"]), float(arr["r"])
++    K = arr["K"]
++    f_all = arr["f"]
++
++    panels = [taus_all.index(t) for t in PANEL_TAUS]
++    cols = PS.tau_colors(len(taus_all))
++
++    fig, axes = plt.subplots(1, 3, figsize=(PS.SLIDE_W, 2.05), sharey=False)
++
++    for ax, i in zip(axes, panels):
++        T = taus_all[i]
++        F = S0 * np.exp(r * T)
++        f = f_all[i]
++        col = cols[i]
++
++        Kq = np.array(arr[f"quotes_K_{i}"], dtype=float)
++        Pq = np.array(arr[f"quotes_P_{i}"], dtype=float)
++        iv_mkt = np.array([C.implied_vol(p, S0, k, T, r) for p, k in zip(Pq, Kq)])
++
++        Kd = np.linspace(Kq.min(), Kq.max(), N_DENSE)
++        C_fd = C.reconstruct_calls(K, f, T, r, Kd)
++        iv_d = np.array([C.implied_vol(p, S0, k, T, r) for p, k in zip(C_fd, Kd)])
++        C_fq = C.reconstruct_calls(K, f, T, r, Kq)
++        iv_q = np.array([C.implied_vol(p, S0, k, T, r) for p, k in zip(C_fq, Kq)])
++
++        x_mkt = np.log(Kq / F)
++        x_d = np.log(Kd / F)
++        okd = np.isfinite(iv_d)
++        okm = np.isfinite(iv_mkt)
++        okq = np.isfinite(iv_q)
++
++        ax.plot(x_d[okd], 100 * iv_d[okd], "-", color=col, lw=1.4, zorder=3,
++                label="density-reconstructed")
++        ax.plot(x_mkt[okm], 100 * iv_mkt[okm], "o", mfc="none", mec=PS.REF,
++                mew=0.7, ms=3.4, zorder=4, label="market quote")
++        ax.plot(x_mkt[okq], 100 * iv_q[okq], ".", color=col, ms=3.0, zorder=5,
++                mec="none")
++        # quotes with NO defined reconstructed IV (C_f at/below discounted intrinsic
++        # -- see excluded_quotes.csv): marked unobtrusively as a small tick at the
++        # bottom axis, rather than silently dropped from the panel.
++        undef_mask = okm & ~okq
++        if undef_mask.any():
++            ylo = ax.get_ylim()[0]
++            ax.plot(x_mkt[undef_mask], np.full(undef_mask.sum(), ylo),
++                    "|", color=PS.ACCENT, ms=5, mew=0.8, zorder=6, clip_on=False)
++        ax.axvline(0.0, color=PS.GREY, lw=0.5, ls=(0, (1, 1.6)))
++        ax.set_title(rf"$\tau={T:.3f}$", fontsize=7.4, pad=3)
++        ax.set_xlabel(r"$x=\log(K/F_T)$", fontsize=6.6, labelpad=1.5)
++        if ax is axes[0]:
++            ax.set_ylabel("implied vol (%)", fontsize=6.6)
++            ax.legend(fontsize=5.6, loc="upper right", framealpha=0.9,
++                      handlelength=1.4, borderpad=0.3)
++        PS.panel_tag(ax, f"({'abc'[panels.index(i)]})")
++
++    PS.finish(fig, left=0.085, right=0.985, top=0.90, bottom=0.20, wspace=0.28)
++    PS.check_fit(fig, "fig7_ivsmile")
++    PS.save(fig, OUTDIR, "fig7_ivsmile")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/test_ivbs_core.py b/tests/test_ivbs_core.py
+new file mode 100644
+index 0000000..a70f99c
+--- /dev/null
++++ b/tests/test_ivbs_core.py
+@@ -0,0 +1,245 @@
++#!/usr/bin/env python3
++r"""Pure-numpy unit tests for ivbs_core.py, against a synthetic Black-Scholes ground
++truth.  No TensorFlow, no model files -- these must pass on any machine with numpy,
++scipy and pytest.
++
++Run:  cd tests && pytest test_ivbs_core.py -q
++"""
++import json
++import os
++import sys
++
++import numpy as np
++import pytest
++from scipy.stats import norm
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++FTD = os.path.join(os.path.dirname(HERE), "Synthetic_Data_Tensorflow_Advanced",
++                    "nn_boundary_deficit_results", "forward_test")
++sys.path.insert(0, FTD)
++
++import ivbs_core as C   # noqa: E402
++
++_trapz = getattr(np, "trapezoid", None) or np.trapz
++
++R = 0.04
++S0 = 5752.51
++
++
++def bs_density_grid(F, sigma, T, K_lo=100.0, K_hi=15000.0, n=6001):
++    K = np.linspace(K_lo, K_hi, n)
++    f = C.lognormal_pdf(K, F, sigma, T)
++    return K, f
++
++
++# ---------------------------------------------------------------- reconstruct_calls ----
++def test_reconstruct_calls_matches_bs_price():
++    T, sigma = 0.5, 0.22
++    F = S0 * np.exp(R * T)
++    K, f = bs_density_grid(F, sigma, T, n=12001)
++    strikes = np.array([3000.0, 4500.0, 5752.51, 7000.0, 9000.0])
++    C_f = C.reconstruct_calls(K, f, T, R, strikes)
++    C_bs = C.bs_call(S0, strikes, T, sigma, R)
++    # truncated at K_hi=15000: with sigma=0.22, T=0.5 the missing tail is negligible
++    assert np.max(np.abs(C_f - C_bs)) < 1e-4 * S0
++
++
++def test_reconstruct_calls_iv_round_trip():
++    T, sigma = 0.373, 0.30
++    F = S0 * np.exp(R * T)
++    K, f = bs_density_grid(F, sigma, T, n=12001)
++    strikes = np.array([4000.0, 5752.51, 8000.0])
++    C_f = C.reconstruct_calls(K, f, T, R, strikes)
++    iv = np.array([C.implied_vol(p, S0, k, T, R) for p, k in zip(C_f, strikes)])
++    assert np.all(np.isfinite(iv))
++    assert np.max(np.abs(iv - sigma)) < 1e-4
++
++
++def test_grid_refinement_second_order():
++    """Isolate the trapezoid QUADRATURE error from the fixed truncation error by
++    adding the analytic upper_tail_price correction back on before comparing to the
++    exact BS price -- the residual then comes only from the trapezoid rule on
++    [K_lo, K_hi], which must shrink like h^2 (4x per doubling of n)."""
++    T, sigma = 0.6, 0.25
++    F = S0 * np.exp(R * T)
++    Ki, K_hi = 5752.51, 15000.0
++    C_bs = float(C.bs_call(S0, Ki, T, sigma, R))
++    C_U = float(C.bs_call(S0, K_hi, T, sigma, R))
++    dCdK_U = float(C.bs_dCdK(S0, K_hi, T, sigma, R))
++    tail = C.upper_tail_price(C_U, dCdK_U, K_hi, Ki, T, R)
++    errs = []
++    for n in (1501, 3001, 6001):
++        K = np.linspace(100.0, K_hi, n)
++        f = C.lognormal_pdf(K, F, sigma, T)
++        C_f = C.reconstruct_calls(K, f, T, R, Ki)
++        errs.append(abs((C_f + tail) - C_bs))
++    assert errs[0] > errs[1] > errs[2]
++    ratio1 = errs[0] / errs[1]
++    ratio2 = errs[1] / errs[2]
++    assert ratio1 > 2.5, f"refinement ratio {ratio1} too small for 2nd-order convergence"
++    assert ratio2 > 2.5, f"refinement ratio {ratio2} too small for 2nd-order convergence"
++
++
++# ------------------------------------------------------------------- upper_tail_price ----
++def test_upper_tail_price_matches_exact_bs_tail():
++    T, sigma = 0.871, 0.28
++    F = S0 * np.exp(R * T)
++    U, Ki = 15000.0, 5752.51
++    C_U = float(C.bs_call(S0, U, T, sigma, R))
++    dCdK_U = float(C.bs_dCdK(S0, U, T, sigma, R))
++    tail = C.upper_tail_price(C_U, dCdK_U, U, Ki, T, R)
++
++    # exact tail: e^{-rT} E[(S-Ki) 1_{S>U}] = e^{-rT}[F N(d1(U)) - Ki N(d2(U))]
++    v = sigma * np.sqrt(T)
++    d1 = (np.log(F / U) + 0.5 * sigma ** 2 * T) / v
++    d2 = d1 - v
++    exact = np.exp(-R * T) * (F * norm.cdf(d1) - Ki * norm.cdf(d2))
++    assert abs(tail - exact) < 1e-8 * S0
++
++
++# ------------------------------------------------------------------- mass_diagnostics ----
++def test_mass_diagnostics_truncated_lognormal():
++    T, sigma = 0.5, 0.22
++    F = S0 * np.exp(R * T)
++    K_lo, K_hi = 100.0, 15000.0
++    K, f = bs_density_grid(F, sigma, T, K_lo, K_hi, n=12001)
++    dCdK_hi = float(C.bs_dCdK(S0, K_hi, T, sigma, R))
++    dCdK_lo = float(C.bs_dCdK(S0, K_lo, T, sigma, R))
++    diag = C.mass_diagnostics(K, f, r=R, T=T, dCdK_hi=dCdK_hi, dCdK_lo=dCdK_lo)
++
++    v = sigma * np.sqrt(T)
++    missing_hi_exact = 1.0 - norm.cdf((np.log(K_hi / F) + 0.5 * v ** 2) / v)
++    missing_lo_exact = norm.cdf((np.log(K_lo / F) + 0.5 * v ** 2) / v)
++    assert abs(diag["missing_upper_tail"] - missing_hi_exact) < 1e-6
++    assert abs(diag["missing_lower_tail"] - missing_lo_exact) < 1e-6
++    assert diag["neg_mass"] == 0.0   # true lognormal density is everywhere positive
++    assert diag["neg_frac"] == 0.0
++
++
++# --------------------------------------------------------------------- atm_forward_vol ----
++def test_atm_forward_vol_interpolates():
++    K = np.array([4000.0, 5000.0, 6000.0, 7000.0])
++    iv = np.array([0.30, 0.26, 0.22, 0.20])
++    F = 5752.51
++    sigma, info = C.atm_forward_vol(K, iv, F)
++    assert not info["extrapolated"]
++    assert info["K_lo"] == 5000.0 and info["K_hi"] == 6000.0
++    x0, x1 = np.log(5000.0 / F), np.log(6000.0 / F)
++    w = -x0 / (x1 - x0)
++    expected = (1 - w) * 0.26 + w * 0.22
++    assert abs(sigma - expected) < 1e-12
++
++
++def test_atm_forward_vol_flags_extrapolation():
++    K = np.array([4000.0, 4500.0, 5000.0])
++    iv = np.array([0.30, 0.28, 0.26])
++    F = 10000.0   # well outside the quoted range
++    sigma, info = C.atm_forward_vol(K, iv, F)
++    assert info["extrapolated"]
++    assert sigma == 0.26   # nearest strike (5000) used as fallback
++
++
++# --------------------------------------------------------------------------- moments ----
++def test_moments_match_analytic_lognormal():
++    T, sigma = 0.5, 0.20
++    F = S0 * np.exp(R * T)
++    K, f = bs_density_grid(F, sigma, T, 100.0, 30000.0, n=20001)
++    m = C.moments(K, f, quantiles=(0.05, 0.5, 0.95))
++    mean_a, sd_a, skew_a = C.lognormal_moments(F, sigma, T)
++    assert abs(m["mean"] - mean_a) / mean_a < 1e-3
++    assert abs(m["sd"] - sd_a) / sd_a < 2e-2
++    assert abs(m["skew"] - skew_a) < 5e-2
++    for p in (0.05, 0.5, 0.95):
++        q_a = C.lognormal_quantile(p, F, sigma, T)
++        assert abs(m["quantiles"][p] - q_a) / q_a < 5e-3
++
++
++def test_bowley_skew_matches_analytic_lognormal_quantiles():
++    """Quantile (Bowley-type) skew from moments() must match the same statistic
++    built directly from the analytic lognormal quantile function -- independent of
++    moments()'s own CDF/quantile machinery, since both use lognormal_quantile."""
++    T, sigma = 0.373, 0.24
++    F = S0 * np.exp(R * T)
++    K, f = bs_density_grid(F, sigma, T, 100.0, 30000.0, n=20001)
++    m = C.moments(K, f, quantiles=(0.05, 0.5, 0.95))
++    q05_a = C.lognormal_quantile(0.05, F, sigma, T)
++    q50_a = C.lognormal_quantile(0.50, F, sigma, T)
++    q95_a = C.lognormal_quantile(0.95, F, sigma, T)
++    bowley_a = (q95_a + q05_a - 2 * q50_a) / (q95_a - q05_a)
++    assert bowley_a > 0   # lognormal is right-skewed under this statistic too
++    assert abs(m["bowley_skew"] - bowley_a) < 5e-3
++
++
++def test_moments_split_below_reports_contamination_fraction():
++    """A density that is a pure lognormal ABOVE some cut and has an extra small
++    positive/negative dipole glued on BELOW it should report most of its third
++    moment as coming from below the cut -- the exact failure mode that motivated
++    this field (see docs/FORWARD_DENSITY_IV_BS.md)."""
++    T, sigma = 0.5, 0.20
++    F = S0 * np.exp(R * T)
++    K = np.linspace(100.0, 30000.0, 40001)
++    f = C.lognormal_pdf(K, F, sigma, T)
++    # inject a small compensated (zero-net-mass) dipole entirely below K=2000:
++    # positive lobe near K=200, negative lobe near K=1000 -- this perturbs skew
++    # without changing the mean or the mass much, mimicking the NN's extrapolated
++    # negative-density excursion below the trained band.
++    bump = 4e-4 * (np.exp(-0.5 * ((K - 200) / 60) ** 2) - np.exp(-0.5 * ((K - 1000) / 200) ** 2) * 0.4)
++    f2 = f + bump
++    m = C.moments(K, f2, split_below=2000.0)
++    assert "skew_frac_below_split" in m
++    # the pure-lognormal tail contributes very little skew below 2000 (it is deep
++    # in the left tail there), so most of the (now-perturbed) skew value should be
++    # attributed to the injected region below the cut.
++    assert abs(m["skew_frac_below_split"]) > 0.3
++
++
++def test_tail_probs_match_analytic_lognormal():
++    T, sigma = 0.373, 0.24
++    F = S0 * np.exp(R * T)
++    K, f = bs_density_grid(F, sigma, T, 100.0, 30000.0, n=20001)
++    out = C.tail_probs(K, f, F, alphas=(0.8, 1.2), support=(3600.0, 10000.0))
++    v = sigma * np.sqrt(T)
++    for a in (0.8, 1.2):
++        d = out[a]
++        exact = norm.cdf((np.log(a * F / F) + 0.5 * v ** 2) / v)
++        assert abs(d["Q_below"] - exact) < 5e-3
++        assert d["reliable"]
++
++
++def test_tail_probs_flags_unreliable_outside_support():
++    T, sigma = 0.123, 0.35
++    F = S0 * np.exp(R * T)
++    K, f = bs_density_grid(F, sigma, T, 100.0, 30000.0, n=20001)
++    out = C.tail_probs(K, f, F, alphas=(0.1,), support=(3600.0, 10000.0))
++    assert not out[0.1]["reliable"]
++
++
++# ------------------------------------------------------------------------ Jacobian ----
++def test_jacobian_gx_integrates_identically():
++    T, sigma = 0.373, 0.24
++    F = S0 * np.exp(R * T)
++    K, f = bs_density_grid(F, sigma, T, 100.0, 30000.0, n=20001)
++    x, g = C.jacobian_gK_to_gx(K, f)
++    mass_K = float(_trapz(f, K))
++    mass_x = float(_trapz(g, x))
++    assert abs(mass_K - mass_x) < 1e-6
++
++
++# --------------------------------------------------------------------- regression ----
++def test_regression_against_cached_metrics_if_present():
++    """If pub_ivbs_analysis.py has already written data/ivbs_metrics.json and
++    data/ivbs_arrays.npz, recompute the headline mass/quantile numbers from the npz
++    and check they still match the cached JSON -- a drift detector for future edits.
++    Skipped when the cache does not exist (e.g. before the compute step has run)."""
++    metrics_path = os.path.join(FTD, "data", "ivbs_metrics.json")
++    arrays_path = os.path.join(FTD, "data", "ivbs_arrays.npz")
++    if not (os.path.exists(metrics_path) and os.path.exists(arrays_path)):
++        pytest.skip("ivbs_metrics.json / ivbs_arrays.npz not present yet")
++    metrics = json.load(open(metrics_path))
++    arrays = np.load(arrays_path)
++    K = arrays["K"]
++    for i, tau in enumerate(metrics["taus"]):
++        f = arrays["f"][i]
++        mass = float(_trapz(f, K))
++        cached = metrics["density_diagnostics"][i]["mass"]
++        assert abs(mass - cached) < 1e-9, f"mass drift at tau={tau}"

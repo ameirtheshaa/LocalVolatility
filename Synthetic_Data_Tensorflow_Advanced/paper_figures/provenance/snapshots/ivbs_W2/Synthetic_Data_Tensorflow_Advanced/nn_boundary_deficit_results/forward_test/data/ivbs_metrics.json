@@ -1,0 +1,400 @@
+{
+  "taus": [
+    0.123,
+    0.2,
+    0.373,
+    0.603,
+    0.871
+  ],
+  "S0": 5752.51,
+  "r": 0.04,
+  "dK_primary": 0.625,
+  "K_lo": 100.0,
+  "K_hi": 15000.0,
+  "quote_counts": {
+    "n_calls_total": 217,
+    "n_active": 207,
+    "n_inactive": 10
+  },
+  "overall_iv": {
+    "n": 214,
+    "rmse": 1.7654815133841706,
+    "mae": 0.9063982171247934,
+    "max_abs": 13.41101498383125
+  },
+  "overall_price": {
+    "n": 217,
+    "rmse": 2.6359404344603075,
+    "mae": 2.0260861930656078,
+    "max_abs": 8.803955687892454,
+    "rel_rmse_pct": 70.05835035557494,
+    "rel_mae_pct": 22.591796275848186
+  },
+  "wing_summary": {
+    "upside_mean_err": -0.8157817301002561,
+    "n_upside": 59,
+    "downside_mean_err": -1.2782600118667193,
+    "n_downside": 40
+  },
+  "per_maturity": [
+    {
+      "tau": 0.123,
+      "n": 55,
+      "rmse": 2.859820007521485,
+      "mae": 1.675932148655344,
+      "max_abs": 13.41101498383125,
+      "rmse_central": 0.7039862158354093,
+      "rmse_wing": 3.2128890753189836,
+      "mean_err_upside": 1.2668710234705223,
+      "n_upside": 15,
+      "mean_err_downside": -5.725662386767757,
+      "n_downside": 9,
+      "n_edge_near": 0,
+      "price_rmse": 3.240187975248951,
+      "price_mae": 2.3402360217049814,
+      "price_max_abs": 7.762644119062589,
+      "price_rel_rmse_pct": 125.90102646381028,
+      "price_rel_mae_pct": 48.858482868826584,
+      "n_excluded": 3
+    },
+    {
+      "tau": 0.2,
+      "n": 31,
+      "rmse": 0.5012863286147422,
+      "mae": 0.4115881184921529,
+      "max_abs": 1.1344311081139784,
+      "rmse_central": 0.3729508159885612,
+      "rmse_wing": 0.5594600994854592,
+      "mean_err_upside": -0.8953323995454722,
+      "n_upside": 3,
+      "mean_err_downside": -0.617004622738293,
+      "n_downside": 2,
+      "n_edge_near": 0,
+      "price_rmse": 3.005175158736986,
+      "price_mae": 2.3542475034660724,
+      "price_max_abs": 8.803955687892454,
+      "price_rel_rmse_pct": 11.017943087226648,
+      "price_rel_mae_pct": 5.570650080631475,
+      "n_excluded": 0
+    },
+    {
+      "tau": 0.373,
+      "n": 62,
+      "rmse": 1.7042676712710685,
+      "mae": 1.0651397213948977,
+      "max_abs": 3.8639937399768174,
+      "rmse_central": 0.2127259411827793,
+      "rmse_wing": 1.8764953708844483,
+      "mean_err_upside": -2.545919888858508,
+      "n_upside": 22,
+      "mean_err_downside": -0.29205456257455586,
+      "n_downside": 13,
+      "n_edge_near": 5,
+      "price_rmse": 2.085127791554476,
+      "price_mae": 1.6513434448726219,
+      "price_max_abs": 4.741419238522781,
+      "price_rel_rmse_pct": 45.27040794743386,
+      "price_rel_mae_pct": 25.106338924053272,
+      "n_excluded": 0
+    },
+    {
+      "tau": 0.603,
+      "n": 33,
+      "rmse": 0.6371494861305196,
+      "mae": 0.31096162061056537,
+      "max_abs": 2.9702695537491994,
+      "rmse_central": 0.15864988188847545,
+      "rmse_wing": 0.6884458041799808,
+      "mean_err_upside": -0.17767348697773422,
+      "n_upside": 8,
+      "mean_err_downside": 0.49145640127838464,
+      "n_downside": 8,
+      "n_edge_near": 3,
+      "price_rmse": 2.227504933197043,
+      "price_mae": 1.8832467384010407,
+      "price_max_abs": 5.27627683268156,
+      "price_rel_rmse_pct": 7.991686250730953,
+      "price_rel_mae_pct": 2.6012103145664693,
+      "n_excluded": 0
+    },
+    {
+      "tau": 0.871,
+      "n": 33,
+      "rmse": 0.6948560802422921,
+      "mae": 0.38585825481129654,
+      "max_abs": 2.423078478186633,
+      "rmse_central": 0.06378256637090117,
+      "rmse_wing": 0.7676036494036917,
+      "mean_err_upside": -0.6378695253297714,
+      "n_upside": 11,
+      "mean_err_downside": 0.1874535443699726,
+      "n_downside": 8,
+      "n_edge_near": 3,
+      "price_rmse": 2.3712990697136527,
+      "price_mae": 2.0125729115019015,
+      "price_max_abs": 5.90989975700586,
+      "price_rel_rmse_pct": 19.677076406181595,
+      "price_rel_mae_pct": 7.681959978652818,
+      "n_excluded": 0
+    }
+  ],
+  "density_diagnostics": [
+    {
+      "tau": 0.123,
+      "mass": 0.9995335000095298,
+      "neg_mass": -0.0007506750426339115,
+      "neg_frac": 0.05364707856214085,
+      "min_f": -1.968463052198561e-06,
+      "missing_upper_tail": 3.3207620151712433e-17,
+      "missing_lower_tail": 0.00045074088633223486,
+      "max_Cf_minus_Cnn": 0.0006291436857281951,
+      "trunc_contribution_at_ATM": 3.10097442735984e-13
+    },
+    {
+      "tau": 0.2,
+      "mass": 0.9995717499283533,
+      "neg_mass": -0.0006831495310507112,
+      "neg_frac": 0.07206073570739482,
+      "min_f": -1.713755139569884e-06,
+      "missing_upper_tail": 4.258742084038033e-17,
+      "missing_lower_tail": 0.0004091988054913953,
+      "max_Cf_minus_Cnn": 0.00032411718331104566,
+      "trunc_contribution_at_ATM": 3.965120942629914e-13
+    },
+    {
+      "tau": 0.373,
+      "mass": 0.9996109520801768,
+      "neg_mass": -0.0006687820052291123,
+      "neg_frac": 0.06459460593095927,
+      "min_f": -1.400776373319895e-06,
+      "missing_upper_tail": 7.587530485232676e-17,
+      "missing_lower_tail": 0.00037204263239032365,
+      "max_Cf_minus_Cnn": 0.00038534158738912083,
+      "trunc_contribution_at_ATM": 6.980257440750159e-13
+    },
+    {
+      "tau": 0.603,
+      "mass": 0.9996379128693916,
+      "neg_mass": -0.000653028537433808,
+      "neg_frac": 0.05712847615452372,
+      "min_f": -1.2929791108661494e-06,
+      "missing_upper_tail": 1.6169735871092035e-16,
+      "missing_lower_tail": 0.0003517498948485409,
+      "max_Cf_minus_Cnn": 0.0004354754642008629,
+      "trunc_contribution_at_ATM": 1.4666650022027074e-12
+    },
+    {
+      "tau": 0.871,
+      "mass": 0.9996112992781867,
+      "neg_mass": -0.0007314376295702986,
+      "neg_frac": 0.057967367140640075,
+      "min_f": -1.3176298663595668e-06,
+      "missing_upper_tail": 3.782047657785019e-16,
+      "missing_lower_tail": 0.0003773377445677184,
+      "max_Cf_minus_Cnn": 0.0003359167152439113,
+      "trunc_contribution_at_ATM": 3.3589511516185847e-12
+    }
+  ],
+  "bs_benchmark_params": [
+    {
+      "tau": 0.123,
+      "F": 5780.8820873026125,
+      "sigma_atm": 0.1946628658709973,
+      "extrapolated": false,
+      "K_lo": 5750.0,
+      "K_hi": 5800.0,
+      "iv_lo": 0.1981023504174036,
+      "iv_hi": 0.19254280935854723
+    },
+    {
+      "tau": 0.2,
+      "F": 5798.714652184189,
+      "sigma_atm": 0.20190753532307093,
+      "extrapolated": false,
+      "K_lo": 5750.0,
+      "K_hi": 5800.0,
+      "iv_lo": 0.2103427356160763,
+      "iv_hi": 0.20168593128506396
+    },
+    {
+      "tau": 0.373,
+      "F": 5838.980918173879,
+      "sigma_atm": 0.21046827832573115,
+      "extrapolated": false,
+      "K_lo": 5800.0,
+      "K_hi": 5850.0,
+      "iv_lo": 0.21348528853503562,
+      "iv_hi": 0.20961908429101364
+    },
+    {
+      "tau": 0.603,
+      "F": 5892.947407830395,
+      "sigma_atm": 0.21442925581090921,
+      "extrapolated": false,
+      "K_lo": 5800.0,
+      "K_hi": 5900.0,
+      "iv_lo": 0.22010015460037893,
+      "iv_hi": 0.2140026213586077
+    },
+    {
+      "tau": 0.871,
+      "F": 5956.459621280766,
+      "sigma_atm": 0.2183421343903113,
+      "extrapolated": false,
+      "K_lo": 5900.0,
+      "K_hi": 6000.0,
+      "iv_lo": 0.22033340627984654,
+      "iv_hi": 0.21681935894002205
+    }
+  ],
+  "excluded_quotes": [
+    {
+      "tau": 0.123,
+      "K": 3800.0,
+      "market_price": 1972.486,
+      "C_f_raw": 1970.8564560198881,
+      "price_error": -1.6295439801119755,
+      "discounted_intrinsic": 1971.1600831744586,
+      "reason": "C_f_raw at/below discounted intrinsic -- Brent bracket has no root"
+    },
+    {
+      "tau": 0.123,
+      "K": 3900.0,
+      "market_price": 1873.137,
+      "C_f_raw": 1871.414960628103,
+      "price_error": -1.7220393718969262,
+      "discounted_intrinsic": 1871.6508748369442,
+      "reason": "C_f_raw at/below discounted intrinsic -- Brent bracket has no root"
+    },
+    {
+      "tau": 0.123,
+      "K": 4000.0,
+      "market_price": 1773.828,
+      "C_f_raw": 1772.0110240805836,
+      "price_error": -1.8169759194163362,
+      "discounted_intrinsic": 1772.14166649943,
+      "reason": "C_f_raw at/below discounted intrinsic -- Brent bracket has no root"
+    }
+  ],
+  "n_excluded_total": 3,
+  "checks": [
+    {
+      "name": "model_hashes_unchanged",
+      "passed": true,
+      "detail": "before==after for NN_phi_final.keras, NN_eta_final.keras, metadata.json"
+    },
+    {
+      "name": "jacobian_crosscheck",
+      "passed": true,
+      "detail": "max relative |autodiff-FD| = 1.507e-03 (< 0.05)"
+    },
+    {
+      "name": "round_trip_tau0.123",
+      "passed": true,
+      "detail": "max|C(sigma_hat)-C_f| = 1.540e-08 (< 5.753e-05)"
+    },
+    {
+      "name": "Cf_ne_Cnn_tau0.123",
+      "passed": true,
+      "detail": "max|C_f-C_NN| = 6.2914e-04 (nonzero, < 5.0 currency units)"
+    },
+    {
+      "name": "bs_mass_tau0.123",
+      "passed": true,
+      "detail": "|trapz mass - analytic grid mass| = 2.22e-16 (< 1e-6); domain tail beyond [100,15000] = 0.00e+00 (excluded by construction, not a quadrature error)"
+    },
+    {
+      "name": "round_trip_tau0.200",
+      "passed": true,
+      "detail": "max|C(sigma_hat)-C_f| = 2.173e-08 (< 5.753e-05)"
+    },
+    {
+      "name": "Cf_ne_Cnn_tau0.200",
+      "passed": true,
+      "detail": "max|C_f-C_NN| = 3.2412e-04 (nonzero, < 5.0 currency units)"
+    },
+    {
+      "name": "bs_mass_tau0.200",
+      "passed": true,
+      "detail": "|trapz mass - analytic grid mass| = 0.00e+00 (< 1e-6); domain tail beyond [100,15000] = 0.00e+00 (excluded by construction, not a quadrature error)"
+    },
+    {
+      "name": "round_trip_tau0.373",
+      "passed": true,
+      "detail": "max|C(sigma_hat)-C_f| = 2.204e-08 (< 5.753e-05)"
+    },
+    {
+      "name": "Cf_ne_Cnn_tau0.373",
+      "passed": true,
+      "detail": "max|C_f-C_NN| = 3.8534e-04 (nonzero, < 5.0 currency units)"
+    },
+    {
+      "name": "bs_mass_tau0.373",
+      "passed": true,
+      "detail": "|trapz mass - analytic grid mass| = 2.22e-16 (< 1e-6); domain tail beyond [100,15000] = 6.59e-14 (excluded by construction, not a quadrature error)"
+    },
+    {
+      "name": "round_trip_tau0.603",
+      "passed": true,
+      "detail": "max|C(sigma_hat)-C_f| = 2.069e-08 (< 5.753e-05)"
+    },
+    {
+      "name": "Cf_ne_Cnn_tau0.603",
+      "passed": true,
+      "detail": "max|C_f-C_NN| = 4.3548e-04 (nonzero, < 5.0 currency units)"
+    },
+    {
+      "name": "bs_mass_tau0.603",
+      "passed": true,
+      "detail": "|trapz mass - analytic grid mass| = 1.11e-15 (< 1e-6); domain tail beyond [100,15000] = 6.20e-09 (excluded by construction, not a quadrature error)"
+    },
+    {
+      "name": "round_trip_tau0.871",
+      "passed": true,
+      "detail": "max|C(sigma_hat)-C_f| = 2.596e-08 (< 5.753e-05)"
+    },
+    {
+      "name": "Cf_ne_Cnn_tau0.871",
+      "passed": true,
+      "detail": "max|C_f-C_NN| = 3.3592e-04 (nonzero, < 5.0 currency units)"
+    },
+    {
+      "name": "bs_mass_tau0.871",
+      "passed": true,
+      "detail": "|trapz mass - analytic grid mass| = 1.46e-13 (< 1e-6); domain tail beyond [100,15000] = 1.79e-06 (excluded by construction, not a quadrature error)"
+    },
+    {
+      "name": "mean_vs_forward",
+      "passed": true,
+      "detail": "BS mean err worst 2.91e-06 vs domain-tail bound 8.96e-06; recovered mean err vs truncation bound: worst 0.0005 vs bound 0.0008"
+    }
+  ],
+  "n_checks": 18,
+  "n_passed": 18,
+  "grid_convergence": [
+    {
+      "dK": 0.625,
+      "C_f_ATM_tau0.123": 163.2744840764745,
+      "C_f_ATM_tau0.200": 215.80524786516085,
+      "C_f_ATM_tau0.373": 297.62477870210205,
+      "C_f_ATM_tau0.603": 382.70080714202,
+      "C_f_ATM_tau0.871": 468.3380272475718
+    },
+    {
+      "dK": 1.25,
+      "C_f_ATM_tau0.123": 163.27438992688093,
+      "C_f_ATM_tau0.200": 215.80517719346992,
+      "C_f_ATM_tau0.373": 297.6247252498694,
+      "C_f_ATM_tau0.603": 382.70076414117545,
+      "C_f_ATM_tau0.871": 468.33799617141506
+    },
+    {
+      "dK": 2.5,
+      "C_f_ATM_tau0.123": 163.27400412303385,
+      "C_f_ATM_tau0.200": 215.80488450541512,
+      "C_f_ATM_tau0.373": 297.6245130423488,
+      "C_f_ATM_tau0.603": 382.7005970551276,
+      "C_f_ATM_tau0.871": 468.3378741095194
+    }
+  ]
+}
