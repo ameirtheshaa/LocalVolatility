@@ -113,14 +113,14 @@ def sha256(path):
 
 
 def git(root, *args, check=True):
-    r = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "--no-optional-locks", "-C", root, *args], capture_output=True, text=True)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed in {root}: {r.stderr.strip()}")
     return r.stdout
 
 
 def git_opt(root, *args):
-    r = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "--no-optional-locks", "-C", root, *args], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -131,7 +131,7 @@ def classify(root, rel):
     index_blob = idx.split()[1] if idx else None
     wt_blob = git(root, "hash-object", "--", rel).strip()      # no -w: nothing is written
     if not tracked:
-        ignored = subprocess.run(["git", "-C", root, "check-ignore", "-q", "--", rel]).returncode == 0
+        ignored = subprocess.run(["git", "--no-optional-locks", "-C", root, "check-ignore", "-q", "--", rel]).returncode == 0
         status = "gitignored" if ignored else "untracked"
     elif head_blob is None:
         status = "staged-new" if index_blob == wt_blob else "staged-new+modified"

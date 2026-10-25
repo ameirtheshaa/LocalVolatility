@@ -1,0 +1,28 @@
+{
+  "created_utc": "2026-10-25T11:20:33.502129+00:00",
+  "deviations": [
+    {
+      "id": "D1",
+      "topic": "shared dependency d2surface.py not hash-identical",
+      "detail": "W1 and W2 copies are identical to each other (sha256 189a59460091aedee486ab8522e9d95b8fa847937e5ed6eb48e44cdfeefca635) and differ from this branch's copy (sha256 e56727220e74b2d7e04e3755c7cca1ac9dc2c3f7d8b6ecc6096601a6519b40d7) only in a comment reworded by main commit 54d7de9 ('Make np.trapz calls numpy-2 safe'); ast.dump of the two versions is identical. forward_test.py and pubstyle.py are hash-identical.",
+      "ast_identical": true
+    },
+    {
+      "id": "D2",
+      "topic": "W1 git index stat-cache refresh",
+      "detail": "A read-only 'git status' run during exploration/snapshotting (without --no-optional-locks) let git refresh W1's index stat cache (.git/worktrees/nn-d2-diagnostic-redesign-fe4ce1/index mtime 2026-10-25 17:15). Verified afterwards with --no-optional-locks: 'git diff --cached --quiet' passes (index == HEAD, nothing staged), 'git status --short' unchanged, staged patch empty; working tree untouched. W2's index was not rewritten. snapshot_sources.py now passes --no-optional-locks. The file was deliberately not touched further (restoring its mtime would be a second change)."
+    },
+    {
+      "id": "D3",
+      "topic": "synthetic A1 models were Dropbox online-only placeholders",
+      "detail": "model_integrity_baseline.json recorded fig1_noise_sweep as 56 empty files: in the main checkout they are Dropbox online-only placeholders (0 bytes, com.dropbox.placeholder xattr; directory mtime 2026-10-09), so reading them returned no bytes. The original training outputs were copied from the HPC run directory to a session-local cache outside Dropbox and verified file-by-file against HPC sha256sum; model_integrity_fig1_hpc.json is the corrected pre-inference baseline used by the A1 extractor (FIG1_RUNS points at the cache). The DAX model nbexpk7 is a normal local file and its baseline is valid.",
+      "same_relative_paths_as_placeholders": true,
+      "superseded_fields": [
+        "model_integrity_baseline.json: dirs.fig1_noise_sweep (all 56 entries are empty-file hashes)",
+        "PROVENANCE.json: w0_caches[path=.../pub3/fig1_data.npz].model_dir / model_dir_path refer to that placeholder baseline"
+      ],
+      "fig1_cache_generation": "pub3/fig1_data.npz and fig1_stats.json were generated on 2026-09-25 by density_validation/fig1_eval.py with FIG1_RUNS=<MAIN>/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep, at a time when those files were real copies (scp) of the HPC outputs; the Mac re-evaluation matched the HPC evaluation to 3e-4 relative. The A1 extractor's s0.001 reproduction check links the HPC-verified weights to that committed cache.",
+      "enforcement": "prov.check_model_dirs reports an all-empty baseline as 'superseded' (never 'ok') and fails a model directory containing Dropbox-placeholder files; prov.check_no_placeholders screens every pipeline input (tests/test_prov.py)."
+    }
+  ]
+}

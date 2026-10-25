@@ -1,0 +1,271 @@
+"""Appendix A2 (extraction_check): slopes refit with numpy, h*, the band, the diagnostics table, the
+numbers registry, and the rendered figure's rules.  Pure numpy: no TensorFlow, nothing is re-evaluated.
+"""
+import os
+import re
+import subprocess
+import sys
+
+import matplotlib
+import numpy as np
+import pytest
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt                                    # noqa: E402
+from matplotlib.collections import Collection                       # noqa: E402
+from matplotlib.colors import to_hex, to_rgba                       # noqa: E402
+from matplotlib.lines import Line2D                                 # noqa: E402
+from matplotlib.patches import Patch                                # noqa: E402
+from PIL import Image                                               # noqa: E402
+
+from paper_figures import data_io as D                              # noqa: E402
+from paper_figures import manifest as M                             # noqa: E402
+from paper_figures import style as S                                # noqa: E402
+from paper_figures.extract import extraction_check as X             # noqa: E402
+from paper_figures.pfnumbers import extraction_check as N           # noqa: E402
+from paper_figures.render import extraction_check as R              # noqa: E402
+
+KEY = "extraction_check"
+
+
+@pytest.fixture(scope="module")
+def saved():
+    return D.load_data(KEY)
+
+
+@pytest.fixture(scope="module")
+def cache():
+    return X.load_cache()
+
+
+@pytest.fixture(autouse=True)
+def _style():
+    S.use()
+    yield
+    plt.close("all")
+
+
+def _same(got, want, where="meta"):
+    if isinstance(want, dict):
+        assert isinstance(got, dict) and set(got) == set(want), f"{where}: keys differ"
+        for k in want:
+            _same(got[k], want[k], f"{where}.{k}")
+    elif isinstance(want, (list, tuple)):
+        assert len(got) == len(want), f"{where}: length differs"
+        for i, (g, w) in enumerate(zip(got, want)):
+            _same(g, w, f"{where}[{i}]")
+    elif isinstance(want, float):
+        assert got == pytest.approx(want, rel=1e-12, abs=0), where
+    else:
+        assert got == want, where
+
+
+def _resolve(meta, path):
+    cur = meta
+    for part in path.split("."):
+        cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+    return cur
+
+
+# --------------------------------------------------- slopes, h*, band, table ----
+def test_slopes_refit_with_numpy_equal_the_cached_ones(saved, cache):
+    z, stats = cache
+    hs, mean = z["hs"], z["overall_mean"]
+    s_round, n_round = X.fit_loglog_slope(hs, mean, 0.1, 1.0)
+    s_trunc, n_trunc = X.fit_loglog_slope(hs, mean, 200.0, hs[-1])
+    assert abs(s_round - stats["slope_round"]) <= 1e-9 and abs(s_trunc - stats["slope_trunc"]) <= 1e-9
+    assert (n_round, n_trunc) == (4, 3)
+    # an independent least-squares formula (covariance / variance of the log-log points)
+    for lo, hi, want in ((0.1, 1.0, s_round), (200.0, 800.0, s_trunc)):
+        m = (hs >= lo) & (hs <= hi)
+        x, y = np.log(hs[m]), np.log(mean[m])
+        assert np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean()) ** 2) \
+            == pytest.approx(want, abs=1e-12)
+    _, meta = saved
+    assert meta["slopes"]["round"]["slope"] == s_round and meta["slopes"]["trunc"]["slope"] == s_trunc
+    assert (f"{s_round:.2f}", f"{s_trunc:+.2f}") == ("-1.97", "+1.90")
+    assert meta["slopes"]["round"]["abs_diff"] <= 1e-9 and meta["slopes"]["trunc"]["abs_diff"] <= 1e-9
+
+
+def test_h_star_is_the_minimiser_of_the_mean(saved):
+    arrays, meta = saved
+    hs, mean = arrays["hs"], arrays["overall_mean"]
+    assert meta["h_star"] == hs[int(np.argmin(mean))] == 50.0 and meta["i_star"] == 8
+    assert meta["best_err"] == mean.min() == pytest.approx(1.5113e-4, rel=1e-4)
+    assert np.all(np.diff(mean[:meta["i_star"] + 1]) < 0) and np.all(np.diff(mean[meta["i_star"]:]) > 0)
+    assert (meta["h_min"], meta["h_max"], meta["n_h"]) == (0.1, 800.0, 13)
+
+
+def test_mean_is_the_mean_over_maturities_and_band_is_min_max(saved):
+    arrays, meta = saved
+    pt = arrays["per_tau"]
+    assert pt.shape == (5, 13) and list(arrays["taus"]) == list(M.TAUS) and meta["n_tau"] == 5
+    assert np.allclose(pt.mean(axis=0), arrays["overall_mean"], rtol=1e-12, atol=0)
+    assert np.array_equal(arrays["band_lo"], pt.min(axis=0))
+    assert np.array_equal(arrays["band_hi"], pt.max(axis=0))
+    assert np.all(arrays["band_lo"] <= arrays["overall_mean"]) and np.all(arrays["overall_mean"] <= arrays["band_hi"])
+    assert np.all(arrays["overall_max"] >= arrays["overall_mean"])
+
+
+def test_saved_numbers_equal_the_recomputation_from_the_pinned_cache(saved, cache):
+    z, stats = cache
+    new_arrays, info = X.analyse(z, stats)
+    arrays, meta = saved
+    for k, v in new_arrays.items():
+        assert np.array_equal(arrays[k], v), k
+    for k, v in info.items():
+        _same(meta[k], v, k)
+
+
+def test_mass_and_negativity_table(saved):
+    _, meta = saved
+    d = meta["diagnostics"]
+    assert [row["tau"] for row in d] == list(M.TAUS)
+    assert all(0.9995 <= row["retained_mass"] <= 0.9997 for row in d)
+    assert meta["worst_retained_mass"] == min(row["retained_mass"] for row in d)
+    assert all(row["neg_frac_in_domain"] == 0.0 and row["min_f_in_domain"] > 0 for row in d)
+    assert all(0.09 < row["neg_frac_extrapolated"] < 0.13 and row["min_f_extrapolated"] < 0 for row in d)
+    r = meta["ranges"]
+    assert r["neg_pct_in_domain_max"] == 0.0
+    assert 9.0 < r["neg_pct_extrap_min"] < 9.5 and 12.5 < r["neg_pct_extrap_max"] < 13.0
+    assert 0.9995 <= r["retained_mass_min"] < r["retained_mass_max"] <= 0.9997
+    assert meta["K_range"] == [100.0, 15000.0] and meta["trained_range"] == [3600.0, 10000.0]
+
+
+def test_sources_block_and_provenance(saved):
+    _, meta = saved
+    src = meta["sources"]
+    assert {"fig3_data", "fig3_stats", "d2surface"} <= set(src)
+    for name, rec in src.items():
+        assert re.fullmatch(r"[0-9a-f]{64}", rec["sha256"]) and not os.path.isabs(rec["path"])
+        assert D.sha256(os.path.normpath(os.path.join(M.W0, rec["path"]))) == rec["sha256"], name
+    assert meta["derived"] and meta["verified_against_cache"]
+    assert meta["reference_checks"]["pinned_caches_verified"] >= 3
+    assert "FD_h" in meta["metric"]["definition"] and "max_K |AD|" in meta["metric"]["definition"]
+
+
+def test_extract_is_pure_numpy_and_never_imports_d2surface():
+    src = open(X.__file__, encoding="utf-8").read()
+    assert not re.search(r"^\s*(?:import|from)\s+(?:tensorflow|keras|d2surface)\b", src, re.M)
+    assert "polyfit" in src
+
+
+# ------------------------------------------------------------ numbers registry ----
+def test_numbers_registry_resolves_against_the_saved_meta(saved):
+    _, meta = saved
+    macros = [e["macro"] for e in N.ENTRIES]
+    assert len(macros) == len(set(macros)) > 20
+    for e in N.ENTRIES:
+        assert re.fullmatch(r"PF[A-Za-z]+", e["macro"]), e["macro"]
+        assert e["desc"] and set(e) == {"macro", "path", "fmt", "desc"}
+        value = _resolve(meta, e["path"])
+        if e["fmt"].startswith("sci"):
+            assert isinstance(value, float) and value != 0
+        else:
+            e["fmt"].format(value)
+    by = {e["macro"]: e["fmt"].format(_resolve(meta, e["path"])) for e in N.ENTRIES
+          if not e["fmt"].startswith("sci")}
+    assert (by["PFExtSlopeRound"], by["PFExtSlopeTrunc"], by["PFExtHStar"]) == ("-1.97", "+1.90", "50")
+    assert (by["PFExtKLo"], by["PFExtKHi"], by["PFExtMassMin"], by["PFExtMassMax"]) \
+        == ("100", "15000", "0.9995", "0.9996")
+    assert (by["PFExtNegInDomain"], by["PFExtNegExtrapMin"], by["PFExtNegExtrapMax"]) == ("0", "9", "13")
+
+
+# -------------------------------------------------------------------- render ----
+@pytest.fixture(scope="module")
+def figure(saved):
+    S.use()
+    arrays, meta = saved
+    fig = R.draw(arrays, meta)
+    yield fig
+    plt.close(fig)
+
+
+def test_axes_labels_texts_and_legend(figure):
+    (ax,) = figure.axes
+    assert ax.get_xscale() == "log" and ax.get_yscale() == "log"
+    assert ax.get_xlabel() == "Finite-difference step $h$ (index points)"
+    assert ax.get_ylabel() == "Mean difference relative to peak"
+    assert ax.get_title() == "" and not figure._suptitle
+    texts = [t.get_text() for t in ax.texts]
+    assert sorted(texts) == sorted(["slope $-1.97$", "slope $+1.90$", "$h^{*} = 50$"])
+    leg = ax.get_legend()
+    assert [t.get_text() for t in leg.get_texts()] == [
+        "Mean over maturities", "Range over maturities", r"$\propto h^{\pm 2}$"]
+
+
+def test_mean_band_reference_lines_and_h_star_marker(figure, saved):
+    arrays, meta = saved
+    (ax,) = figure.axes
+    hs, mean = arrays["hs"], arrays["overall_mean"]
+    ref = S.ROLE["ref_slope"]
+    solid = [ln for ln in ax.lines if np.array_equal(ln.get_xdata(), hs)]
+    assert len(solid) == 1 and np.array_equal(solid[0].get_ydata(), mean)
+    assert solid[0].get_color() == S.ROLE["metric"]["color"] and solid[0].get_marker() == "o"
+    assert solid[0].get_markersize() < 3.0                              # small markers
+    dashed = [ln for ln in ax.lines if ln.get_color() == ref["color"]]
+    assert len(dashed) == 3                                             # two reference powers + h*
+    vertical = [ln for ln in dashed if len(set(np.asarray(ln.get_xdata(), float))) == 1]
+    assert len(vertical) == 1 and vertical[0].get_xdata()[0] == meta["h_star"]
+    powers = []
+    for ln in dashed:
+        if ln in vertical:
+            continue
+        x, y = np.asarray(ln.get_xdata(), float), np.asarray(ln.get_ydata(), float)
+        powers.append(round((np.log(y[1]) - np.log(y[0])) / (np.log(x[1]) - np.log(x[0])), 9))
+        near = np.interp(np.log(x), np.log(hs), np.log(arrays["band_lo"]))   # anchored near the data
+        assert np.all(y < np.exp(near)) and np.all(y > 0.3 * np.exp(near))
+    assert sorted(powers) == [-2.0, 2.0]
+    bands = [c for c in ax.collections if np.allclose(c.get_facecolor()[0][:3], to_rgba(S.ROLE["band"]["facecolor"])[:3])]
+    assert len(bands) == 1
+    assert ax.get_xlim()[0] < hs[0] and ax.get_xlim()[1] > hs[-1]
+    lo, hi = ax.get_ylim()
+    assert lo < arrays["band_lo"].min() and hi > arrays["band_hi"].max()
+
+
+def test_only_role_colours_and_no_open_markers(figure):
+    keys = ("color", "mec", "mfc", "facecolor", "edgecolor")
+    allowed = {"#000000", "#ffffff"}
+    for spec in S.ROLE.values():
+        allowed |= {to_hex(spec[k]) for k in keys if isinstance(spec.get(k), str) and spec[k] != "none"}
+    used = set()
+    for ln in figure.findobj(Line2D):
+        if not ln.get_visible():
+            continue
+        for c in (ln.get_color(), ln.get_markerfacecolor(), ln.get_markeredgecolor()):
+            if isinstance(c, str) and c.lower() in ("none", "auto"):
+                continue
+            rgba = to_rgba(c)
+            if rgba[3] > 0:
+                used.add(to_hex(rgba[:3]))
+        if ln.get_marker() not in (None, "None", "", " ") and not isinstance(ln.get_marker(), int):
+            assert to_hex(ln.get_markerfacecolor()) != "#ffffff"
+    frames = {id(ax.get_legend().get_frame()) for ax in figure.axes if ax.get_legend()}
+    for art in figure.findobj(Patch) + figure.findobj(Collection):
+        if id(art) in frames or not art.get_visible():
+            continue
+        for c in np.atleast_2d(art.get_facecolor()).tolist() + np.atleast_2d(art.get_edgecolor()).tolist():
+            if len(c) >= 4 and c[3] > 0:
+                used.add(to_hex(c[:3]))
+    assert used <= allowed, sorted(used - allowed)
+
+
+def test_render_writes_pdf_and_png_at_the_manifest_size(tmp_path):
+    pdf, png = R.render(out_root=tmp_path)
+    assert os.path.basename(pdf) == "A2_extraction_check.pdf" and os.path.getsize(pdf) > 3000
+    w, h = M.size(KEY)
+    assert (w, h) == (3.4, 2.6)
+    assert Image.open(png).size == (round(w * S.PNG_DPI), round(h * S.PNG_DPI)) == (2040, 1560)
+    pdf2, png2 = R.render(out_root=tmp_path / "again")
+    assert open(pdf, "rb").read() == open(pdf2, "rb").read()
+    assert open(png, "rb").read() == open(png2, "rb").read()
+
+
+def test_render_module_does_not_load_tensorflow():
+    code = ("import sys; sys.path.insert(0, %r); import paper_figures.render.extraction_check as r; "
+            "sys.exit(7 if 'tensorflow' in sys.modules else 0)" % M.ADV)
+    proc = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, proc.stderr[-800:] or "TensorFlow was imported"
+    src = open(R.__file__, encoding="utf-8").read()
+    assert not re.search(r"^\s*(?:import|from)\s+(?:tensorflow|keras|d2surface)\b", src, re.M)
+    assert "load_data" in src and "np.load" not in src

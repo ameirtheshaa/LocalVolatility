@@ -1,0 +1,486 @@
+"""Main Figure 2 (selfconsistency): extract, data files, render and the macro registry.
+
+The extract is re-run in memory from the frozen snapshot (about 0.1 s) and compared with the
+cached values of the snapshot and with the numbers the figure's caption relies on; the render is
+exercised through a temporary data / output directory, so nothing here depends on (or touches)
+the committed data/ and out/ files -- except one test that checks they are not stale.
+"""
+import csv
+import json
+import os
+import re
+import subprocess
+import sys
+import zipfile
+
+import matplotlib
+import numpy as np
+import pytest
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt                      # noqa: E402
+from matplotlib.colors import to_rgb, to_rgba        # noqa: E402
+from matplotlib.patches import Rectangle             # noqa: E402
+from matplotlib.text import Text                     # noqa: E402
+
+from paper_figures import data_io as D               # noqa: E402
+from paper_figures import manifest as M              # noqa: E402
+from paper_figures import prov                       # noqa: E402
+from paper_figures import style as S                 # noqa: E402
+from paper_figures.extract import selfconsistency as X   # noqa: E402
+from paper_figures.pfnumbers import selfconsistency as N  # noqa: E402
+from paper_figures.render import selfconsistency as R     # noqa: E402
+
+TAUS = M.TAUS
+N_ABOVE_Q95 = [15, 7, 4, 1, 3]            # runs above the reference 95th percentile, of 16
+
+
+@pytest.fixture(scope="module")
+def built():
+    return X.build()
+
+
+@pytest.fixture(scope="module")
+def arrays(built):
+    return built[0]
+
+
+@pytest.fixture(scope="module")
+def meta(built):
+    return built[1]
+
+
+@pytest.fixture(scope="module")
+def snap():
+    with open(X.DATA_JSON, "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@pytest.fixture(scope="module")
+def csv_columns():
+    """{tau: {column: ndarray}} from the snapshot CSV, parsed with the csv module."""
+    with open(X.CURVES_CSV, newline="") as fh:
+        rd = csv.reader(fh)
+        head = next(rd)
+        rows = np.array([[float(v) for v in r] for r in rd])
+    out = {}
+    for t in TAUS:
+        sel = np.isclose(rows[:, 0], t, rtol=0.0, atol=1e-9)
+        out[t] = {name: rows[sel, j] for j, name in enumerate(head)}
+    return out
+
+
+@pytest.fixture(autouse=True)
+def _journal_style():
+    S.use()
+    yield
+    plt.close("all")
+
+
+# ------------------------------------------------------------------ provenance ----
+def test_snapshot_files_match_the_hashes_in_provenance_json(meta):
+    with open(X.PROVENANCE_JSON, "r", encoding="utf-8") as fh:
+        files = {f["copy"]: f for f in json.load(fh)["sources"][X.SNAP_NAME]["files"]}
+    assert [s["role"] for s in meta["sources"]].count("data") == 2
+    assert len(meta["sources"]) == len(X.SOURCE_FILES) == 5
+    for s in meta["sources"]:
+        path = os.path.join(M.W0, *s["path"].split("/"))
+        copy = os.path.relpath(path, M.PF).replace(os.sep, "/")
+        assert os.path.isfile(path), s["path"]
+        assert copy in files, f"{copy} is not recorded in PROVENANCE.json"
+        assert D.sha256(path) == files[copy]["sha256"] == s["sha256"], s["path"]
+
+
+def test_a_changed_snapshot_file_is_refused(monkeypatch):
+    monkeypatch.setattr(D, "sha256", lambda path: "0" * 64)
+    with pytest.raises(RuntimeError, match="differs from PROVENANCE.json"):
+        X.checked_sources()
+
+
+def test_recomputation_mismatch_raises():
+    X._close(1.0, 1.0 + 1e-14, "x")
+    with pytest.raises(ValueError, match="recomputed"):
+        X._close(1.0, 1.0 + 1e-6, "x")
+
+
+def test_provenance_scalars(meta, snap):
+    p = meta["provenance"]
+    assert (p["M"], p["n_runs"], p["M_pooled"], p["dt"]) == (40000, 16, 640000, 0.001)
+    assert p["seeds"] == list(range(42, 58)) and p["production_seed"] == 42
+    assert p["scheme"] == "Euler-Maruyama in S, float32" and p["antithetic"] is True
+    assert p["n_steps"] == 871
+    assert p["model"] == "nbexpk7" and (p["S0"], p["r"]) == (M.S0, M.R)
+    assert round(p["bandwidth_rep"]) == 109 and p["bandwidth"] == [r["h"] for r in snap["rows"]]
+    assert p["model_sha256"] == snap["provenance"]["model_sha256"]
+    assert set(p["model_sha256"]) == {"NN_phi_final.keras", "NN_eta_final.keras", "metadata.json"}
+    assert meta["taus"] == list(TAUS) and meta["tau_rep"] == M.REP_TAU == TAUS[meta["tau_rep_index"]]
+    assert tuple(meta["trained_range"]) == M.TRAINED_RANGE
+
+
+# ------------------------------------------------- recomputed counts and means ----
+def test_counts_means_and_sds_equal_the_snapshot(arrays, meta, snap):
+    rows = snap["rows"]
+    got_counts = [p["n_above_q95"] for p in meta["per_tau"]]
+    assert got_counts == N_ABOVE_Q95 == arrays["n_above_q95"].tolist()
+    for i, (r, p) in enumerate(zip(rows, meta["per_tau"])):
+        ks = np.array(r["ks_seeds"])
+        assert ks.size == 16 and p["n_runs"] == 16
+        assert p["n_above_q95"] == int(np.sum(ks > r["floor_q95"]))        # the cached q95
+        assert p["ks_mean"] == pytest.approx(r["ks_seed_mean"], rel=1e-12, abs=0)
+        assert p["ks_sd"] == pytest.approx(r["ks_seed_sd"], rel=1e-12, abs=0)
+        assert p["ks_mean"] == pytest.approx(float(np.mean(ks)), rel=1e-12, abs=0)
+        assert p["ks_sd"] == pytest.approx(float(np.std(ks, ddof=1)), rel=1e-12, abs=0)
+        assert p["floor_median"] == pytest.approx(r["floor_median"], rel=1e-12, abs=0)
+        assert p["floor_q95"] == pytest.approx(r["floor_q95"], rel=1e-12, abs=0)
+        assert p["floor_max"] == pytest.approx(r["floor_max"], rel=1e-12, abs=0)
+        assert p["ks_prod"] == r["ks"] == r["ks_seeds"][0]                  # seed 42
+        assert p["ks_pooled"] == r["ks_pooled"] and p["M_pooled"] == 640000
+        np.testing.assert_array_equal(arrays["ks_seeds"][i], r["ks_seeds"])
+        np.testing.assert_array_equal(arrays["floor"][i], r["floor"])
+        assert arrays["ks_seed_mean"][i] == p["ks_mean"] and arrays["floor_q95"][i] == p["floor_q95"]
+    assert arrays["ks_seeds"].shape == arrays["floor"].shape == (5, 16)
+
+
+def test_reference_median_does_not_exceed_its_95th_percentile(meta):
+    for p in meta["per_tau"]:
+        assert p["floor_median"] <= p["floor_q95"] <= p["floor_max"], p["tau"]
+
+
+def test_shortest_maturity_is_resolved_above_the_reference(meta):
+    p = meta["per_tau"][0]
+    assert p["tau"] == 0.123
+    assert p["ks_mean"] > p["floor_q95"] and p["mean_minus_q95"] > 0.001
+    assert p["n_above_q95"] == 15 and p["ks_min"] < p["floor_q95"]          # one run is not above
+    assert p["ks_mean"] == max(q["ks_mean"] for q in meta["per_tau"])
+
+
+def test_second_maturity_sits_at_the_upper_edge_of_the_reference(meta):
+    p = meta["per_tau"][1]
+    assert p["tau"] == 0.2 and p["n_above_q95"] == 7
+    assert abs(p["mean_minus_q95"]) < 1e-4                                  # 4.527e-3 against 4.500e-3
+    for q in meta["per_tau"][2:]:
+        assert q["ks_mean"] < q["floor_q95"]                                # the others: inside the box
+
+
+def test_pooled_ks_range_and_noise_orientation(meta):
+    agg = meta["derived"]["aggregate"]
+    assert round(agg["pooled_ks_min"], 4) == 0.0016 and round(agg["pooled_ks_max"], 4) == 0.0035
+    for p, d in zip(meta["per_tau"], meta["derived"]["per_tau"]):
+        assert d["pooled_noise_median"] == pytest.approx(p["floor_median"] / 4.0, rel=1e-12)
+        assert d["pooled_noise_q95"] == pytest.approx(p["floor_q95"] / 4.0, rel=1e-12)
+        assert p["ks_pooled"] > d["pooled_noise_q95"]       # a smaller, but resolved, difference
+        assert d["pooled_ks_over_noise_median"] > 1.9
+
+
+def test_dt_check_and_step_ladder(arrays, meta):
+    c = meta["dt_check"]
+    assert c["tau"] == 0.373 and c["coupled"] is True and c["n_steps"] == [373, 746]
+    assert (round(c["ks_dt_mean"], 6), round(c["ks_dt2_mean"], 6)) == (0.003935, 0.003961)
+    assert round(c["pooled_gap"], 5) == 0.00029 and c["M_pooled"] == 640000
+    assert abs(c["ks_change_mean"]) < 2 * c["ks_change_se"]                 # no resolved change
+    assert arrays["dtc_ks_dt"].mean() == pytest.approx(c["ks_dt_mean"], rel=1e-12)
+    assert arrays["dtc_gap"].max() == pytest.approx(c["per_run_gap_max"], rel=1e-12)
+    assert arrays["dtc_seed"].tolist() == list(range(42, 58))
+    lad = meta["ladder"]
+    assert lad["tau"] == 0.123 and lad["seed"] == 42 and lad["coupled"] is False
+    assert lad["n_steps"] == [123, 246, 492, 984] and lad["refinement_factor"] == 8
+    assert [round(k, 5) for k in lad["ks"]] == [0.00484, 0.00503, 0.00581, 0.00500]
+    assert lad["ks"][0] == meta["per_tau"][0]["ks_prod"]                    # same run as the figure
+    assert min(lad["ks"]) > meta["per_tau"][0]["floor_q95"]                 # persists above the reference
+    np.testing.assert_array_equal(arrays["ladder_n"], lad["n_steps"])
+
+
+# ------------------------------------------------------------------ curves ----
+def test_panel_a_curves_are_the_csv_columns_inside_the_window(arrays, meta, csv_columns):
+    c = csv_columns[0.373]
+    lo = float(np.interp(1e-3, c["FA"], c["K"]))
+    hi = float(np.interp(1 - 1e-3, c["FA"], c["K"]))
+    w = hi - lo
+    xlim = meta["panel_a"]["xlim"]
+    assert xlim == pytest.approx([lo - 0.04 * w, hi + 0.04 * w], rel=1e-12)
+    assert 2300 < xlim[0] < 2340 and 8040 < xlim[1] < 8070                # the original plot window
+    K = arrays["a_K"]
+    assert K.size == meta["panel_a"]["n_points"] == 2296
+    assert np.all(np.diff(K) == 2.5)
+    assert K[0] <= xlim[0] and K[-1] >= xlim[1] and K[0] > xlim[0] - 2.5 - 1e-9
+    assert K[-1] < xlim[1] + 2.5 + 1e-9
+    sel = np.isin(c["K"], K)
+    assert sel.sum() == K.size
+    for name in ("gA", "gB", "gB_sd", "gB_mean"):
+        np.testing.assert_allclose(arrays["a_" + name], c[name][sel], rtol=1e-12, atol=0)
+    assert np.all(arrays["a_gB_sd"] >= 0) and np.all(arrays["a_gA"] >= 0)
+    assert 5.6e-4 < arrays["a_gA"].max() < 5.7e-4                           # peak of 5.66e-4
+
+
+def test_derived_gaps_recomputed_independently(meta, csv_columns):
+    for i, t in enumerate(TAUS):
+        c = csv_columns[t]
+        K, gA, gBm, gB = c["K"], c["gA"], c["gB_mean"], c["gB"]
+        peak = gA.max()
+        d = meta["derived"]["per_tau"][i]
+        assert d["tau"] == t
+        assert d["max_gap_rel_peak"] == pytest.approx(np.max(np.abs(gA - gBm)) / peak, rel=1e-9)
+        assert d["max_gap_rel_peak_seed42"] == pytest.approx(np.max(np.abs(gA - gB)) / peak, rel=1e-9)
+        assert d["max_gap_rel_peak_pct"] == pytest.approx(100 * d["max_gap_rel_peak"], rel=1e-12)
+        assert d["band_halfwidth_pct_peak"] == pytest.approx(
+            200 * c["gB_sd"].max() / c["gB_mean"].max(), rel=1e-9)
+        # L1 over the trained range by an explicit trapezoid sum
+        k = (K >= 3600) & (K <= 10000)
+        Kt, f, g = K[k], gA[k], gBm[k]
+        l1 = np.sum(0.5 * (np.abs(f - g)[1:] + np.abs(f - g)[:-1]) * np.diff(Kt))
+        mass = np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(Kt))
+        assert d["l1_rel_trained"] == pytest.approx(l1 / mass, rel=1e-9)
+        assert d["l1_rel_trained_pct"] == pytest.approx(100 * l1 / mass, rel=1e-9)
+        # the two routes differ by about a percent of the peak, not by tens of percent
+        assert 0.002 < d["max_gap_rel_peak"] < 0.02 and 0.002 < d["l1_rel_trained"] < 0.02
+    agg = meta["derived"]["aggregate"]
+    assert agg["max_gap_rel_peak_pct_max"] == max(d["max_gap_rel_peak_pct"] for d in meta["derived"]["per_tau"])
+
+
+def test_cached_ks_is_consistent_with_the_cdfs_in_the_csv(meta, csv_columns, snap):
+    """Independent check of the cached seed-42 KS: the supremum on the 2.5-point grid is a lower
+    bound of the exact one, and close to it."""
+    for i, t in enumerate(TAUS):
+        c = csv_columns[t]
+        grid_ks = np.max(np.abs(c["FA"] - c["FB"]))
+        exact = snap["rows"][i]["ks"]
+        assert grid_ks <= exact + 1e-7
+        assert exact - grid_ks < 5e-4, (t, grid_ks, exact)
+        assert meta["derived"]["per_tau"][i]["grid_ks_seed42"] == pytest.approx(grid_ks, rel=1e-9)
+
+
+# ------------------------------------------------------------- honesty guards ----
+def test_data_files_do_not_carry_the_whole_grid_band_statistic(arrays, meta):
+    text = D._json_text(meta)
+    assert "out_of_2sd" not in text and "2sd" not in text
+    assert not any("2sd" in name for name in arrays)
+    on_disk = [p for p in D.data_paths(X.KEY) if os.path.exists(p)]
+    for p in on_disk:
+        if p.endswith(".json"):
+            with open(p, encoding="utf-8") as fh:
+                assert "out_of_2sd" not in fh.read()
+        else:
+            with zipfile.ZipFile(p) as zf:
+                assert not any("2sd" in n for n in zf.namelist())
+
+
+def test_no_claim_of_agreement_within_noise_in_the_data_or_the_figure(meta, figure_dirs):
+    banned = re.compile(r"within (monte carlo|mc|sampling) (noise|error)|agree within|consistent with noise",
+                        re.IGNORECASE)
+    assert not banned.search(D._json_text(meta))
+    fig, _ = R.make_figure(figure_dirs[0])
+    for t in fig.findobj(Text):
+        assert not banned.search(t.get_text()), t.get_text()
+    assert any("Dupire" in c and "not a direct measure" in c for c in meta["caveats"])
+    assert any("shared by all runs" in c for c in meta["caveats"])
+
+
+# ------------------------------------------------------------------ determinism ----
+def test_extract_is_deterministic_and_committed_data_is_current(tmp_path):
+    a = X.run(tmp_path / "a")
+    b = X.run(tmp_path / "b")
+    for pa, pb in zip(a, b):
+        assert D.sha256(pa) == D.sha256(pb)
+    committed = [p for p in D.data_paths(X.KEY) if os.path.exists(p)]
+    if len(committed) < 2:
+        pytest.skip("data/selfconsistency.{npz,json} not generated yet")
+    arr_c, meta_c = D.load_data(X.KEY)
+    arr_f, meta_f = D.load_data(X.KEY, tmp_path / "a")
+    assert meta_c == meta_f
+    assert sorted(arr_c) == sorted(arr_f)
+    for name in arr_f:
+        np.testing.assert_array_equal(arr_c[name], arr_f[name], err_msg=name)
+
+
+# ------------------------------------------------------------------------ render ----
+def test_jitter_is_deterministic_and_within_the_cloud():
+    v = np.random.default_rng(3).normal(size=16)
+    j1, j2 = R.jitter(v), R.jitter(v[::-1])
+    np.testing.assert_array_equal(j1, R.jitter(v))
+    np.testing.assert_array_equal(j1, j2[::-1])              # depends on rank only, not on order
+    assert np.all(np.abs(j1) <= R.JITTER_HALF + 1e-12) and np.unique(j1).size == 16
+    assert R.JITTER_HALF < R.BOX_HALF
+    with pytest.raises(ValueError):
+        R.jitter(v[:15])
+
+
+@pytest.fixture(scope="module")
+def figure_dirs(tmp_path_factory):
+    root = tmp_path_factory.mktemp("sc")
+    X.run(root / "data")
+    return root / "data", root / "out"
+
+
+def test_render_writes_exact_size_pdf_and_png(figure_dirs):
+    data_dir, out_root = figure_dirs
+    pdf, png = R.render(data_dir=data_dir, out_root=out_root)
+    assert os.path.basename(pdf) == "F2_selfconsistency.pdf" and os.path.basename(png) == "F2_selfconsistency.png"
+    assert os.path.getsize(pdf) > 10_000 and os.path.getsize(png) > 10_000
+    w, h = M.size("selfconsistency")
+    assert (w, h) == (7.0, 2.6)
+    assert S._png_size_px(png) == (int(w * S.PNG_DPI), int(h * S.PNG_DPI))
+    pw, ph = S._pdf_page_size_in(pdf)
+    assert abs(pw - w) < 1e-3 and abs(ph - h) < 1e-3
+
+
+def test_figure_structure_matches_the_specification(figure_dirs):
+    data_dir, _ = figure_dirs
+    fig, meta = R.make_figure(data_dir)
+    a, b = fig.axes
+    # ---- panel (a)
+    assert a.get_xlabel() == r"Strike $K$"
+    assert a.get_ylabel() == r"Density $f(K)$ ($\times 10^{-4}$)"
+    leg = [t.get_text() for t in a.get_legend().get_texts()]
+    assert leg == ["NN density (price curvature)", S.LABELS["lv_sim"], r"Sampling variability ($\pm2$ s.d.)"]
+    assert S.tau_label(0.373) in [t.get_text() for t in a.texts]
+    assert a.get_xlim() == pytest.approx(tuple(meta["panel_a"]["xlim"]))
+    assert a.get_ylim()[0] == 0.0
+    lines = {ln.get_label(): ln for ln in a.lines}
+    sim = lines[S.LABELS["lv_sim"]]
+    assert sim.get_color() == S.ROLE["lv_sim"]["color"]
+    assert list(sim._unscaled_dash_pattern[1]) == list(S.DASHED[1])           # tuple styles report "--"
+    nn_solid = lines["NN density (price curvature)"]
+    assert nn_solid.get_color() == S.ROLE["nn"]["color"] and nn_solid.get_linestyle() == "-"
+    assert nn_solid.get_xdata().min() >= M.TRAINED_RANGE[0] - 1e-9          # solid only inside the range
+    dotted = [ln for ln in a.lines if ln.get_color() == S.ROLE["nn"]["color"] and ln is not nn_solid]
+    assert dotted and all(list(ln._unscaled_dash_pattern[1]) == list(S.DOTTED[1]) for ln in dotted)
+    assert max(ln.get_xdata().max() for ln in dotted) <= M.TRAINED_RANGE[0] + 1e-9
+    # ---- panel (b)
+    assert b.get_xlabel() == r"Maturity $\tau$ (years)" and b.get_ylabel() == r"KS distance ($\times 10^{-3}$)"
+    assert [t.get_text() for t in b.get_xticklabels()] == ["0.123", "0.200", "0.373", "0.603", "0.871"]
+    assert [t.get_text() for t in b.get_legend().get_texts()] == [
+        "single runs (40,000 paths each)", "mean of 16 runs", "MC sampling reference (median to 95th pct.)"]
+    boxes = [p for p in b.patches if isinstance(p, Rectangle)]
+    assert len(boxes) == 5
+    arr, _ = D.load_data(X.KEY, data_dir)
+    for i, r in enumerate(boxes):
+        assert r.get_y() == pytest.approx(1e3 * arr["floor_median"][i])
+        assert r.get_y() + r.get_height() == pytest.approx(1e3 * arr["floor_q95"][i])
+        assert r.get_facecolor()[:3] == matplotlib.colors.to_rgb(S.ROLE["band"]["facecolor"])
+    dots = [ln for ln in b.lines if ln.get_marker() == "o"]
+    mean = [ln for ln in b.lines if ln.get_marker() == "D"]
+    assert len(dots) == 5 and all(len(ln.get_ydata()) == 16 for ln in dots)
+    assert len(mean) == 1
+    np.testing.assert_allclose(mean[0].get_ydata(), 1e3 * arr["ks_seed_mean"])
+    for i, ln in enumerate(dots):
+        assert sorted(ln.get_ydata()) == pytest.approx(sorted(1e3 * arr["ks_seeds"][i]))
+        assert np.all(np.abs(ln.get_xdata() - i) <= R.JITTER_HALF + 1e-9)
+        assert ln.get_alpha() == pytest.approx(0.45)
+    # no open markers anywhere (open markers mean "excluded" in this figure set)
+    for ax in (a, b):
+        for ln in ax.lines + list(ax.get_legend().get_lines()):
+            if ln.get_marker() not in (None, "", "None", "none", " "):
+                face = ln.get_markerfacecolor()
+                assert to_rgba(face)[3] > 0 and to_rgb(face) != (1.0, 1.0, 1.0), ln.get_label()
+    plt.close(fig)
+
+
+def test_render_module_has_no_colour_literals_and_no_tensorflow():
+    path = R.__file__
+    with open(path, "r", encoding="utf-8") as fh:
+        src = fh.read()
+    assert not re.search(r"#[0-9A-Fa-f]{6}\b", src), "colours must come from style.ROLE"
+    assert not re.search(prov._TF_IMPORT_PATTERN, src, flags=re.MULTILINE)
+    code = ("import sys; sys.path.insert(0, %r); import paper_figures.render.selfconsistency; "
+            "print('TF', 'tensorflow' in sys.modules)" % M.ADV)
+    out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr[-500:]
+    assert "TF False" in out.stdout
+
+
+# ---------------------------------------------------------------- macro registry ----
+def _resolve(meta, path):
+    cur = meta
+    for part in path.split("."):
+        cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+    return cur
+
+
+def test_registry_entries_are_well_formed_and_resolve(meta):
+    macros = [e["macro"] for e in N.ENTRIES]
+    assert len(macros) == len(set(macros)) > 60
+    for e in N.ENTRIES:
+        assert set(e) == {"macro", "path", "fmt", "desc"}
+        assert re.fullmatch(r"PF[A-Za-z]+", e["macro"]), e["macro"]
+        assert e["desc"].isascii() and e["desc"]
+        text = e["fmt"].format(_resolve(meta, e["path"]))
+        assert text and text.isascii() and "%" not in text and "\\" not in text, (e["macro"], text)
+
+
+def test_registry_values_for_the_caption(meta):
+    got = {e["macro"]: e["fmt"].format(_resolve(meta, e["path"])) for e in N.ENTRIES}
+    assert got["PFSelfPaths"] == "40,000" and got["PFSelfRuns"] == "16"
+    assert got["PFSelfPooledPaths"] == "640,000" and got["PFSelfDt"] == "0.001"
+    assert got["PFSelfBandwidth"] == "109" and got["PFSelfTauRep"] == "0.373"
+    assert (got["PFSelfTrainedLo"], got["PFSelfTrainedHi"]) == ("3,600", "10,000")
+    assert [got[f"PFSelfAboveRef{w}"] for w in N.TAU_WORDS] == ["15", "7", "4", "1", "3"]
+    assert (got["PFSelfPooledKsMin"], got["PFSelfPooledKsMax"]) == ("0.0016", "0.0035")
+    assert (got["PFSelfDtCheckKsCoarse"], got["PFSelfDtCheckKsFine"]) == ("0.003935", "0.003961")
+    assert got["PFSelfDtCheckPooledGap"] == "0.00029"
+    assert [got[f"PFSelfLadderKs{w}"] for w in ("One", "Two", "Three", "Four")] == [
+        "0.00484", "0.00503", "0.00581", "0.00500"]
+    assert [got[f"PFSelfLadderSteps{w}"] for w in ("One", "Two", "Three", "Four")] == [
+        "123", "246", "492", "984"]
+    assert got["PFSelfKsMeanMaxTau"] == "0.123" and got["PFSelfLadderFactor"] == "8"
+    assert got["PFSelfRefMedianMin"] == "0.0028" and got["PFSelfRefQNinetyFiveMax"] == "0.0054"
+    for w in N.TAU_WORDS:
+        assert float(got[f"PFSelfRefMedian{w}"]) <= float(got[f"PFSelfRefQNinetyFive{w}"])
+
+
+def test_registry_agrees_with_the_caption_macros_of_the_original_figure(meta):
+    """Cross-check against the numbers file written by the original pipeline (pinned snapshot)."""
+    tex = os.path.join(M.SNAP_W1, "Synthetic_Data_Tensorflow_Advanced", "presentation", "figures",
+                       "forward_density", "fig_selfconsistency_numbers.tex")
+    with open(tex, "r", encoding="utf-8") as fh:
+        old = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}", fh.read()))
+    new = {e["macro"]: e["fmt"].format(_resolve(meta, e["path"])) for e in N.ENTRIES}
+    pairs = {"SCtauRep": "PFSelfTauRep", "SCksMax": "PFSelfKsProdMax", "SCksMin": "PFSelfKsProdMin",
+             "SCksMeanMax": "PFSelfKsMeanMax", "SCksMeanMaxTau": "PFSelfKsMeanMaxTau",
+             "SCksPooledMax": "PFSelfPooledKsMax", "SCfloorLo": "PFSelfRefMedianMin",
+             "SCfloorHi": "PFSelfRefQNinetyFiveMax", "SCpaths": "PFSelfPaths", "SCseeds": "PFSelfRuns",
+             "SCdt": "PFSelfDt", "SCbandwidth": "PFSelfBandwidth", "SCKtrainLo": "PFSelfTrainedLo",
+             "SCKtrainHi": "PFSelfTrainedHi"}
+    for o, n in pairs.items():
+        assert old[o] == new[n], (o, old[o], n, new[n])
+    assert old["SCdtKS"] == f"{float(new['PFSelfDtCheckKsCoarse']):.4f}"
+    assert old["SCdtHalfKS"] == f"{float(new['PFSelfDtCheckKsFine']):.4f}"
+    assert old["SCdtGap"] == f"{float(new['PFSelfDtCheckPooledGap']):.4f}"
+
+
+def test_render_reads_only_the_data_directory():
+    with open(R.__file__, "r", encoding="utf-8") as fh:
+        src = fh.read()
+    for forbidden in ("SNAP_", ".csv", "PROVENANCE", "extract"):
+        assert forbidden not in src, forbidden
+
+
+def test_every_drawn_colour_is_a_role_colour(figure_dirs):
+    from matplotlib.collections import Collection
+    from matplotlib.colors import to_hex
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    keys = ("color", "mec", "mfc", "facecolor", "edgecolor")
+    allowed = {"#000000", "#ffffff"}
+    for spec in S.ROLE.values():
+        allowed |= {to_hex(spec[k]) for k in keys if isinstance(spec.get(k), str) and spec[k] != "none"}
+    fig, _ = R.make_figure(figure_dirs[0])
+    frames = {id(ax.get_legend().get_frame()) for ax in fig.axes}      # legend frames are not drawn
+    used = set()
+    for ln in fig.findobj(Line2D):
+        if not ln.get_visible():                 # e.g. the (switched-off) grid lines: rc grid colour
+            continue
+        for c in (ln.get_color(), ln.get_markerfacecolor(), ln.get_markeredgecolor()):
+            if isinstance(c, str) and c.lower() in ("none", "auto"):
+                continue
+            rgba = to_rgba(c)
+            if rgba[3] > 0:
+                used.add(to_hex(rgba[:3]))
+    for art in fig.findobj(Patch) + fig.findobj(Collection):
+        if id(art) in frames or not art.get_visible():
+            continue
+        for c in np.atleast_2d(art.get_facecolor()).tolist() + np.atleast_2d(art.get_edgecolor()).tolist():
+            if len(c) >= 4 and c[3] > 0:
+                used.add(to_hex(c[:3]))
+    assert used <= allowed, sorted(used - allowed)
+    assert to_hex(S.ROLE["nn"]["color"]) in used and to_hex(S.ROLE["lv_sim"]["color"]) in used

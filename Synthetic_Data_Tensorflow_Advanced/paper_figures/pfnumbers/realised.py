@@ -1,0 +1,121 @@
+"""Macro registry for Main Figure 5 (key ``realised``): every number the caption, the text and the
+supporting table quote.  Dot-paths index data/realised.json; per-maturity records are a LIST in
+manifest.TAUS order (0.123, 0.200, 0.373, 0.603, 0.871), so their macros carry the index word
+One .. Five (macros are letters only).  Negative values are formatted with an ASCII hyphen, so
+typeset them in math mode.  Two-decimal macros are for running text, "Tab" ones (three decimals)
+for tables.
+
+Headline statistic: the 5/50/95% QUANTILE skewness (Figure 4's statistic).  Moment skewness is
+supporting-table material only.  "Implied" always means the plotted, clipped and renormalised
+density; "Raw" the unclipped autodiff density.
+"""
+
+_WORDS = ("One", "Two", "Three", "Four", "Five")        # index 0..4 into per_tau
+
+
+def _e(macro, path, fmt, desc):
+    return dict(macro=macro, path=path, fmt=fmt, desc=desc)
+
+
+ENTRIES = [
+    # ---------------------------------------------------------------- realised path (P)
+    _e("PFRealisedN", "realised.n", "{:d}", "number of daily closes in the realised window"),
+    _e("PFRealisedWindowYears", "realised.window_years", "{:.2f}",
+       "realised window in years (trading days / 252); longer than every maturity"),
+    _e("PFRealisedFallPct", "realised.fall_end_to_start_pct_abs", "{:.0f}",
+       "fall of the index from the first to the last close of the window, percent"),
+    _e("PFRealisedTroughFallPct", "realised.fall_trough_pct_abs", "{:.0f}",
+       "fall from the first close to the lowest close of the window, percent"),
+    _e("PFRealisedQskew", "realised.qskew", "{:.2f}", "realised 5/50/95% quantile skewness"),
+    _e("PFRealisedQskewTab", "realised.qskew", "{:.3f}", "realised 5/50/95% quantile skewness, 3 d.p."),
+    _e("PFRealisedQuartileBowley", "realised.bowley_quartile", "{:.2f}", "realised 25/50/75% quartile skewness"),
+    _e("PFRealisedQuartileBowleyTab", "realised.bowley_quartile", "{:.3f}",
+       "realised 25/50/75% quartile skewness, 3 d.p."),
+    _e("PFRealisedMomentSkew", "realised.skew_moment", "{:.2f}",
+       "realised moment skewness (4.5% discounted, standardised levels)"),
+    _e("PFRealisedMomentSkewTab", "realised.skew_moment", "{:.3f}", "realised moment skewness, 3 d.p."),
+    _e("PFRealisedMomentSkewRFour", "realised.skew_moment_r04", "{:.3f}",
+       "realised moment skewness with the model's 4% discount rate"),
+    _e("PFRealisedMomentSkewUndisc", "realised.skew_moment_undiscounted", "{:.3f}",
+       "realised moment skewness without discounting"),
+    _e("PFRealisedKdeSkew", "realised.kde.skew", "{:.2f}", "moment skewness of the drawn Scott-bandwidth KDE"),
+    _e("PFRealisedKdeBandwidth", "realised.kde.bandwidth", "{:.3f}",
+       "KDE kernel s.d. in standardised units (Scott factor n^(-1/5))"),
+    _e("PFRealisedKdeSd", "realised.kde.sd", "{:.3f}", "standard deviation of the drawn KDE (about 1 by construction)"),
+    _e("PFRealisedLagOneAutocorr", "realised.lag1_autocorr", "{:.3f}",
+       "lag-1 autocorrelation of the standardised realised levels"),
+    _e("PFRealisedNeff", "realised.n_eff_ar1", "{:.1f}", "AR(1) effective sample size of the realised path"),
+    _e("PFRealisedRatePct", "realised.discount_rate_pct", "{:.1f}", "discount rate applied to the realised levels, percent"),
+    _e("PFRealisedModelRatePct", "realised.model_rate_pct", "{:.1f}", "risk-free rate of the calibrated model, percent"),
+    # ------------------------------------------------------------ implied densities (Q): summary
+    _e("PFRealisedQskewImpliedLo", "derived.qskew_clipped_lo", "{:.2f}",
+       "most negative implied quantile skewness over the five maturities"),
+    _e("PFRealisedQskewImpliedHi", "derived.qskew_clipped_hi", "{:.2f}",
+       "least negative implied quantile skewness over the five maturities"),
+    _e("PFRealisedQskewImpliedMean", "derived.qskew_clipped_mean", "{:.2f}",
+       "mean implied quantile skewness over the five maturities"),
+    _e("PFRealisedQskewImpliedLoTab", "derived.qskew_clipped_lo", "{:.3f}", "as above, 3 d.p."),
+    _e("PFRealisedQskewImpliedHiTab", "derived.qskew_clipped_hi", "{:.3f}", "as above, 3 d.p."),
+    _e("PFRealisedQskewRatio", "derived.qskew_ratio_realised_to_implied_mean", "{:.1f}",
+       "realised quantile skewness divided by the mean implied one"),
+    _e("PFRealisedQuartileBowleyImpliedLo", "derived.bowley_quartile_clipped_lo", "{:.2f}",
+       "most negative implied quartile skewness"),
+    _e("PFRealisedQuartileBowleyImpliedHi", "derived.bowley_quartile_clipped_hi", "{:.2f}",
+       "least negative implied quartile skewness"),
+    _e("PFRealisedClipMassMax", "derived.neg_mass_max", "sci2",
+       "largest clipped (negative) mass of the raw density over the maturities"),
+    _e("PFRealisedClipMassMin", "derived.neg_mass_min", "sci2", "smallest clipped mass over the maturities"),
+    _e("PFRealisedClipEffectMax", "derived.clip_effect_abs_max", "sci1",
+       "largest change of the quantile skewness caused by clipping and renormalising"),
+    _e("PFRealisedFigFourGridDiffMax", "derived.w2_diff_raw_abs_max", "sci1",
+       "largest |raw quantile skewness here - Figure 4 value| (grid effect only)"),
+    _e("PFRealisedFigFourClippedDiffMax", "derived.w2_diff_clipped_abs_max", "sci1",
+       "largest |plotted (clipped) quantile skewness - Figure 4 value| (clipping plus grid effect)"),
+    _e("PFRealisedMassOutsideQuotedLoPct", "derived.mass_outside_quoted_pct_lo", "{:.2f}",
+       "smallest probability mass outside a maturity's quoted strike range, percent"),
+    _e("PFRealisedMassOutsideQuotedHiPct", "derived.mass_outside_quoted_pct_hi", "{:.1f}",
+       "largest probability mass outside a maturity's quoted strike range, percent"),
+    _e("PFRealisedMomentSkewImpliedLo", "derived.skew_moment_lo", "{:.3f}",
+       "most negative implied moment skewness (supporting table)"),
+    _e("PFRealisedMomentSkewImpliedHi", "derived.skew_moment_hi", "{:.3f}",
+       "least negative implied moment skewness (supporting table)"),
+    _e("PFRealisedTruncTrainedLongest", "derived.skew_trunc_trained_longest", "{:.2f}",
+       "longest-maturity moment skewness truncated to the trained range [3600, 10000]"),
+    _e("PFRealisedTruncTrainedLongestTab", "derived.skew_trunc_trained_longest", "{:.3f}", "as above, 3 d.p."),
+    _e("PFRealisedTruncQuotedLongest", "derived.skew_trunc_quoted_longest", "{:.2f}",
+       "longest-maturity moment skewness truncated to its quoted range [3600, 9000]"),
+    _e("PFRealisedTruncQuotedLongestTab", "derived.skew_trunc_quoted_longest", "{:.3f}", "as above, 3 d.p."),
+    _e("PFRealisedGAtLowestQuoteLongest", "derived.g_at_z_lo_longest", "{:.2f}",
+       "plotted density at the lowest quoted strike for the longest maturity (not near zero)"),
+]
+
+# --------------------------------------------------------------------- per maturity (index word)
+for _j, _w in enumerate(_WORDS):
+    _p = f"per_tau.{_j}."
+    ENTRIES += [
+        _e(f"PFRealisedTauValue{_w}", _p + "tau", "{:.3f}", f"maturity {_j} in years"),
+        _e(f"PFRealisedZLo{_w}", _p + "z_lo", "{:.2f}", "standardised position of the lowest quoted strike"),
+        _e(f"PFRealisedZHi{_w}", _p + "z_hi", "{:.2f}", "standardised position of the highest quoted strike"),
+        _e(f"PFRealisedGAtZLo{_w}", _p + "g_at_z_lo", "{:.3f}", "plotted density at the lowest quoted strike"),
+        _e(f"PFRealisedGAtZHi{_w}", _p + "g_at_z_hi", "{:.3f}", "plotted density at the highest quoted strike"),
+        _e(f"PFRealisedQskewImplied{_w}", _p + "qskew_clipped", "{:.3f}",
+           "5/50/95% quantile skewness of the plotted (clipped) density"),
+        _e(f"PFRealisedQskewRaw{_w}", _p + "qskew_raw", "{:.3f}",
+           "5/50/95% quantile skewness of the raw (unclipped) density"),
+        _e(f"PFRealisedClipEffect{_w}", _p + "clip_effect", "{:.4f}", "clipped minus raw quantile skewness"),
+        _e(f"PFRealisedFigFourQskew{_w}", _p + "w2_qskew", "{:.3f}",
+           "the Figure 4 value of the same statistic (W2 snapshot csv)"),
+        _e(f"PFRealisedQuartileBowleyImplied{_w}", _p + "bowley_quartile_clipped", "{:.3f}",
+           "25/50/75% quartile skewness of the plotted density"),
+        _e(f"PFRealisedClipMass{_w}", _p + "neg_mass", "sci2", "clipped (negative) mass of the raw density"),
+        _e(f"PFRealisedMassOutsideQuotedPct{_w}", _p + "mass_outside_quoted_pct", "{:.2f}",
+           "probability mass outside the quoted strike range, percent"),
+        _e(f"PFRealisedQuantileLowMinusLowestQuote{_w}", _p + "q05_minus_K_lo", "{:.0f}",
+           "5% quantile minus the lowest quoted strike, index points (negative: below the lowest quote)"),
+        _e(f"PFRealisedMomentSkewImplied{_w}", _p + "skew_moment", "{:.3f}",
+           "moment skewness of the plotted density (supporting table)"),
+        _e(f"PFRealisedTruncTrained{_w}", _p + "skew_trunc_trained", "{:.3f}",
+           "moment skewness truncated to the trained range [3600, 10000]"),
+        _e(f"PFRealisedTruncQuoted{_w}", _p + "skew_trunc_quoted", "{:.3f}",
+           "moment skewness truncated to the maturity's quoted strike range"),
+    ]

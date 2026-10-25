@@ -67,3 +67,12 @@ plots/nn_k0_check/dupire/
 plots/nn_k0_check/k0_discrepancy.json
 plots/nn_k0_check/k0_discrepancy.png
 plots/nn_k0_check/k0_discrepancy.pdf
+
+# --- paper_figures (journal figure set): cached figure data and rendered outputs ARE tracked ---
+# `*.npz` above would hide the data cache; the other three lines are no-ops today and keep the
+# json / pdf / png outputs tracked if a broader pattern is ever added higher up.  (No blanket
+# `!paper_figures/**/*.md`: that would also un-ignore CLAUDE.md / HANDOFF.md / REPLY_TO_NICOLAS.md.)
+!paper_figures/data/*.npz
+!paper_figures/data/*.json
+!paper_figures/out/**/*.pdf
+!paper_figures/out/**/*.png

@@ -1,0 +1,416 @@
+{
+  "caveats": [
+    "The KS distance mixes the network's Dupire-equation residual, Euler time-discretisation error and Monte Carlo noise; it is not a direct measure of the Dupire residual.",
+    "The sampling reference compares one run with the others pooled, so it cannot represent a bias shared by all runs (model bias).",
+    "The grey band in panel (a) is empirical sampling variability of one run, not a confidence interval for the true density.",
+    "The drawn NN and simulation curves are both smoothed with the same Gaussian kernel; the KS distance uses the unsmoothed route-A CDF.",
+    "The step-refinement ladder is one seed and uncoupled; the coupled dt vs dt/2 test exists only at tau = 0.373."
+  ],
+  "definitions": {
+    "band": "gB +- 2 gB_sd; gB_sd is the across-seed s.d. of the 16 route-B KDEs, i.e. the empirical sampling variability of a single run.",
+    "derived_gaps": "max_gap_rel_peak = max over the 5961-point grid of |gA - gB_mean| / max gA; l1_rel_trained = trapezoid integral of |gA - gB_mean| over K in [3600, 10000] divided by that of gA; the *_seed42 values use gB (the plotted seed-42 run) instead of gB_mean; band_halfwidth_pct_peak = 200 max(gB_sd) / max(gB_mean).",
+    "dt_check": "dt vs dt/2 on coupled Brownian paths, all 16 seeds, tau = 0.373 only; a separate simulation from the 16 production runs, so its mean KS at dt differs slightly from the panel (b) seed mean at tau = 0.373.",
+    "ks": "exact one-sample KS distance between the unsmoothed route-A CDF and the empirical CDF of one run.",
+    "ladder": "single seed (42), uncoupled runs, tau = 0.123 only, 123 to 984 steps.",
+    "pooled_ks": "the same KS with all 16 runs pooled (640,000 paths).",
+    "pooled_noise": "orientation only: reference median (95th percentile) divided by sqrt(16), the noise-only KS scale of a 16-run pool if KS noise scales as 1/sqrt(n).",
+    "reference": "leave-one-out noise floor: each run against the pool of the other 15, rescaled to the one-run scale; box = median to 95th percentile over the 16 runs.",
+    "route_a": "NN density from the curvature of the call-price surface, exp(r tau) d2C/dK2, negatives clipped and renormalised, convolved with the Gaussian kernel of the route-B KDE.",
+    "route_b": "KDE of the terminal values of the Euler-simulated local-vol model (dt = 0.001, 40,000 antithetic paths per run), same kernel as route A."
+  },
+  "derived": {
+    "aggregate": {
+      "floor_median_max": 0.0035050499283177244,
+      "floor_median_min": 0.0027780586793733743,
+      "floor_q95_max": 0.0053596441410797046,
+      "floor_q95_min": 0.004327252017856353,
+      "ks_mean_max": 0.005711768164268508,
+      "ks_mean_max_tau": 0.123,
+      "ks_mean_min": 0.0034086779409927374,
+      "ks_prod_max": 0.004841316809288246,
+      "ks_prod_min": 0.0025849338863517257,
+      "l1_rel_trained_pct_max": 1.3004645502970358,
+      "max_gap_rel_peak_pct_max": 1.1816365581681376,
+      "pooled_ks_max": 0.0035117064555491018,
+      "pooled_ks_min": 0.0015500205739281958
+    },
+    "per_tau": [
+      {
+        "band_halfwidth_pct_peak": 2.36327666859111,
+        "grid_ks_seed42": 0.004746360000000005,
+        "l1_rel_trained": 0.013004645502970359,
+        "l1_rel_trained_pct": 1.3004645502970358,
+        "l1_rel_trained_seed42": 0.015827963393457975,
+        "l1_rel_trained_seed42_pct": 1.5827963393457976,
+        "max_gap_at_K": 6190.0,
+        "max_gap_rel_peak": 0.011816365581681375,
+        "max_gap_rel_peak_pct": 1.1816365581681376,
+        "max_gap_rel_peak_seed42": 0.02114057143057074,
+        "max_gap_rel_peak_seed42_pct": 2.114057143057074,
+        "peak_K": 5882.5,
+        "peak_density": 0.0010289509,
+        "pooled_ks_over_noise_median": 4.007596499185474,
+        "pooled_noise_median": 0.0008762624820794311,
+        "pooled_noise_q95": 0.0010818130044640882,
+        "sd_over_peak": 0.01181638334295555,
+        "tau": 0.123
+      },
+      {
+        "band_halfwidth_pct_peak": 2.87323300065523,
+        "grid_ks_seed42": 0.004409880000000033,
+        "l1_rel_trained": 0.009002342062579287,
+        "l1_rel_trained_pct": 0.9002342062579287,
+        "l1_rel_trained_seed42": 0.012037312298503841,
+        "l1_rel_trained_seed42_pct": 1.2037312298503842,
+        "max_gap_at_K": 6412.5,
+        "max_gap_rel_peak": 0.009826890088240683,
+        "max_gap_rel_peak_pct": 0.9826890088240684,
+        "max_gap_rel_peak_seed42": 0.017785085036055387,
+        "max_gap_rel_peak_seed42_pct": 1.7785085036055386,
+        "peak_K": 5932.5,
+        "peak_density": 0.0007821447,
+        "pooled_ks_over_noise_median": 3.6418064453619508,
+        "pooled_noise_median": 0.0007518025485059991,
+        "pooled_noise_q95": 0.0011248797724023774,
+        "sd_over_peak": 0.01436616500327615,
+        "tau": 0.2
+      },
+      {
+        "band_halfwidth_pct_peak": 2.2172513609129356,
+        "grid_ks_seed42": 0.004491700000000015,
+        "l1_rel_trained": 0.005341315270953339,
+        "l1_rel_trained_pct": 0.5341315270953338,
+        "l1_rel_trained_seed42": 0.013919272434372448,
+        "l1_rel_trained_seed42_pct": 1.3919272434372447,
+        "max_gap_at_K": 6310.0,
+        "max_gap_rel_peak": 0.007808109793549501,
+        "max_gap_rel_peak_pct": 0.78081097935495,
+        "max_gap_rel_peak_seed42": 0.024799201291478456,
+        "max_gap_rel_peak_seed42_pct": 2.4799201291478457,
+        "peak_K": 6017.5,
+        "peak_density": 0.00056594363,
+        "pooled_ks_over_noise_median": 2.0057689774083967,
+        "pooled_noise_median": 0.0007727812082979457,
+        "pooled_noise_q95": 0.0011178196465108567,
+        "sd_over_peak": 0.011086256804564678,
+        "tau": 0.373
+      },
+      {
+        "band_halfwidth_pct_peak": 2.5966808969366064,
+        "grid_ks_seed42": 0.0023986500000000577,
+        "l1_rel_trained": 0.004850203005022333,
+        "l1_rel_trained_pct": 0.4850203005022333,
+        "l1_rel_trained_seed42": 0.006536859870808627,
+        "l1_rel_trained_seed42_pct": 0.6536859870808628,
+        "max_gap_at_K": 5475.0,
+        "max_gap_rel_peak": 0.006022213640710813,
+        "max_gap_rel_peak_pct": 0.6022213640710813,
+        "max_gap_rel_peak_seed42": 0.012683921873990193,
+        "max_gap_rel_peak_seed42_pct": 1.2683921873990194,
+        "peak_K": 6132.5,
+        "peak_density": 0.00043540634,
+        "pooled_ks_over_noise_median": 2.062915347234361,
+        "pooled_noise_median": 0.0007939615859725151,
+        "pooled_noise_q95": 0.0013399110352699261,
+        "sd_over_peak": 0.012983404484683032,
+        "tau": 0.603
+      },
+      {
+        "band_halfwidth_pct_peak": 2.4259823694450167,
+        "grid_ks_seed42": 0.003434160000000075,
+        "l1_rel_trained": 0.003881780152611131,
+        "l1_rel_trained_pct": 0.38817801526111306,
+        "l1_rel_trained_seed42": 0.010357098960757741,
+        "l1_rel_trained_seed42_pct": 1.035709896075774,
+        "max_gap_at_K": 5917.5,
+        "max_gap_rel_peak": 0.0061918290731721405,
+        "max_gap_rel_peak_pct": 0.619182907317214,
+        "max_gap_rel_peak_seed42": 0.021837027523910015,
+        "max_gap_rel_peak_seed42_pct": 2.1837027523910013,
+        "peak_K": 6295.0,
+        "peak_density": 0.00034762103,
+        "pooled_ks_over_noise_median": 2.3597269868699375,
+        "pooled_noise_median": 0.0006945146698433436,
+        "pooled_noise_q95": 0.0011439421123094961,
+        "sd_over_peak": 0.012129911847225084,
+        "tau": 0.871
+      }
+    ]
+  },
+  "dt_check": {
+    "M_pooled": 640000,
+    "coupled": true,
+    "dt": 0.001,
+    "dt2": 0.0005,
+    "ks_change_mean": 2.5811378392550516e-05,
+    "ks_change_se": 3.663141059397327e-05,
+    "ks_dt2_mean": 0.003960833437495096,
+    "ks_dt_mean": 0.003935022059102546,
+    "n_runs": 16,
+    "n_steps": [
+      373,
+      746
+    ],
+    "per_run_gap_max": 0.0011999999999999789,
+    "pooled_gap": 0.0002906249999999888,
+    "pooled_ks_dt": 0.0015417051031376694,
+    "pooled_ks_dt2": 0.0016147762095911622,
+    "tau": 0.373
+  },
+  "figure": {
+    "height_in": 2.6,
+    "number": "2",
+    "out_stem": "F2_selfconsistency",
+    "width_in": 7.0
+  },
+  "key": "selfconsistency",
+  "ladder": {
+    "coupled": false,
+    "dt": [
+      0.001,
+      0.0005,
+      0.00025,
+      0.000125
+    ],
+    "ks": [
+      0.004841316809288246,
+      0.005033183527361984,
+      0.0058120957137624,
+      0.0049958851889349565
+    ],
+    "n_steps": [
+      123,
+      246,
+      492,
+      984
+    ],
+    "refinement_factor": 8,
+    "sdA": 430.15192431715576,
+    "sdB": [
+      419.4791091177439,
+      423.077849489709,
+      421.7194783107803,
+      423.25029212322954
+    ],
+    "seed": 42,
+    "tau": 0.123
+  },
+  "panel_a": {
+    "mass_outside_trained": 0.010400540251557233,
+    "mass_outside_trained_pct": 1.0400540251557233,
+    "n_points": 2296,
+    "tau": 0.373,
+    "window_pad": 0.04,
+    "window_quantiles": [
+      0.001,
+      0.999
+    ],
+    "xlim": [
+      2320.8643130917953,
+      8056.541909854659
+    ]
+  },
+  "per_tau": [
+    {
+      "M_pooled": 640000,
+      "floor_max": 0.0051333166767857305,
+      "floor_median": 0.0035050499283177244,
+      "floor_q95": 0.004327252017856353,
+      "frac_MC_outside_trained": 0.00045,
+      "h": 57.87677692130768,
+      "ks_max": 0.007968075010488962,
+      "ks_mean": 0.005711768164268508,
+      "ks_min": 0.0040136395872590325,
+      "ks_pooled": 0.0035117064555491018,
+      "ks_prod": 0.004841316809288246,
+      "ks_sd": 0.0010542380437563593,
+      "ks_se": 0.0002635595109390898,
+      "mass_A_outside_trained": 0.00043795790476541807,
+      "mean_minus_q95": 0.0013845161464121555,
+      "n_above_q95": 15,
+      "n_runs": 16,
+      "tau": 0.123
+    },
+    {
+      "M_pooled": 640000,
+      "floor_max": 0.0053963567957156545,
+      "floor_median": 0.0030072101940239963,
+      "floor_q95": 0.0044995190896095095,
+      "frac_MC_outside_trained": 0.002475,
+      "h": 77.80802336051285,
+      "ks_max": 0.005551750259128352,
+      "ks_mean": 0.004527179217918044,
+      "ks_min": 0.0037593519125956876,
+      "ks_pooled": 0.002737919366788688,
+      "ks_prod": 0.004549522166148234,
+      "ks_sd": 0.0005770201044535117,
+      "ks_se": 0.00014425502611337793,
+      "mass_A_outside_trained": 0.002366600930655549,
+      "mean_minus_q95": 2.7660128308534468e-05,
+      "n_above_q95": 7,
+      "n_runs": 16,
+      "tau": 0.2
+    },
+    {
+      "M_pooled": 640000,
+      "floor_max": 0.0054818851779444245,
+      "floor_median": 0.0030911248331917827,
+      "floor_q95": 0.004471278586043427,
+      "frac_MC_outside_trained": 0.011225,
+      "h": 108.8133430819383,
+      "ks_max": 0.005711237773909417,
+      "ks_mean": 0.003802123071801864,
+      "ks_min": 0.002416621879445857,
+      "ks_pooled": 0.0015500205739281958,
+      "ks_prod": 0.004562718325889753,
+      "ks_sd": 0.0010295571067142778,
+      "ks_se": 0.00025738927667856944,
+      "mass_A_outside_trained": 0.010400540251557233,
+      "mean_minus_q95": -0.0006691555142415628,
+      "n_above_q95": 4,
+      "n_runs": 16,
+      "tau": 0.373
+    },
+    {
+      "M_pooled": 640000,
+      "floor_max": 0.005467361490396159,
+      "floor_median": 0.0031758463438900605,
+      "floor_q95": 0.0053596441410797046,
+      "frac_MC_outside_trained": 0.02455,
+      "h": 139.16859780935366,
+      "ks_max": 0.005937094040701918,
+      "ks_mean": 0.003834792917928773,
+      "ks_min": 0.00252430227517092,
+      "ks_pooled": 0.0016378755408172352,
+      "ks_prod": 0.0025849338863517257,
+      "ks_sd": 0.0011051568246033439,
+      "ks_se": 0.00027628920615083597,
+      "mass_A_outside_trained": 0.023663425941070182,
+      "mean_minus_q95": -0.0015248512231509316,
+      "n_above_q95": 1,
+      "n_runs": 16,
+      "tau": 0.603
+    },
+    {
+      "M_pooled": 640000,
+      "floor_max": 0.004917075106622572,
+      "floor_median": 0.0027780586793733743,
+      "floor_q95": 0.0045757684492379845,
+      "frac_MC_outside_trained": 0.0423,
+      "h": 170.16403567534707,
+      "ks_max": 0.005873650675955022,
+      "ks_mean": 0.0034086779409927374,
+      "ks_min": 0.0023089976797565637,
+      "ks_pooled": 0.0016388650092064028,
+      "ks_prod": 0.003531012592542071,
+      "ks_sd": 0.00101704396619459,
+      "ks_se": 0.0002542609915486475,
+      "mass_A_outside_trained": 0.041324596908467126,
+      "mean_minus_q95": -0.001167090508245247,
+      "n_above_q95": 3,
+      "n_runs": 16,
+      "tau": 0.871
+    }
+  ],
+  "provenance": {
+    "K_grid": {
+      "dK": 2.5,
+      "hi": 15000.0,
+      "lo": 100.0,
+      "n": 5961
+    },
+    "M": 40000,
+    "M_pooled": 640000,
+    "S0": 5752.51,
+    "antithetic": true,
+    "bandwidth": [
+      57.87677692130768,
+      77.80802336051285,
+      108.8133430819383,
+      139.16859780935366,
+      170.16403567534707
+    ],
+    "bandwidth_rep": 108.8133430819383,
+    "day": "7aug",
+    "dt": 0.001,
+    "model": "nbexpk7",
+    "model_sha256": {
+      "NN_eta_final.keras": "dad28bf4cce30f9c547c0b2e0f1bc47deb0d485c424a7c9888803f7438d08509",
+      "NN_phi_final.keras": "72f94a0754a2a07e9642dc5ba55d8a6d869c6729dfd54729f1a560e2fd5a2e3a",
+      "metadata.json": "c1d58be9b62f273df32799ea744a7831726487cfdcdbab159d4227a55daa3c8d"
+    },
+    "n_runs": 16,
+    "n_steps": 871,
+    "production_seed": 42,
+    "r": 0.04,
+    "scheme": "Euler-Maruyama in S, float32",
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ]
+  },
+  "reference_iid": {
+    "M": 40000,
+    "mean": 0.004339493832234953,
+    "q50": 0.004133708219003067,
+    "q95": 0.006786311899752213
+  },
+  "snapshot": {
+    "name": "selfconsistency_W1",
+    "producer_git_sha": "8b475c6cae9cfdaef1a48a981bd7d993f0bebfd5+worktree"
+  },
+  "sources": [
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_data.json",
+      "role": "data",
+      "sha256": "902508d56d66bf21be200b45e8c81fd73bfd494474d865117f84db09aafbf5de"
+    },
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_curves.csv",
+      "role": "data",
+      "sha256": "92f1a5070cce82fb81cb6362ac551ac21000cb687ae5c4004b516bed4ea82c2e"
+    },
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_stats.py",
+      "role": "definition",
+      "sha256": "a587f84176c9efa28802cc55e8c291b0122806f8ad7eabad2f887c323872615d"
+    },
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency_compute.py",
+      "role": "definition",
+      "sha256": "078b50f3eab39bb3e59b248ba297bbbc88420db10a592ecf57e6c2418280dd4f"
+    },
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency.py",
+      "role": "definition",
+      "sha256": "53e1e402544dec089fe1342ac909b0e348a9eb525e85c05de5e2e26adc16d20a"
+    }
+  ],
+  "tau_rep": 0.373,
+  "tau_rep_index": 2,
+  "taus": [
+    0.123,
+    0.2,
+    0.373,
+    0.603,
+    0.871
+  ],
+  "trained_range": [
+    3600.0,
+    10000.0
+  ]
+}

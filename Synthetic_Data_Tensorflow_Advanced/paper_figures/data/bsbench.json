@@ -1,0 +1,643 @@
+{
+  "acceptance": {
+    "accepted_taus": [
+      0.2,
+      0.373,
+      0.603,
+      0.871
+    ],
+    "deviations": [],
+    "expected_failed_taus": [
+      0.123
+    ],
+    "failed_taus": [
+      0.123
+    ],
+    "failed_tests": [
+      [
+        "fit"
+      ],
+      [],
+      [],
+      [],
+      []
+    ],
+    "rule": {
+      "fit": "|IV error (density - market) at the quote nearest K*| <= 3 vol points",
+      "support": "K* in [max(3600, lowest quote - 250), min(10000, highest quote + 250)]",
+      "w2": {
+        "file": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py",
+        "fit_tolerance": {
+          "line": 43,
+          "name": "FIT_ERR_TOL_VOLPTS",
+          "value": 3.0
+        },
+        "reliable_rule": {
+          "lines": [
+            95,
+            98
+          ],
+          "rule": "K* in [max(3600, Kmin - margin), min(10000, Kmax + margin)]"
+        },
+        "resolved_rule": {
+          "lines": [
+            267,
+            277
+          ],
+          "rule": "reliable AND |IV error at the nearest quote to alpha*F| <= tolerance"
+        },
+        "support_margin": {
+          "line": 40,
+          "name": "SUPPORT_MARGIN",
+          "value": 250.0
+        }
+      }
+    },
+    "stop": false
+  },
+  "constants": {
+    "S0": 5752.51,
+    "alpha": 0.8,
+    "dK": 0.625,
+    "edge_stride": 25.0,
+    "fd_primary": 10.0,
+    "fd_steps": [
+      5.0,
+      10.0,
+      20.0
+    ],
+    "r": 0.04,
+    "support_margin": 250.0,
+    "taus": [
+      0.123,
+      0.2,
+      0.373,
+      0.603,
+      0.871
+    ],
+    "trained_range": [
+      3600.0,
+      10000.0
+    ]
+  },
+  "derived": {
+    "checks": {
+      "acceptance_vs_w2_resolved_flag": "verdicts and nearest-quote IV errors equal W2's resolved_0p8 / nearest_quote_iv_err_0p8 at all maturities",
+      "atm_vol_vs_cache_max_abs": 0.0,
+      "edge_note": "a one-cell edge stride (0.625) puts the same noise into F_raw (|F_digital - F_raw| up to 1.1e-03); the 25-unit stride gives 2.7e-05",
+      "fd_note": "the cached C_nn is a float32 network output with evaluation noise of sigma = 1.3e-04 to 1.8e-04 index points, so the h = 5 difference alone has noise up to 2.6e-05; the three steps differ by at most 6.2e-05 (maturity 0.603), slightly more than the 5e-05 asked for at [0.603]; all steps round to the same four-decimal value",
+      "fd_tol_brief": 5e-05,
+      "fd_tol_enforced": 0.0001,
+      "gap_tol": 0.0006,
+      "legacy_Q_vs_cache_max_abs": 0.0,
+      "mass_vs_cache_max_abs": 0.0,
+      "q_bs_tol": 1e-06,
+      "qskew_tol": 1e-06
+    },
+    "computed_here": [
+      "F_digital (h = 5, 10, 20), edge term, F_raw, F_norm, total mass, Q_bs, ratio, diff_pp",
+      "quantile skewness of S_T for the recovered and the lognormal density",
+      "acceptance tests (support margin, fit at the nearest quote) and the verdict",
+      "panel (a) curves g_rec, g_bs, panel (b) arrays"
+    ],
+    "definitions": {
+      "F": "S0 * exp(r * tau)",
+      "F_digital": "1 + e^{r tau} * (C_nn(K* + h) - C_nn(K* - h)) / (2 h), C_nn linearly interpolated on the cached 0.625-spaced grid; headline = h = 10",
+      "F_raw": "F_digital(100) + trapezoid integral of f from 100 to K*; F_digital(100) is a one-sided second-order difference of C_nn with stride 25",
+      "K_star": "0.8 * F",
+      "Q_bs": "N(-d2), d2 = (log(F / K*) - sigma^2 tau / 2) / (sigma sqrt(tau))",
+      "diff_pp": "100 * (F_digital - Q_bs), percentage points",
+      "g_bs": "lognormal_pdf(K; F, sigma_atm, tau) * K, sigma_atm = W2 ATM-forward vol (two-point linear interpolation of the market IV in log-moneyness)",
+      "g_rec": "f(K) * K, raw unclipped density of x = log(S_T / F)",
+      "qskew": "(q95 + q05 - 2 q50) / (q95 - q05) of S_T, mass-normalised CDF of the raw f",
+      "ratio": "F_digital / Q_bs"
+    },
+    "notes": {
+      "interpretation": "an interpretation of the smile in probability terms, not a validation",
+      "moment_skew": "full-support moment skewness is extrapolation-sensitive (table only)",
+      "qskew_scope": "quantile skewness of S_T (price level), not of log-returns",
+      "right_tail": "no claim about a thinner right tail: the upside is affected by the upside-wing market misfit of figure 3"
+    },
+    "read_from_cache": [
+      "arrays K, f (raw unclipped density), C_nn, quotes of ivbs_arrays.npz",
+      "moments_quantiles_tails.csv: moment skewness (table only), and the cached Q / quantile skewness / resolved flags, which are re-derived and compared, not used"
+    ]
+  },
+  "figure": {
+    "height_in": 2.6,
+    "key": "bsbench",
+    "number": "4",
+    "out_stem": "F4_bsbench",
+    "placement": "main",
+    "short_title": "Recovered density vs Black-Scholes benchmark",
+    "width": "double"
+  },
+  "footnote": {
+    "K_star": 4638.971721747351,
+    "gap_below_lowest": 161.02827825264922,
+    "lowest_quote": 4800.0,
+    "margin": 250.0,
+    "tau": 0.2,
+    "text": "At \u03c4 = 0.2, 0.8F_T = 4639, which is 161 points below the lowest quoted strike K = 4800, within the predefined 250-point support margin."
+  },
+  "headline": {
+    "Q_bs_pct": 4.729136933222869,
+    "Q_rec_pct": 7.712924355989781,
+    "excluded_reason": "nearest-quote |IV error| = 4.12 vol points exceeds the predefined 3",
+    "excluded_tau_ratio": 21.19060142789598,
+    "qskew_recovered_negative_bs_positive_at_every_tau": true,
+    "ratio_falls_with_maturity_over_accepted": true,
+    "ratio_first_accepted": 4.636606630515013,
+    "ratio_last_accepted": 1.0311469416631314,
+    "recovered_above_bs_at_every_accepted_tau": true,
+    "tau": 0.373
+  },
+  "key": "bsbench",
+  "normalisation": {
+    "F_norm": "W2 legacy value: integral of the raw f from K = 100 divided by the total raw mass; it omits the mass below K = 100, so it sits 3.3e-04 to 4.7e-04 below the primary value",
+    "F_raw": "none: edge term plus trapezoid integral of the raw f",
+    "primary": "none: F_digital is the first strike derivative of the NN call surface, 1 + e^{r tau} dC_NN/dK; the density f is not integrated, clipped or renormalised",
+    "quantile_skewness": "mass-normalised CDF of the raw f, as in W2 (a statistic, not a renormalisation of f)"
+  },
+  "panel_a": {
+    "F": 5838.980918173879,
+    "K_hi": 10000.0,
+    "K_lo": 3600.0,
+    "crossings_x": [
+      -0.25909095924937064,
+      -0.009287920654852925,
+      0.18980023937373824
+    ],
+    "mass_bs_window": 0.9998807166612269,
+    "mass_rec_window": 0.9898764439881427,
+    "min_g_rec": 6.518735722774659e-06,
+    "n_crossings": 3,
+    "n_points": 10241,
+    "peak_bs": {
+      "g": 3.1036230183451288,
+      "x": -0.008208123551771753
+    },
+    "peak_rec": {
+      "g": 3.4760304683186316,
+      "x": 0.040242801435365794
+    },
+    "sigma_atm": 0.21046827832573115,
+    "tau": 0.373,
+    "x_alpha": -0.2231435513142097,
+    "x_hi": 0.5380288116935529,
+    "x_lo": -0.4836224358384285
+  },
+  "panel_a_tau": 0.373,
+  "per_tau": [
+    {
+      "F": 5780.8820873026125,
+      "F_digital": 0.01291706459971409,
+      "F_digital_h10": 0.01291706459971409,
+      "F_digital_h20": 0.012922110601451542,
+      "F_digital_h5": 0.012898663742979766,
+      "F_edge": 0.00044583399120001754,
+      "F_edge_cell": -0.0006140553573543706,
+      "F_norm": 0.012450200145576852,
+      "F_norm_cached": 0.012450200145576852,
+      "F_raw": 0.012890218752410006,
+      "F_raw_cell": 0.011830329403855618,
+      "I_f": 0.012444384761209988,
+      "K_star": 4624.70566984209,
+      "Q_bs": 0.0006095657380780923,
+      "Q_bs_cached": 0.0006095712436230694,
+      "Q_bs_gap": 5.505544977053335e-09,
+      "Q_bs_pct": 0.06095657380780923,
+      "Q_rec_pct": 1.291706459971409,
+      "acc": {
+        "abs_iv_err_vp": 4.124058603519659,
+        "accepted": false,
+        "below_lowest_by": 0.0,
+        "dist_to_lowest_quote": 824.7056698420902,
+        "dist_to_nearest": 24.705669842090174,
+        "highest_quote": 8400.0,
+        "iv_err_nn_vp": -4.124459766569316,
+        "iv_err_vp": -4.124058603519659,
+        "iv_mkt_pct": 33.98160584226758,
+        "lowest_quote": 3800.0,
+        "nearest_K": 4600.0,
+        "pass_fit": false,
+        "pass_support": true,
+        "price_err_dens": -3.694030906048056,
+        "price_err_nn": -3.6942968749999636,
+        "price_err_rel_pct": -0.3126679481862623,
+        "support_hi": 8650.0,
+        "support_lo": 3600.0,
+        "vega": 114.04870387654495,
+        "vega_per_volpt": 1.1404870387654495,
+        "w2_nearest_iv_err_vp": -4.124058603519659,
+        "w2_resolved": false
+      },
+      "cnn_noise_sigma": 0.0001378719553301061,
+      "diff_pp": 1.2307498861635997,
+      "fd_noise_h5": 1.9594205637472378e-05,
+      "fd_same_4dp": true,
+      "fd_spread": 2.344685847177619e-05,
+      "fd_within_brief_tol": true,
+      "gap_digital_norm": 0.00046686445413723736,
+      "gap_digital_raw": 2.6845847304083834e-05,
+      "gap_digital_raw_cell": 0.001086735195858472,
+      "mass": 0.9995335000095298,
+      "qskew_bs": 0.056088839497487566,
+      "qskew_bs_analytic": 0.05608889481807547,
+      "qskew_bs_recomputed": 0.056088839497487566,
+      "qskew_quantiles_bs": [
+        5154.8092338614315,
+        5767.425677572721,
+        6452.847586083369
+      ],
+      "qskew_quantiles_rec": [
+        5026.623950628763,
+        5820.000621292577,
+        6395.81581077858
+      ],
+      "qskew_rec": -0.15889773194679893,
+      "qskew_rec_recomputed": -0.15889773194678988,
+      "ratio": 21.19060142789598,
+      "ratio_norm_w2": 20.424520145631213,
+      "sigma_atm": 0.1946628658709973,
+      "sigma_atm_pct": 19.46628658709973,
+      "skew_band_bs": 0.2053709249089183,
+      "skew_band_rec": -0.588679263974113,
+      "skew_full_bs": 0.2053709244799353,
+      "skew_full_rec": 0.8205132840539527,
+      "tau": 0.123
+    },
+    {
+      "F": 5798.714652184189,
+      "F_digital": 0.035381815359836644,
+      "F_digital_h10": 0.035381815359836644,
+      "F_digital_h20": 0.035388466137096564,
+      "F_digital_h5": 0.0353853898673101,
+      "F_edge": 0.00045349709049880005,
+      "F_edge_cell": 0.0006306902305288631,
+      "F_norm": 0.034962015869618314,
+      "F_norm_cached": 0.034962015869618314,
+      "F_raw": 0.03540053152329835,
+      "F_raw_cell": 0.03557772466332841,
+      "I_f": 0.03494703443279955,
+      "K_star": 4638.971721747351,
+      "Q_bs": 0.00763097199727435,
+      "Q_bs_cached": 0.0076309936277119215,
+      "Q_bs_gap": 2.1630437571293348e-08,
+      "Q_bs_pct": 0.7630971997274351,
+      "Q_rec_pct": 3.5381815359836644,
+      "acc": {
+        "abs_iv_err_vp": 0.5172525953554497,
+        "accepted": true,
+        "below_lowest_by": 161.02827825264922,
+        "dist_to_lowest_quote": -161.02827825264922,
+        "dist_to_nearest": 161.02827825264922,
+        "highest_quote": 7000.0,
+        "iv_err_nn_vp": -0.5173189966351521,
+        "iv_err_vp": -0.5172525953554497,
+        "iv_mkt_pct": 28.925296769340704,
+        "lowest_quote": 4800.0,
+        "nearest_K": 4800.0,
+        "pass_fit": true,
+        "pass_support": true,
+        "price_err_dens": -1.6255039207760547,
+        "price_err_nn": -1.6257084960936936,
+        "price_err_rel_pct": -0.16058172379669966,
+        "support_hi": 7250.0,
+        "support_lo": 4550.0,
+        "vega": 320.3933480685611,
+        "vega_per_volpt": 3.2039334806856115,
+        "w2_nearest_iv_err_vp": -0.5172525953554497,
+        "w2_resolved": true
+      },
+      "cnn_noise_sigma": 0.000180395717765927,
+      "diff_pp": 2.775084336256229,
+      "fd_noise_h5": 2.5716720081581828e-05,
+      "fd_same_4dp": true,
+      "fd_spread": 6.6507772599200266e-06,
+      "fd_within_brief_tol": true,
+      "gap_digital_norm": 0.0004197994902183297,
+      "gap_digital_raw": 1.871616346170446e-05,
+      "gap_digital_raw_cell": 0.0001959093034917675,
+      "mass": 0.9995717499283533,
+      "qskew_bs": 0.07412544655250741,
+      "qskew_bs_analytic": 0.07412547056281395,
+      "qskew_bs_recomputed": 0.07412544655250741,
+      "qskew_quantiles_bs": [
+        4978.039863342266,
+        5775.123364077173,
+        6699.835754085711
+      ],
+      "qskew_quantiles_rec": [
+        4785.127132523141,
+        5854.125209647729,
+        6613.5428275044615
+      ],
+      "qskew_rec": -0.16931623378512878,
+      "qskew_rec_recomputed": -0.16931623378512878,
+      "ratio": 4.636606630515013,
+      "ratio_norm_w2": 4.581581059464379,
+      "sigma_atm": 0.20190753532307093,
+      "sigma_atm_pct": 20.19075353230709,
+      "skew_band_bs": 0.27218704710835856,
+      "skew_band_rec": -0.5621474100143307,
+      "skew_full_bs": 0.2721812124051172,
+      "skew_full_rec": -0.2107870978382685,
+      "tau": 0.2
+    },
+    {
+      "F": 5838.980918173879,
+      "F_digital": 0.07712924355989781,
+      "F_digital_h10": 0.07712924355989781,
+      "F_digital_h20": 0.07713659563803676,
+      "F_digital_h5": 0.07713091025186358,
+      "F_edge": 0.00037204263239032365,
+      "F_edge_cell": -0.0003614764843342666,
+      "F_norm": 0.07676527070654898,
+      "F_norm_cached": 0.07676527070654898,
+      "F_raw": 0.07710744418387441,
+      "F_raw_cell": 0.07637392506714982,
+      "I_f": 0.07673540155148409,
+      "K_star": 4671.184734539103,
+      "Q_bs": 0.04729136933222869,
+      "Q_bs_cached": 0.04729139078730048,
+      "Q_bs_gap": 2.145507178863415e-08,
+      "Q_bs_pct": 4.729136933222869,
+      "Q_rec_pct": 7.712924355989781,
+      "acc": {
+        "abs_iv_err_vp": 0.3994743871423234,
+        "accepted": true,
+        "below_lowest_by": 0.0,
+        "dist_to_lowest_quote": 1071.1847345391034,
+        "dist_to_nearest": 28.815265460896626,
+        "highest_quote": 10000.0,
+        "iv_err_nn_vp": -0.39946886810495186,
+        "iv_err_vp": -0.3994743871423234,
+        "iv_mkt_pct": 28.288663590685797,
+        "lowest_quote": 3600.0,
+        "nearest_K": 4700.0,
+        "pass_fit": true,
+        "pass_support": true,
+        "price_err_dens": -2.24881294254601,
+        "price_err_nn": -2.2487822265625255,
+        "price_err_rel_pct": -0.19277253523111587,
+        "support_hi": 10000.0,
+        "support_lo": 3600.0,
+        "vega": 569.2968643551583,
+        "vega_per_volpt": 5.692968643551583,
+        "w2_nearest_iv_err_vp": -0.3994743871423234,
+        "w2_resolved": true
+      },
+      "cnn_noise_sigma": 0.0001323018573340751,
+      "diff_pp": 2.983787422766912,
+      "fd_noise_h5": 1.899155880666925e-05,
+      "fd_same_4dp": true,
+      "fd_spread": 7.3520781389557754e-06,
+      "fd_within_brief_tol": true,
+      "gap_digital_norm": 0.00036397285334882623,
+      "gap_digital_raw": 2.1799376023395878e-05,
+      "gap_digital_raw_cell": 0.0007553184927479861,
+      "mass": 0.9996109520801768,
+      "qskew_bs": 0.10532328715964101,
+      "qskew_bs_analytic": 0.10532335279470892,
+      "qskew_bs_recomputed": 0.10532328715964023,
+      "qskew_quantiles_bs": [
+        4687.334289524409,
+        5790.941652178305,
+        7154.387129539072
+      ],
+      "qskew_quantiles_rec": [
+        4429.785923577637,
+        5914.8261910091205,
+        6980.660495796263
+      ],
+      "qskew_rec": -0.1643381321880399,
+      "qskew_rec_recomputed": -0.1643381321880267,
+      "ratio": 1.6309369901736985,
+      "ratio_norm_w2": 1.623239863082296,
+      "sigma_atm": 0.21046827832573115,
+      "sigma_atm_pct": 21.046827832573115,
+      "skew_band_bs": 0.3904390709089932,
+      "skew_band_rec": -0.360784543640605,
+      "skew_full_bs": 0.3893712062844175,
+      "skew_full_rec": -0.49395597014076775,
+      "tau": 0.373
+    },
+    {
+      "F": 5892.947407830395,
+      "F_digital": 0.12273088486094141,
+      "F_digital_h10": 0.12273088486094141,
+      "F_digital_h20": 0.12272124986822042,
+      "F_digital_h5": 0.12266938447630005,
+      "F_edge": 0.0003867640192660726,
+      "F_edge_cell": 0.00039676805481392297,
+      "F_norm": 0.12238689381024838,
+      "F_norm_cached": 0.12238689381024838,
+      "F_raw": 0.12272934225340255,
+      "F_raw_cell": 0.1227393462889504,
+      "I_f": 0.12234257823413648,
+      "K_star": 4714.357926264316,
+      "Q_bs": 0.1044024857958234,
+      "Q_bs_cached": 0.1044024985358454,
+      "Q_bs_gap": 1.2740022009571916e-08,
+      "Q_bs_pct": 10.44024857958234,
+      "Q_rec_pct": 12.273088486094142,
+      "acc": {
+        "abs_iv_err_vp": 0.24699272262037053,
+        "accepted": true,
+        "below_lowest_by": 0.0,
+        "dist_to_lowest_quote": 1114.3579262643161,
+        "dist_to_nearest": 85.64207373568388,
+        "highest_quote": 8000.0,
+        "iv_err_nn_vp": -0.24700614708633717,
+        "iv_err_vp": -0.24699272262037053,
+        "iv_mkt_pct": 26.84219052957999,
+        "lowest_quote": 3600.0,
+        "nearest_K": 4800.0,
+        "pass_fit": true,
+        "pass_support": true,
+        "price_err_dens": -2.4235094937828308,
+        "price_err_nn": -2.423640624999962,
+        "price_err_rel_pct": -0.20902607564346817,
+        "support_hi": 8250.0,
+        "support_lo": 3600.0,
+        "vega": 985.5776660708087,
+        "vega_per_volpt": 9.855776660708088,
+        "w2_nearest_iv_err_vp": -0.24699272262037053,
+        "w2_resolved": true
+      },
+      "cnn_noise_sigma": 0.00015417913156231462,
+      "diff_pp": 1.8328399065118017,
+      "fd_noise_h5": 2.2336533593289956e-05,
+      "fd_same_4dp": true,
+      "fd_spread": 6.150038464136642e-05,
+      "fd_within_brief_tol": false,
+      "gap_digital_norm": 0.00034399105069303493,
+      "gap_digital_raw": 1.5426075388597082e-06,
+      "gap_digital_raw_cell": 8.461428008990635e-06,
+      "mass": 0.9996379128693916,
+      "qskew_bs": 0.13609333822331374,
+      "qskew_bs_analytic": 0.13609336134003175,
+      "qskew_bs_recomputed": 0.13609333822329292,
+      "qskew_quantiles_bs": [
+        4419.4146041863,
+        5811.8174721424075,
+        7642.917627284876
+      ],
+      "qskew_quantiles_rec": [
+        4073.236528998103,
+        5987.4036086662,
+        7382.745953769608
+      ],
+      "qskew_rec": -0.15676786737070578,
+      "qskew_rec_recomputed": -0.1567678673707084,
+      "ratio": 1.1755551979955945,
+      "ratio_norm_w2": 1.1722601999628222,
+      "sigma_atm": 0.21442925581090921,
+      "sigma_atm_pct": 21.442925581090922,
+      "skew_band_bs": 0.4924897984640447,
+      "skew_band_rec": -0.1752753038472582,
+      "skew_full_bs": 0.5077242232127952,
+      "skew_full_rec": -0.45968848051786887,
+      "tau": 0.603
+    },
+    {
+      "F": 5956.459621280766,
+      "F_digital": 0.16530608406205616,
+      "F_digital_h10": 0.16530608406205616,
+      "F_digital_h20": 0.16529976415224845,
+      "F_digital_h5": 0.1652860478896404,
+      "F_edge": 0.00037228181672144256,
+      "F_edge_cell": -0.00026476509189943265,
+      "F_norm": 0.16497220386206732,
+      "F_norm_cached": 0.16497220386206732,
+      "F_raw": 0.16528035621833273,
+      "F_raw_cell": 0.16464330930971185,
+      "I_f": 0.1649080744016113,
+      "K_star": 4765.1676970246135,
+      "Q_bs": 0.16031282970731103,
+      "Q_bs_cached": 0.16031313131111738,
+      "Q_bs_gap": 3.016038063463622e-07,
+      "Q_bs_pct": 16.0312829707311,
+      "Q_rec_pct": 16.530608406205616,
+      "acc": {
+        "abs_iv_err_vp": 0.3381941073645367,
+        "accepted": true,
+        "below_lowest_by": 0.0,
+        "dist_to_lowest_quote": 1165.1676970246135,
+        "dist_to_nearest": 34.83230297538648,
+        "highest_quote": 9000.0,
+        "iv_err_nn_vp": -0.33819149707504104,
+        "iv_err_vp": -0.3381941073645367,
+        "iv_mkt_pct": 26.75039455886321,
+        "lowest_quote": 3600.0,
+        "nearest_K": 4800.0,
+        "pass_fit": true,
+        "pass_support": true,
+        "price_err_dens": -4.41888355397964,
+        "price_err_nn": -4.418849609375002,
+        "price_err_rel_pct": -0.35229663201049527,
+        "support_hi": 9250.0,
+        "support_lo": 3600.0,
+        "vega": 1312.7468067805455,
+        "vega_per_volpt": 13.127468067805456,
+        "w2_nearest_iv_err_vp": -0.3381941073645367,
+        "w2_resolved": true
+      },
+      "cnn_noise_sigma": 0.00014461336678772853,
+      "diff_pp": 0.49932543547451247,
+      "fd_noise_h5": 2.117650351965312e-05,
+      "fd_same_4dp": true,
+      "fd_spread": 2.0036172415749398e-05,
+      "fd_within_brief_tol": true,
+      "gap_digital_norm": 0.00033388019998883967,
+      "gap_digital_raw": 2.5727843723427624e-05,
+      "gap_digital_raw_cell": 0.0006627747523443028,
+      "mass": 0.9996112992781867,
+      "qskew_bs": 0.1660322146297276,
+      "qskew_bs_analytic": 0.16603684837408236,
+      "qskew_bs_recomputed": 0.1660322146297384,
+      "qskew_quantiles_bs": [
+        4172.592787697234,
+        5834.0655630437695,
+        8157.093878728903
+      ],
+      "qskew_quantiles_rec": [
+        3748.532966407487,
+        6069.821598229461,
+        7798.613630056541
+      ],
+      "qskew_rec": -0.1462925430875439,
+      "qskew_rec_recomputed": -0.14629254308754064,
+      "ratio": 1.0311469416631314,
+      "ratio_norm_w2": 1.0290623264160947,
+      "sigma_atm": 0.2183421343903113,
+      "sigma_atm_pct": 21.83421343903113,
+      "skew_band_bs": 0.5319751649387767,
+      "skew_band_rec": -0.03915489006704842,
+      "skew_full_bs": 0.6257053538505806,
+      "skew_full_rec": -0.3765400831807758,
+      "tau": 0.871
+    }
+  ],
+  "pooled": {
+    "cnn_noise_sigma_max": 0.000180395717765927,
+    "cnn_noise_sigma_min": 0.0001323018573340751,
+    "fd_failures_brief_tol": [
+      0.603
+    ],
+    "fd_noise_h5_max": 2.5716720081581828e-05,
+    "fd_same_4dp_all": true,
+    "fd_spread_max": 6.150038464136642e-05,
+    "fd_spread_max_tau": 0.603,
+    "gap_norm_max": 0.00046686445413723736,
+    "gap_raw_cell_max": 0.001086735195858472,
+    "gap_raw_max": 2.6845847304083834e-05,
+    "mass_max": 0.9996379128693916,
+    "mass_min": 0.9995335000095298,
+    "norm_below_digital_max": 0.00046686445413723736,
+    "norm_below_digital_min": 0.00033388019998883967,
+    "q_bs_gap_max": 3.016038063463622e-07,
+    "qskew_bs_max": 0.1660322146297276,
+    "qskew_bs_min": 0.056088839497487566,
+    "qskew_rec_max": -0.1462925430875439,
+    "qskew_rec_min": -0.16931623378512878
+  },
+  "sources": {
+    "bs_benchmark_params": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/bs_benchmark_params.csv",
+      "role": "check",
+      "sha256": "23b84fd8c926c7a7eca7572ae562afb11f4a33f30c51691ebb73125a10dac4b5"
+    },
+    "density_diagnostics": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/density_diagnostics.csv",
+      "role": "check",
+      "sha256": "e024a5f6286b92f3d9b15bc2d60128bde088e1d8d5b7cc64da580724068538f2"
+    },
+    "ivbs_arrays": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_arrays.npz",
+      "role": "data",
+      "sha256": "d0ceece63f28a882d8ca324112728f7a482f90c22b225a7c52a846cb342bf63b"
+    },
+    "ivbs_core_vendored": {
+      "path": "vendor/ivbs_core.py",
+      "role": "vendored",
+      "sha256": "beb8ef460487427ef5fc071c37a200578b26303aa34ea729b2f8b2259e46a56c"
+    },
+    "moments_quantiles_tails": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/moments_quantiles_tails.csv",
+      "role": "data",
+      "sha256": "00d0dcb9c1c347ae50463bac89558f67d2060ba5172d6b2db3122b0f95df34ff"
+    },
+    "pub_bsbench": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py",
+      "role": "reference",
+      "sha256": "8592835f7f5b24e51ae8267cdd0558d0e04d6ec8be12453999d9eb704d93ccfa"
+    },
+    "pub_ivbs_analysis": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py",
+      "role": "definition",
+      "sha256": "19ab270caf7d384b9c8399dda77f95e1fe60618f02ef0bdd580fc5432a792d36"
+    }
+  }
+}
