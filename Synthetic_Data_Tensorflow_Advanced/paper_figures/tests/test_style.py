@@ -99,10 +99,10 @@ def test_faded_raw_fd_is_filled_and_excluded_is_open():
 
 def test_fixed_legend_strings():
     assert S.LABELS == {
-        "nn_density": "NN density (autodiff)",
+        "nn_density": "NN density",
         "nn_price": r"NN price $C_{\mathrm{NN}}$",
         "raw_fd": "Second difference of quotes",
-        "raw_fd_faded": "  within quote precision of zero",
+        "raw_fd_faded": "  within rounding bound of zero",
         "market": "Market quotes",
         "truth": "Exact density",
         "lv_sim": "Simulated local-vol model",

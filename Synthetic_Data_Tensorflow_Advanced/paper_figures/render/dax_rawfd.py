@@ -3,7 +3,7 @@
 (a) market call quotes (black dots) and the NN price curve (blue) over the trained strike range;
 (b) the NN density from automatic differentiation (blue; dotted and shaded outside the quoted strike
     range) against the raw second differences of the quotes (vermilion diamonds; faded where the
-    value is within quote precision of zero).  Linear y axis, so the spike heights are to scale.
+    value is within the rounding bound of zero).  Linear y axis, so the spike heights are to scale.
 
 Reads ``data/dax_rawfd`` only (written by extract/dax_rawfd.py); numpy + matplotlib, no TensorFlow.
 
@@ -26,6 +26,13 @@ KEY = "dax_rawfd"
 XLIM = (3400.0, 10200.0)                     # both panels: the trained range plus 200 points each side
 DENSITY_SCALE = 1e4                          # panel (b) is drawn in units of 1e-4
 WIDTH_RATIOS = (0.9, 1.1)                    # (b) carries the three-entry legend and the spikes
+
+# Legend wording of panel (b): the shared vocabulary of style.LABELS, one name for the density ("NN density";
+# the caption says how it is obtained, "automatic differentiation") and "rounding bound" like the caption.
+# The faded entry keeps its two-space indent as a sub-entry of the line above.
+LABEL_NN_DENSITY = S.LABELS["nn_density"]                         # "NN density"
+LABEL_RAW_FD = S.LABELS["raw_fd"]                                 # "Second difference of quotes"
+LABEL_RAW_FD_FADED = S.LABELS["raw_fd_faded"]                     # "  within rounding bound of zero"
 
 
 def _legend(ax, order, right):
@@ -69,18 +76,17 @@ def draw(arrays, meta):
     axb.set_xlim(*XLIM)
     S.shade_outside(axb, q_lo, q_hi)
     axb.axhline(0.0, zorder=1, **S.ROLE["zero"])
-    axb.plot(Ki[within], fA[within], zorder=2, label=S.LABELS["raw_fd_faded"],
-             **S.ROLE["raw_fd_faded"])
+    axb.plot(Ki[within], fA[within], zorder=2, label=LABEL_RAW_FD_FADED, **S.ROLE["raw_fd_faded"])
     S.split_line(axb, K_f, f_nn, q_lo, q_hi, S.ROLE["nn"]["color"], S.ROLE["nn"]["lw"],
-                 label=S.LABELS["nn_density"], zorder=3)
-    axb.plot(Ki[~within], fA[~within], zorder=4, label=S.LABELS["raw_fd"], **S.ROLE["raw_fd"])
+                 label=LABEL_NN_DENSITY, zorder=3)
+    axb.plot(Ki[~within], fA[~within], zorder=4, label=LABEL_RAW_FD, **S.ROLE["raw_fd"])
     ytop = 1.07 * float(fA.max())
     axb.set_ylim(-0.045 * ytop, ytop)
     axb.set_xlabel(r"Strike $K$")
     axb.set_ylabel(r"Density $f(K)$ ($\times 10^{-4}$)")
     axb.yaxis.set_major_locator(MultipleLocator(10))
     S.panel_label(axb, "(b)")
-    _legend(axb, [S.LABELS["nn_density"], S.LABELS["raw_fd"], S.LABELS["raw_fd_faded"]], right)
+    _legend(axb, [LABEL_NN_DENSITY, LABEL_RAW_FD, LABEL_RAW_FD_FADED], right)
     return fig
 
 

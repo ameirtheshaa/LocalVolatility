@@ -2,6 +2,7 @@
 caption makes.  Statistics are recomputed here from the arrays or from the frozen inputs with
 independent code (plain numpy cumulative sums), never read back from the numbers under test."""
 import csv
+import datetime
 import importlib.util
 import json
 import os
@@ -306,6 +307,121 @@ def test_the_scope_note_states_the_qualitative_limits(meta):
         assert phrase in scope
 
 
+# ------------------------------------------------- R2: horizon-aligned window (closes up to the last expiry) ----
+def _std(x):
+    return (x - x.mean()) / x.std(ddof=1)
+
+
+def _qsk(z, probs):
+    q = np.quantile(z, probs, method="linear")
+    return float((q[2] + q[0] - 2.0 * q[1]) / (q[2] - q[0]))
+
+
+def test_aligned_window_is_recomputed_from_the_npz_closes_and_dates(arrays, meta):
+    closes = arrays["realised_closes"]
+    dates = [datetime.date.fromisoformat(str(s)) for s in arrays["realised_dates"]]
+    a = meta["aligned"]
+    # the longest expiry: start + 0.871 y, and it is the third Friday of June 2002
+    expiry = dates[0] + datetime.timedelta(days=round(max(TAUS) * 365.25))
+    fridays = [d for d in (datetime.date(expiry.year, expiry.month, k) for k in range(1, 29)) if d.weekday() == 4]
+    assert expiry == fridays[2] == datetime.date(2002, 6, 21)
+    assert a["expiry_date"] == a["expiry_third_friday"] == "2002-06-21" and a["expiry_is_third_friday"] is True
+    assert a["expiry_days_from_start"] == 318 and a["expiry_days_exact"] == pytest.approx(0.871 * 365.25)
+    assert a["expiry_weekday"] == "Friday" and a["expiry_is_trading_day"] is True
+    assert datetime.date.fromisoformat(a["expiry_date"]) == expiry                  # a valid ISO date string
+    # the aligned closes are the date-ordered prefix up to the expiry
+    n = sum(d <= expiry for d in dates)
+    assert dates[n - 1] == expiry and dates[n] > expiry
+    assert (a["n"], a["n_after_expiry"]) == (n, len(dates) - n) == (221, 95)
+    assert (a["start"], a["end"]) == ("2001-08-07", "2002-06-21") and a["window_years"] == pytest.approx(n / 252)
+
+    def z_of(rate, cut):
+        return _std(closes[:cut] * np.exp(-rate * np.arange(cut) / 252.0))
+
+    for rate, sfx in ((0.045, ""), (0.04, "_r04")):
+        z = z_of(rate, n)
+        rho = float(np.corrcoef(z[:-1], z[1:])[0, 1])
+        assert _qsk(z, [0.05, 0.5, 0.95]) == pytest.approx(a["qskew" + sfx], abs=1e-12)
+        assert _qsk(z, [0.25, 0.5, 0.75]) == pytest.approx(a["bowley_quartile" + sfx], abs=1e-12)
+        assert rho == pytest.approx(a["lag1_autocorr" + sfx], abs=1e-12)
+        assert n * (1 - rho) / (1 + rho) == pytest.approx(a["n_eff_ar1" + sfx], rel=1e-12)
+        assert a["qskew" + sfx] < 0.0 and a["bowley_quartile" + sfx] < 0.0
+    # full window at the model's 4%
+    assert _qsk(z_of(0.04, len(dates)), [0.05, 0.5, 0.95]) == pytest.approx(meta["realised"]["qskew_r04"], abs=1e-12)
+    # falls: start to end, and the largest decline from a running peak
+    c = closes[:n]
+    assert -100.0 * (c[-1] / c[0] - 1.0) == pytest.approx(a["fall_end_to_start_pct_abs"], abs=1e-12)
+    peak, worst = c[0], 0.0
+    for x in c:
+        peak = max(peak, x)
+        worst = max(worst, (peak - x) / peak)
+    assert 100.0 * worst == pytest.approx(a["fall_peak_to_trough_pct"], abs=1e-12)
+    # months past the expiry
+    days_past = (dates[-1] - expiry).days
+    assert a["days_past_expiry"] == days_past == 133
+    assert days_past / (365.25 / 12.0) == pytest.approx(a["months_past_expiry_exact"], abs=1e-12)
+    assert a["months_past_expiry"] == round(days_past / (365.25 / 12.0), 1) == 4.4
+    # closes more than one s.d. below the mean (full-window standardisation) all fall after the expiry
+    low = np.flatnonzero(z_of(0.045, len(dates)) < -1.0)
+    assert (a["n_zlow_full"], a["n_zlow_after_expiry"]) == (low.size, int((low >= n).sum())) == (67, 67)
+    assert a["all_zlow_after_expiry"] is True and meta["derived"]["window_exceeds_longest_maturity"]
+    # the figures the main thread checked (calendar-day discounting): shown to the same precision, and exactly
+    # reproduced by the calendar-day sensitivity block, which is where the 0.002-0.005 differences come from
+    assert a["qskew"] == pytest.approx(-0.275, abs=0.004) and a["bowley_quartile"] == pytest.approx(-0.023, abs=0.006)
+    assert a["qskew_r04"] == pytest.approx(-0.287, abs=0.004) and a["bowley_quartile_r04"] == pytest.approx(-0.018, abs=0.004)
+    assert a["lag1_autocorr"] == pytest.approx(0.968, abs=5e-4) and a["fall_peak_to_trough_pct"] == pytest.approx(34.0, abs=0.5)
+    cal = np.array([(d - dates[0]).days for d in dates], float) / 365.25
+    sens = a["sensitivity_calendar_day_discount"]
+    for rate, sfx in ((0.045, ""), (0.04, "_r04")):
+        zc = _std(closes[:n] * np.exp(-rate * cal[:n]))
+        assert _qsk(zc, [0.05, 0.5, 0.95]) == pytest.approx(sens["aligned"]["qskew" + sfx], abs=1e-12)
+        assert _qsk(zc, [0.25, 0.5, 0.75]) == pytest.approx(sens["aligned"]["bowley_quartile" + sfx], abs=1e-12)
+    assert (sens["aligned"]["qskew"], sens["aligned"]["bowley_quartile"]) == pytest.approx((-0.275, -0.023), abs=1e-3)
+    assert (sens["aligned"]["qskew_r04"], sens["aligned"]["bowley_quartile_r04"]) == pytest.approx((-0.287, -0.018), abs=1e-3)
+    assert sens["full"]["qskew_r04"] == pytest.approx(-0.555, abs=1e-3)
+
+
+def _moment_skew(x, w):
+    w = w / np.trapezoid(w, x)
+    m = np.trapezoid(x * w, x)
+    sd = np.sqrt(np.trapezoid((x - m) ** 2 * w, x))
+    return float(np.trapezoid(((x - m) / sd) ** 3 * w, x))
+
+
+def test_moment_skew_full_quoted_trained_raw_and_the_extrapolation_flag(arrays, meta):
+    K, raw = arrays["K"], arrays["raw_f"]
+    with open(X.SOURCE_FILES["w2_moments_csv"], newline="") as fh:
+        w2 = {M.tau_key(float(r["tau"])): float(r["skew"]) for r in csv.DictReader(fh) if r["side"] == "market"}
+    gaps = []
+    for j, tau in enumerate(TAUS):
+        p = meta["per_tau"][j]
+        lo, hi = M.QUOTED_RANGE[tau]
+        z, g = arrays["z"][j], arrays["g"][j]
+        quoted, trained = (K >= lo) & (K <= hi), (K >= M.TRAINED_RANGE[0]) & (K <= M.TRAINED_RANGE[1])
+        full_sk = _moment_skew(z, g)
+        assert full_sk == pytest.approx(p["skew_moment"], abs=1e-12)
+        assert _moment_skew(z[quoted], g[quoted]) == pytest.approx(p["skew_trunc_quoted"], abs=1e-12)
+        assert _moment_skew(z[trained], g[trained]) == pytest.approx(p["skew_trunc_trained"], abs=1e-12)
+        raw_sk = _moment_skew(K, raw[j])                      # unclipped, mass-normalised over its own grid
+        assert raw_sk == pytest.approx(p["skew_moment_raw"], abs=1e-12)
+        assert abs(raw_sk - w2[tau]) < 5e-4                   # W2's csv: same density on a 4x finer grid
+        assert p["skew_moment_raw_w2"] == w2[tau]
+        gap = abs(full_sk - _moment_skew(z[quoted], g[quoted]))
+        gaps.append(gap)
+        assert p["moment_skew_extrapolation_dependent"] is bool(gap >= 0.1)
+        assert p["moment_full_minus_quoted"] == pytest.approx(full_sk - _moment_skew(z[quoted], g[quoted]), abs=1e-12)
+    flag = all(gap >= 0.1 for gap in gaps)
+    assert flag is True                                       # the caption's "at every maturity" depends on this
+    assert meta["derived"]["moment_skew_extrapolation_dependent_all"] is flag
+    assert meta["moment_skew_extrapolation_dependent_all"] is flag
+    assert meta["derived"]["moment_skew_full_minus_quoted_abs_min"] == pytest.approx(min(gaps), abs=1e-12)
+    assert 0.19 < min(gaps) < 0.21 and max(gaps) == pytest.approx(0.657, abs=5e-4)
+    # the raw density's far-left negative excursion carries a large cubed weight: the raw skew is POSITIVE at 0.123
+    assert meta["per_tau"][0]["skew_moment_raw"] == pytest.approx(0.820, abs=5e-4)
+    assert meta["derived"]["skew_moment_raw_positive_taus"] == [0.123]
+    assert all(meta["per_tau"][j]["skew_moment_raw"] < 0.0 for j in range(1, 5))
+
+
 # -------------------------------------------------------------------- data on disk ----
 def test_committed_data_matches_a_fresh_extract(bundle):
     npz, js = D.data_paths("realised")
@@ -346,6 +462,33 @@ def test_registry_entries_are_well_formed_and_resolve(bundle):
         assert _format(value, e["fmt"]), e["macro"]
 
 
+def test_registry_has_the_r2_macros_with_the_agreed_paths(bundle):
+    _, meta = bundle
+    by = {e["macro"]: e for e in N.ENTRIES}
+    scalar = {
+        "PFRealisedAlignedN": ("aligned.n", "{:d}"), "PFRealisedAlignedQskew": ("aligned.qskew", "{:.2f}"),
+        "PFRealisedAlignedQuartile": ("aligned.bowley_quartile", "{:.2f}"),
+        "PFRealisedAlignedLagOne": ("aligned.lag1_autocorr", "{:.3f}"),
+        "PFRealisedAlignedFallPct": ("aligned.fall_peak_to_trough_pct", "{:.0f}"),
+        "PFRealisedAlignedQskewRFour": ("aligned.qskew_r04", "{:.2f}"),
+        "PFRealisedMonthsPast": ("aligned.months_past_expiry", "{:.1f}"),
+        "PFRealisedZlowN": ("aligned.n_zlow_full", "{:d}"), "PFRealisedZlowAfterN": ("aligned.n_zlow_after_expiry", "{:d}"),
+        "PFRealisedNAfter": ("aligned.n_after_expiry", "{:d}"), "PFRealisedQskewRFour": ("realised.qskew_r04", "{:.2f}"),
+    }
+    for macro, (path, fmt) in scalar.items():
+        assert (by[macro]["path"], by[macro]["fmt"]) == (path, fmt), macro
+        assert _resolve(meta, path) is not None
+    for j, letter in enumerate("ABCDE"):
+        for kind, field in (("Full", "skew_moment"), ("Quoted", "skew_trunc_quoted"), ("Raw", "skew_moment_raw")):
+            e = by[f"PFRealisedMom{kind}{letter}"]
+            assert (e["path"], e["fmt"]) == (f"per_tau.{j}.{field}", "{:.2f}")
+            assert _resolve(meta, e["path"]) == meta["per_tau"][j][field]
+    # integer macros really are integers (their format is {:d}) and the expiry is an ISO date string
+    for macro in ("PFRealisedAlignedN", "PFRealisedZlowN", "PFRealisedZlowAfterN", "PFRealisedNAfter"):
+        assert isinstance(_resolve(meta, by[macro]["path"]), int)
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", meta["aligned"]["expiry_date"])
+
+
 def test_registry_headline_values(bundle):
     _, meta = bundle
     got = {e["macro"]: _format(_resolve(meta, e["path"]), e["fmt"]) for e in N.ENTRIES}
@@ -360,6 +503,14 @@ def test_registry_headline_values(bundle):
         "PFRealisedGAtLowestQuoteLongest": "0.07", "PFRealisedQuantileLowMinusLowestQuoteTwo": "-20",
         "PFRealisedClipMassMax": "7.51e-04", "PFRealisedMassOutsideQuotedHiPct": "5.8",
         "PFRealisedTauValueOne": "0.123", "PFRealisedTauValueFive": "0.871",
+        # R2: horizon-aligned window and moment skewness per maturity
+        "PFRealisedAlignedN": "221", "PFRealisedAlignedQskew": "-0.27", "PFRealisedAlignedQuartile": "-0.02",
+        "PFRealisedAlignedLagOne": "0.968", "PFRealisedAlignedFallPct": "34", "PFRealisedAlignedEndFallPct": "26",
+        "PFRealisedAlignedQskewRFour": "-0.29", "PFRealisedAlignedNEff": "3.6", "PFRealisedMonthsPast": "4.4",
+        "PFRealisedZlowN": "67", "PFRealisedZlowAfterN": "67", "PFRealisedNAfter": "95",
+        "PFRealisedQskewRFour": "-0.56", "PFRealisedMomFullA": "-0.77", "PFRealisedMomFullE": "-0.42",
+        "PFRealisedMomQuotedB": "-0.10", "PFRealisedMomQuotedE": "-0.08", "PFRealisedMomRawA": "0.82",
+        "PFRealisedMomRawB": "-0.21", "PFRealisedMomRawE": "-0.38",
     }
     for macro, text in want.items():
         assert got[macro] == text, macro

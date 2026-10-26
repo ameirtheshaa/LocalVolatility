@@ -93,10 +93,10 @@ ROLE = {
 # of "Black-Scholes" goes through mathtext because U+2013 is not in cmr10 (a plain U+2013
 # character would print a tofu box).
 LABELS = {
-    "nn_density":   "NN density (autodiff)",
+    "nn_density":   "NN density",
     "nn_price":     r"NN price $C_{\mathrm{NN}}$",
     "raw_fd":       "Second difference of quotes",
-    "raw_fd_faded": "  within quote precision of zero",
+    "raw_fd_faded": "  within rounding bound of zero",
     "market":       "Market quotes",
     "truth":        "Exact density",
     "lv_sim":       "Simulated local-vol model",

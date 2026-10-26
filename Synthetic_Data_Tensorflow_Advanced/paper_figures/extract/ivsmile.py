@@ -19,6 +19,7 @@ import json
 import os
 import re
 import sys
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 import numpy as np
 
@@ -39,6 +40,12 @@ FAR_UPSIDE_K_FROM = 8200.0               # the far upside quotes singled out at 
 TOL_IV = 1e-8                            # recomputed implied vols vs the W2 caches
 TOL_C = 1e-9                             # recomputed call prices vs the W2 caches (index points)
 CF_CNN_BOUND = 6.3e-4                    # the density reprices the NN surface to this (index points)
+H_ARB, H_ARB_ALT = 10.0, 20.0            # half-widths (index points) of the central difference for Q
+ARB_THRESHOLD = -1e-5                    # "negative" implied CDF means Q below this (see noise record)
+ARB_NOISE_WINDOW = (200.0, 3000.0)       # far-left strikes: float32 noise of C_nn is read off here
+ARB_NOISE_SIGMAS = 3.0                   # conservative variant of the threshold: this many noise s.d.
+SHORTFALL_REL = -0.30                    # upside shortfall: (C_NN - P) / P at most this at every quote above K_s
+FAR_UP_X = 0.2                           # tau = 0.123: "far upside" means x above this
 
 FT = os.path.join(M.SNAP_W2, "Synthetic_Data_Tensorflow_Advanced", "nn_boundary_deficit_results",
                   "forward_test")
@@ -119,6 +126,47 @@ def implied_vols(prices, K, tau, S0, r):
     return np.array([C.implied_vol(p, S0, k, tau, r) for p, k in zip(prices, K)], dtype=float)
 
 
+def directed(x, mode, nd=None, sig=None):
+    """Round the SIGNED number `x` upwards (mode "up": towards +inf) or downwards ("down": towards -inf).
+
+    `nd` decimals, or with `sig` that many decimals of the mantissa in scientific notation (sig = 1 keeps
+    two significant digits, like the "sci1" macro format).  Exact (decimal) arithmetic, the same rule as
+    make_numbers.py uses for a bound, so a bound stored here reads back unchanged through nearest
+    rounding.  "Magnitude rounded up" of a negative number is mode "down".
+    """
+    d = Decimal(repr(float(x)))
+    rnd = ROUND_CEILING if mode == "up" else ROUND_FLOOR
+    if sig is not None:
+        if d == 0:
+            return 0.0
+        return float(d.quantize(Decimal(1).scaleb(d.adjusted() - sig), rounding=rnd))
+    return float(d.quantize(Decimal(1).scaleb(-nd), rounding=rnd))
+
+
+def implied_cdf(C_grid, dK, r, T, h):
+    """Q(S <= K) = 1 + e^{rT} (C(K + h) - C(K - h)) / (2 h) at every grid node that has both neighbours.
+
+    h must be a whole number of grid steps (h = 10 is 16 steps of 0.625); the first and last h / dK
+    nodes are NaN.  Exact node arithmetic: no interpolation.
+    """
+    n = int(round(h / dK))
+    if n < 1 or abs(n * dK - h) > 1e-9:
+        raise ValueError(f"h = {h} is not a whole number of grid steps of {dK}")
+    q = np.full(np.shape(C_grid), np.nan)
+    q[n:-n] = 1.0 + np.exp(r * T) * (C_grid[2 * n:] - C_grid[:-2 * n]) / (2.0 * h)
+    return q
+
+
+def upside_shortfall_start(K, P, Cnn, F, thr=SHORTFALL_REL):
+    """Index (into the sorted quotes) of the smallest upside strike K_s > F such that EVERY quote at
+    K >= K_s has (C_nn - P) / P <= thr; None if there is none."""
+    rel_err = (np.asarray(Cnn, float) - np.asarray(P, float)) / np.asarray(P, float)
+    for j in np.flatnonzero(np.asarray(K, float) > F):
+        if np.all(rel_err[j:] <= thr):
+            return int(j)
+    return None
+
+
 # ------------------------------------------------------------------- small stats ----
 def _stats(res):
     """n / RMSE / MAE / max|.| over the finite entries of `res` (vol points)."""
@@ -135,6 +183,74 @@ def _wing(x, K, res, side):
     v, k = res[m], K[m]
     return dict(n=int(m.sum()), mean=float(v.mean()), min=float(v.min()),
                 min_K=float(k[np.argmin(v)]), max=float(v.max()), max_K=float(k[np.argmax(v)]))
+
+
+# ------------------------------------------------------------- static no-arbitrage ----
+def _static_arbitrage(arr, quoted):
+    """Implied distribution function of the NN call surface, per maturity (see the meta definitions).
+
+    `quoted` = [(lowest quote, highest quote)] per maturity.  Returns the `static_arbitrage` block.
+    """
+    K, dK, r = arr["K"], float(arr["dK_primary"]), M.R
+    rows = []
+    for i, T in enumerate(M.TAUS):
+        Cn = arr["C_nn"][i]
+        q10, q20 = implied_cdf(Cn, dK, r, T, H_ARB), implied_cdf(Cn, dK, r, T, H_ARB_ALT)
+        fin = np.isfinite(q10)
+        j10, j20 = int(np.nanargmin(q10)), int(np.nanargmin(q20))
+        k_lo_q, k_hi_q = quoted[i]
+        in_q = (K >= k_lo_q) & (K <= k_hi_q)
+
+        # float32 noise of the difference: from the second differences of C_nn far to the left (the smooth
+        # part is negligible there), propagated to the central difference; and read directly as the
+        # high-frequency residual of Q itself
+        win = (K[1:-1] >= ARB_NOISE_WINDOW[0]) & (K[1:-1] <= ARB_NOISE_WINDOW[1])
+        sigma_c = float(np.std(np.diff(Cn, 2)[win]) / np.sqrt(6.0))
+        sigma_q = float(np.exp(r * T) * sigma_c * np.sqrt(2.0) / (2.0 * H_ARB))
+        sel = fin & (K >= 600.0) & (K <= ARB_NOISE_WINDOW[1])
+        qq = q10[sel]
+        resid = qq[20:-20] - np.convolve(qq, np.ones(41) / 41.0, mode="valid")
+        sigma_q_direct = float(np.std(resid))
+
+        row = dict(tau=T, h=H_ARB, q_min=float(q10[j10]), K_at_min=float(K[j10]),
+                   q_min_h20=float(q20[j20]), K_at_min_h20=float(K[j20]),
+                   lowest_quote=float(k_lo_q), highest_quote=float(k_hi_q),
+                   noise_sigma_C=sigma_c, noise_sigma_Q_h10=sigma_q, noise_sigma_Q_h10_direct=sigma_q_direct,
+                   q_min_over_noise=float(abs(q10[j10]) / sigma_q), threshold=ARB_THRESHOLD,
+                   threshold_over_noise=float(abs(ARB_THRESHOLD) / sigma_q))
+        for tag, thr in (("", ARB_THRESHOLD), ("_3sigma", -ARB_NOISE_SIGMAS * sigma_q), ("_zero", 0.0)):
+            neg = fin & (q10 < thr)
+            row[f"K_neg_lo{tag}"] = float(K[neg][0])
+            row[f"K_neg_hi{tag}"] = float(K[neg][-1])
+            row[f"n_neg{tag}"] = int(neg.sum())
+            row[f"n_neg_inside_quoted{tag}"] = int((neg & in_q).sum())
+            row[f"all_neg_outside_quoted{tag}"] = bool(not (neg & in_q).any())
+        row["K_neg_lo_r10"] = float(np.round(row["K_neg_lo"] / 10.0) * 10.0)
+        row["K_neg_hi_r10"] = float(np.round(row["K_neg_hi"] / 10.0) * 10.0)
+        row["K_neg_hi_r100"] = float(np.round(row["K_neg_hi"] / 100.0) * 100.0)
+        row["K_neg_hi_zero_r100"] = float(np.round(row["K_neg_hi_zero"] / 100.0) * 100.0)
+        row["q_min_bound"] = directed(row["q_min"], "down", sig=1)        # magnitude rounded up: q_min >= this
+        row["gap_neg_hi_to_lowest_quote"] = float(k_lo_q - row["K_neg_hi"])
+        row["q_at_lowest_quote"] = float(np.interp(k_lo_q, K[fin], q10[fin]))
+        rows.append(row)
+    i_min = int(np.argmin([row["q_min"] for row in rows]))
+    return dict(
+        h=H_ARB, h_alt=H_ARB_ALT, threshold=ARB_THRESHOLD, noise_sigmas=ARB_NOISE_SIGMAS,
+        noise_window=list(ARB_NOISE_WINDOW), per_tau=rows,
+        q_min_all=rows[i_min]["q_min"], q_min_all_tau=M.TAUS[i_min],
+        q_min_all_bound=directed(rows[i_min]["q_min"], "down", sig=1),
+        q_min_all_h20=float(min(row["q_min_h20"] for row in rows)),
+        q_min_all_h20_bound=directed(min(row["q_min_h20"] for row in rows), "down", sig=1),
+        noise_sigma_Q_h10_max=float(max(row["noise_sigma_Q_h10"] for row in rows)),
+        noise_sigma_Q_h10_max_bound=directed(max(row["noise_sigma_Q_h10"] for row in rows), "up", sig=1),
+        noise_sigma_Q_h10_min=float(min(row["noise_sigma_Q_h10"] for row in rows)),
+        threshold_over_noise_min=float(min(row["threshold_over_noise"] for row in rows)),
+        q_min_over_noise_min=float(min(row["q_min_over_noise"] for row in rows)),
+        all_neg_outside_quoted=bool(all(row["all_neg_outside_quoted"] for row in rows)),
+        all_neg_outside_quoted_3sigma=bool(all(row["all_neg_outside_quoted_3sigma"] for row in rows)),
+        all_neg_outside_quoted_zero=bool(all(row["all_neg_outside_quoted_zero"] for row in rows)),
+        note=("the -1e-5 threshold is below one noise s.d. of the h = 10 difference (see "
+              "threshold_over_noise_min); the 3-sigma variant moves the edges but not the conclusion"))
 
 
 # ----------------------------------------------------------------------- compute ----
@@ -313,6 +429,49 @@ def compute():
     m123 = np.flatnonzero(qa["tau_idx"] == I123)           # market quote nearest the forward, for contrast
     atm_j = int(m123[np.argmin(np.abs(qa["x"][m123]))])
 
+    # ---- static no-arbitrage of the network: its implied distribution function Q(S <= K) ----
+    static_arb = _static_arbitrage(arr, [(p["K_lo"], p["K_hi"]) for p in per_tau])
+
+    # ---- the upside shortfall (tau = 0.373, 0.871) and the far upside at tau = 0.123 ----
+    def shortfall(i):
+        sel = np.flatnonzero(qa["tau_idx"] == i)
+        Kq_, x_, P_, Cn_, res_ = (qa[k][sel] for k in ("K", "x", "P", "C_nn", "res_nn_mkt_vp"))
+        js = upside_shortfall_start(Kq_, P_, Cn_, F_of[i])
+        if js is None:
+            return None
+        sl = slice(js, None)
+        rel_short = 100.0 * (P_[sl] - Cn_[sl]) / P_[sl]                 # shortfall as a positive percentage
+        e = res_[sl]
+        return dict(tau=taus[i], K_s=float(Kq_[js]), x_s=float(x_[js]), n=int(Kq_[sl].size), K=Kq_[sl],
+                    rel_shortfall_pct_min=float(rel_short.min()), rel_shortfall_pct_max=float(rel_short.max()),
+                    iv_min=float(e.min()), iv_max=float(e.max()),
+                    iv_lo=float(e[np.argmin(np.abs(e))]), iv_hi=float(e[np.argmax(np.abs(e))]),
+                    P_max=float(P_[sl].max()), P_max_bound=directed(P_[sl].max(), "up", nd=2),
+                    P_min=float(P_[sl].min()),
+                    price_err_min=float((Cn_[sl] - P_[sl]).min()), price_err_max=float((Cn_[sl] - P_[sl]).max()))
+
+    fu = pick(I123, lambda d: d["x"] > FAR_UP_X)
+    fu_rel = 100.0 * (qa["C_nn"][fu] - qa["P"][fu]) / qa["P"][fu]       # NN above market, percent
+    fu_e = res_nm[fu]
+    upside_shortfall = dict(
+        rule=(f"K_s = smallest upside strike (K > F) such that every quote at K >= K_s has "
+              f"(C_NN - P) / P <= {SHORTFALL_REL:g}; shortfall = 100 (P - C_NN) / P"),
+        threshold_rel=SHORTFALL_REL,
+        per_tau=[shortfall(I373), shortfall(I871)],
+        rule_all_taus=[dict(tau=T, K_s=(None if (js := upside_shortfall_start(
+            qa["K"][qa["tau_idx"] == i], qa["P"][qa["tau_idx"] == i], qa["C_nn"][qa["tau_idx"] == i],
+            F_of[i])) is None else float(qa["K"][qa["tau_idx"] == i][js]))) for i, T in enumerate(taus)],
+        far_up_0123=dict(
+            x_from=FAR_UP_X, K_from=float(qa["K"][fu].min()), n=int(fu.size), K=qa["K"][fu],
+            P_max=float(qa["P"][fu].max()), P_max_bound=directed(qa["P"][fu].max(), "up", nd=2),
+            P_min=float(qa["P"][fu].min()),
+            iv_min=float(fu_e.min()), iv_max=float(fu_e.max()),
+            iv_lo=float(fu_e[np.argmin(np.abs(fu_e))]), iv_hi=float(fu_e[np.argmax(np.abs(fu_e))]),
+            rel_excess_pct_min=float(fu_rel.min()), rel_excess_pct_max=float(fu_rel.max()),
+            all_nn_above_market=bool(np.all(fu_rel > 0.0))))
+    if [b["K_s"] for b in upside_shortfall["per_tau"]] != [7200.0, 8400.0]:
+        raise AssertionError("the upside shortfall no longer starts at K = 7200 (tau = 0.373) and 8400 (0.871)")
+
     # ---- cross-check of the summary against W2's own tables (density - market) ----
     w2j = json.load(open(METRICS_JSON))
     if (w2j["quote_counts"]["n_calls_total"] != M.N_CALLS or w2j["overall_iv"]["n"] != overall["n_defined"]
@@ -349,7 +508,7 @@ def compute():
         overall=overall, per_tau=per_tau, undefined=undefined, upside_far_0373=upside_far_0373,
         upside_min=[dict(tau=T, K=pt["up"]["min_K"], res_vp=pt["up"]["min"])
                     for T, pt in zip(taus, per_tau)],
-        deep_itm_0123=deep_itm_0123,
+        deep_itm_0123=deep_itm_0123, static_arbitrage=static_arb, upside_shortfall=upside_shortfall,
         itm_summary=dict(
             K_first=itm_first["K"], K_last=itm_last["K"],
             err_first=itm_first["res_nn_mkt_vp"], err_last=itm_last["res_nn_mkt_vp"],
@@ -376,6 +535,10 @@ def compute():
                                               and np.all(gap_nn > 0)),
             nn_below_market_in_upside_wing_for_tau_ge_0p2=bool(
                 all(p["up"]["mean"] < 0 for i, p in enumerate(per_tau) if i != I123)),
+            network_implied_cdf_negative_only_outside_quoted_strikes=static_arb["all_neg_outside_quoted"],
+            upside_shortfall_at_least_30pct_of_price_from_K_s=bool(all(
+                b is not None and b["rel_shortfall_pct_min"] >= 100.0 * -SHORTFALL_REL
+                for b in upside_shortfall["per_tau"])),
             in_sample=True),
         derived=dict(
             definitions=dict(
@@ -395,7 +558,16 @@ def compute():
                                 "< S0 - 1e-8"),
                 undefined_span_x=("hatched span of the three undefined quotes: half a quote "
                                   "spacing left of the first, half the gap to the next quote "
-                                  "right of the last")),
+                                  "right of the last"),
+                static_arbitrage=("Q(S <= K) = 1 + e^{r tau} (C_nn(K + h) - C_nn(K - h)) / (2 h) on the "
+                                  "cached 0.625-spaced float32 grid, h = 10 (16 steps) and 20 (32 steps); "
+                                  "negative = Q < -1e-5; C(K) - (S0 - K e^{-r tau}) = e^{-r tau} * "
+                                  "integral of Q from 0 to K, so a negative Q far below the quotes can "
+                                  "push a price under the lower bound"),
+                upside_shortfall=("K_s = smallest upside strike with (C_NN - P) / P <= -0.30 at every "
+                                  "quote at K >= K_s; iv_lo / iv_hi = NN - market IV error of smallest / "
+                                  "largest magnitude among those quotes, vol points"),
+                far_up_0123="tau = 0.123 quotes with x > 0.2: NN above the market, in percent of the price"),
             checks=dict(
                 iv_dens_vs_cache_max_abs=cache_diff["iv_dens"], iv_mkt_vs_cache_max_abs=cache_diff["iv_mkt"],
                 C_f_vs_cache_max_abs=cache_diff["C_f"], C_nn_vs_cache_max_abs=cache_diff["C_nn"],
@@ -406,12 +578,12 @@ def compute():
                 pooled_rmse_vs_w2_gap_vp=float(w2_overall_gap), wing_means_vs_w2_gap_vp=float(w2_wing_gap),
                 wing_x_vs_w2=[wing_w2, wing_line], dense_defined_counts=dense_ok),
             read_from_cache=[
-                "arrays K, f (raw unclipped density), quotes_K_i, quotes_P_i, C_nn_at_quotes_i of "
-                "ivbs_arrays.npz"],
+                "arrays K, f (raw unclipped density), C_nn (grid), quotes_K_i, quotes_P_i, "
+                "C_nn_at_quotes_i of ivbs_arrays.npz"],
             computed_here=[
                 "q_iv_mkt, q_iv_nn, q_iv_dens, q_C_f, q_x, q_vega, q_price_err, q_res_*", "d_* (dense curve)",
                 "every number under overall, per_tau, undefined, upside_far_0373, upside_min, "
-                "deep_itm_0123, itm_summary, claims"],
+                "deep_itm_0123, itm_summary, claims, static_arbitrage, upside_shortfall"],
             notes=dict(
                 comparison="in-sample: the quotes shown also calibrated the NN surface",
                 density_vs_nn=(f"max |C_f - C_nn| = {overall['max_abs_Cf_minus_Cnn']:.2e} index points "

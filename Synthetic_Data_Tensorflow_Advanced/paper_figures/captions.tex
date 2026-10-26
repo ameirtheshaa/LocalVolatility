@@ -1,0 +1,133 @@
+\iffalse
+captions.tex -- the seven FINAL journal captions of the figure set.
+Every number is a PF macro of out/paper_numbers.tex (input that file first).
+A macro followed by a space is written with an empty group, PFxxx{} next, and a percent sign is written as backslash-percent;
+this file contains no comment characters, because the test suite rejects unescaped percent signs.
+Cross-references use the labels fig:dax fig:self fig:ivs fig:bsb fig:real fig:synth fig:ext only (defined in booklet.tex).
+Word budget: 70 to 225 words each, counted on the resolved text (tests/test_numbers_captions.py).
+\fi
+
+\newcommand{\PFcapDax}{DAX calls, \PFQuoteDate, $\tau=\PFDaxTau$ (widest quoted strike range and lowest
+  price misfit of the five maturities). (a) The \PFDaxQuotesRep{} prices and the NN price surface. (b)
+  NN density $e^{r\tau}\partial^2 C_{\mathrm{NN}}/\partial K^2$ (automatic differentiation) against
+  three-point second differences of the prices; faded markers lie within the rounding bound
+  $e^{r\tau}4\epsilon/(h_1h_2)$ of zero ($h_1$, $h_2$: adjacent strike spacings;
+  $\epsilon=\PFDaxEpsRound$, half the \PFDaxEpsCons{} reporting step), which covers rounding only. Raw
+  estimates are isolated spikes (largest \PFDaxSpikeRep{}$\times$ the NN peak;
+  \PFDaxSpikeMin{}--\PFDaxSpikeMax{}$\times$ across maturities) between values within the bound
+  (\PFDaxWithinRep{} of \PFDaxInteriorRep{} here; \PFDaxWithinA{} of \PFDaxInteriorA{} at $\tau=\PFTauA$
+  to \PFDaxWithinE{} of \PFDaxInteriorE{} at $\tau=\PFTauE$). Over all maturities \PFDaxNegRaw{} of
+  \PFDaxInterior{} are negative, none beyond the bound: their sign is unresolved, not a negative
+  probability. The prices are piecewise linear (\PFDaxRunQuotes{} collinear to rounding,
+  $K=\PFDaxRunLo$--\PFDaxRunHi), so curvature collects at the kinks and the prices alone do not
+  determine the density at this spacing. The NN density is one smooth estimate fitting them to
+  \PFDaxRmseRep{} index points RMS. It is non-negative inside the quoted strikes (outside: dotted,
+  shaded), but far below them ($K\approx\PFIvsArbKloC$--\PFIvsArbKhiC) its implied distribution function
+  dips slightly below zero, a static-arbitrage violation (Figure~\ref{fig:ivs}). Figure~\ref{fig:synth}
+  tests accuracy under i.i.d. noise, not piecewise-linear prices.}
+
+\newcommand{\PFcapSelf}{(a) $\tau=\PFSelfTauRep$. Upper: NN density (clipped at zero, renormalised)
+  against the terminal law simulated from the local-volatility network trained with it through the
+  Dupire equation (mean of \PFSelfRuns{} runs of \PFSelfPaths{} antithetic Euler paths), both smoothed
+  with the same Gaussian kernel. Light band: $\pm2$ s.d. of a single run (empirical sampling
+  variability, not a confidence interval). Shading: outside the trained range. Lower: their difference
+  (\% of the peak) with $\pm2$ s.e. of the \PFSelfRuns{}-run mean (dark: Monte Carlo error of the
+  plotted mean). The difference is at most \PFXSelfMaxGapMeanPct\% of the peak; it is resolved over
+  \PFSelfFracOutsidePct\% of the plotted strikes, though within single-run variability. (b)
+  Kolmogorov--Smirnov distance between each run's paths and the NN density's distribution function
+  (dots; diamonds: means), against a Monte Carlo reference, each run's distance from the other
+  \PFXSelfOtherRuns{} pooled (boxes: median to 95th percentile; ticks: means), which cannot detect bias
+  shared by all runs. Distances are small (run means \PFSelfKsMeanMin{}--\PFSelfKsMeanMax) but exceed
+  the reference at $\tau=\PFTauA$ (\PFSelfAboveRefOne{} of \PFSelfRuns{} above its 95th percentile, also
+  with an \PFSelfLadderFactor{}-fold smaller step) and less strongly at $\tau=\PFTauB$
+  (\PFSelfAboveRefTwo{} of \PFSelfRuns). Single runs do not clearly resolve a difference at
+  $\tau\ge\PFTauC$; pooling all \PFSelfPooledPaths{} paths suggests a small systematic difference at
+  every maturity (pooled KS \PFXSelfPooledKsLo{}--\PFXSelfPooledKsHi). KS is not a direct measure of the
+  Dupire-equation residual.}
+
+\newcommand{\PFcapIvs}{(a)--(c) $\tau=\PFTauA$, \PFTauC, \PFTauE. Top: market implied volatilities
+  (dots) and those of calls reconstructed from the NN density (line). Bottom, in vol points:
+  reconstructed minus NN (line), within float32 noise (at most \PFIvsMaxCfCnn{} index points in price),
+  and NN minus market (crosses), in-sample (RMSE \PFIvsRmseAll{} vol points pooled over all five
+  maturities; \PFIvsNDefinedAll{} of \PFIvsNQuotesAll{} defined). At $\tau=\PFTauA$, the network
+  genuinely underprices several deep-in-the-money calls. Their unusually large implied-volatility errors
+  are amplified by the very low vega in this region; three reconstructed prices fall slightly below
+  discounted intrinsic value and therefore have no defined implied volatility. Hatching marks them. Such
+  prices violate static no-arbitrage: at every maturity the network's implied distribution function
+  $1+e^{r\tau}\partial C_{\mathrm{NN}}/\partial K$ is slightly negative below the quoted strikes (down
+  to \PFIvsArbQminA; here below $K\approx\PFIvsArbKhiA$), and the price minus discounted intrinsic value
+  is the discounted integral of that function up to the strike. The upside shortfall ($\tau=\PFTauC$:
+  from $K=\PFIvsShortKC$, $x\approx\PFIvsShortXC$, NN prices \PFIvsShortRelMinC{}--\PFIvsShortRelMaxC\%
+  below the market, \PFIvsShortIvLoC{} to \PFIvsShortIvHiC{} vol points; $\tau=\PFTauE$: from
+  $K=\PFIvsShortKE$, \PFIvsShortIvLoE{} to \PFIvsShortIvHiE{} vol points) is a calibration misfit
+  inherited by the density, not an extraction error; at $\tau=\PFTauA$ the far-upside error, on market
+  prices of at most \PFIvsFarUpPmaxA{} index points, has the opposite sign.}
+
+\newcommand{\PFcapBsb}{(a) $T=\tau=\PFTauC$: density of $x=\log(S_T/F_T)$, NN (unclipped) against
+  Black--Scholes at the market at-the-money-forward implied volatility (\PFBsbSigmaC\%): heavier left
+  tail below $x\approx\PFXBsbCrossX$; hatching: quoted strikes where the network prices calls
+  \PFIvsShortRelMinC{}--\PFIvsShortRelMaxC\% below the market (Figure~\ref{fig:ivs}). (b)
+  $Q(S_T<\PFXBsbAlpha{}F_T)$: NN digital $1+e^{r\tau}\partial C_{\mathrm{NN}}/\partial K$ at
+  $K=\PFXBsbAlpha{}F_T$ (central difference) against Black--Scholes $N(-d_2)$; black bars: model-free
+  brackets from first differences of the quotes (at $\tau=\PFXBsbFootTau$ an upper bound; grey: the
+  excluded $\tau=\PFTauA$). Among accepted maturities whose threshold lies inside the quotes, the excess
+  is clearest at intermediate ones: \PFXBsbQrecC\% against \PFXBsbQbsC\% ($\tau=\PFTauC$) and
+  \PFXBsbQrecD\% against \PFXBsbQbsD\% ($\tau=\PFTauD$). The brackets alone show it; the NN lies within
+  \PFBsbNnOutMaxPp{} percentage points of them. At $\tau=\PFTauE$ (\PFXBsbQrecE\% against \PFXBsbQbsE\%)
+  the excess equals the effect of a \PFBsbExcessVolE{}-vol-point change in at-the-money volatility; at
+  $\tau=\PFXBsbFootTau^\dagger$ it rests on extrapolation (\PFXBsbQrecB\% against \PFXBsbQbsB\%). Open
+  marker: $\tau=\PFTauA$, excluded (nearest-quote implied-volatility error \PFXBsbAbsErrA{} vol points,
+  above the \PFBsbTolFit-vol-point tolerance). Quantile skewness of $S_T$ (5/50/95\%,
+  $\tau\ge\PFXBsbFootTau$): NN \PFBsbQskewRecAccMin{} to \PFBsbQskewRecAccMax, Black--Scholes
+  $+\PFBsbQskewBsAccMin$ to $+\PFBsbQskewBsAccMax$; first differences of the quotes confirm the negative
+  sign at every accepted maturity. $^\dagger$At $\tau=\PFXBsbFootTau$, $\PFXBsbAlpha{}F_T=\PFBsbKstarB$,
+  which is \PFBsbGapB{} points below the lowest quoted strike $K=\PFBsbLowB$, within the predefined
+  \PFBsbMargin-point support margin.}
+
+\newcommand{\PFcapReal}{Do the realised DAX path ($P$) and the option-implied densities ($Q$) share the
+  sign of their asymmetry? A shape comparison only, not a forecast or goodness-of-fit test. Realised
+  DAX: kernel density estimate of \PFRealisedN{} daily closes (\PFXRealisedStart{} to \PFXRealisedEnd,
+  discounted at \PFRealisedRatePct\%, standardised), the occupation distribution (levels visited) of one
+  path under the physical measure $P$. Implied: the five risk-neutral ($Q$) terminal NN densities of
+  \PFQuoteDate, light to dark with maturity (they nearly coincide; $\tau=\PFTauA$, excluded from
+  Figure~\ref{fig:bsb}, is shown for completeness), each standardised by its own mean and s.d., clipped
+  at zero and renormalised (clipped mass at most \PFRealisedClipMassMax), dotted outside each maturity's
+  quoted strikes; grey dash-dot: $N(0,1)$. Both are negatively asymmetric (5/50/95\% quantile skewness
+  \PFRealisedQskew{} realised, \PFRealisedQskewImpliedLo{} to \PFRealisedQskewImpliedHi{} implied), but
+  the realised window runs \PFRealisedMonthsPast{} months past the longest expiry (\PFXRealisedExpiry),
+  every close more than one s.d. below the mean falls after it, and closes up to that expiry give
+  \PFRealisedAlignedQskew. Standardisation hides the realised \PFRealisedFallPct\% fall, and the closes
+  are highly autocorrelated (lag-1 \PFRealisedLagOneAutocorr), so the path is effectively one
+  observation. Moment skewness (not used) depends on the extrapolated lower tail at every maturity
+  ($\tau=\PFTauE$: \PFRealisedMomFullE{} on the full support, \PFRealisedMomQuotedE{} within its quoted
+  strikes).}
+
+\newcommand{\PFcapSynth}{Known-density benchmark: the eq.~4.1 local volatility on the \PFQuoteDate{} DAX
+  strike ladder; noise-free prices from a Dupire PDE solve (within \PFXSynthPriceDevUb{} index points of
+  the fine-grid truth), plus independent Gaussian implied-volatility noise (unrounded). (a) Noise-free
+  and (b) \PFSynthNoisyNoise{} vol pt noise, both at $\tau=\PFSynthTau$. (b) is the pre-specified
+  realisation (seed \PFXSynthNoisySeed), which happens to give the largest finite-difference error of
+  the \PFSynthNCases{} cases at this level (\PFSynthNoisyFD\%; median \PFSynthNoisyFDPoolMed\%); NN
+  \PFSynthNoisyNN\% (median \PFXSynthNNMedMid\%); triangles: \PFSynthNoisyOffscale{} off-scale values.
+  (c) Median relative $L^1$ error (bars: min--max over \PFSynthNMaturities{} maturities $\times$
+  \PFSynthNSeeds{} seeds) against noise level, scored on each maturity's quoted range. Raw second
+  differences are more accurate on exact data (\PFSynthFDMedZero\% against \PFXSynthNNMedZero\%; stencil
+  truncation error) but degrade with noise (\PFSynthFDMedLow\%, \PFSynthFDMedMid\%, \PFSynthFDMedHigh\%;
+  \PFSynthFDNegLow, \PFSynthFDNegMid{} and \PFSynthFDNegHigh{} of \PFSynthFDNegTotal{} values negative).
+  The NN stays at \PFXSynthNNMedLo--\PFXSynthNNMedHi\% median (worst \PFXSynthNNMaxHigh\%): the
+  calibration acts as a robust regulariser, not an intrinsically better differentiation method. Its
+  density is not guaranteed non-negative ($\tau=\PFSynthNNNegTau$: up to \PFXSynthNNNegFracMax\% of
+  points, negative mass up to \PFSynthNNNegMassMax).}
+
+\newcommand{\PFcapExt}{Mean over strikes of $|\mathrm{FD}_h-\mathrm{AD}|/\max\,\mathrm{AD}$ for the same
+  trained network, where AD is the nested automatic second derivative and $\mathrm{FD}_h$ a central
+  difference of step $h$. Line: mean over the five maturities; band: their range. Fitted slopes
+  \PFExtSlopeRound{} ($h\le\PFXExtRoundHHi$, \PFExtNRound{} points) and \PFExtSlopeTrunc{}
+  ($h\ge\PFXExtTruncHLo$, \PFExtNTrunc{} points) are consistent with float32 round-off $\propto h^{-2}$
+  and truncation $\propto h^{2}$ (dashed references). The smallest difference on the step grid,
+  \PFExtBestErr, is at $h=\PFExtHStar$ (vertical line), which is also the at-the-money strike spacing of
+  the quotes: differencing the smooth network at that spacing agrees with automatic differentiation, so
+  the spikes of Figure~\ref{fig:dax}(b) come from the prices, not from finite differencing as such. This
+  validates only the extraction of $\partial^2 C_{\mathrm{NN}}/\partial K^2$ from the network, not the
+  calibration or the density; the reported densities use automatic differentiation, and
+  Figure~\ref{fig:bsb}'s digital probability uses a first difference of the network prices.}

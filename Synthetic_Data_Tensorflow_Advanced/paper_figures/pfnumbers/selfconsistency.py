@@ -4,6 +4,10 @@ Per-maturity macros end in a word for the maturity (macro names may not contain 
 
     One = 0.123   Two = 0.200   Three = 0.373   Four = 0.603   Five = 0.871
 
+The round-2 macros (RefMean, AboveMax, Welch) use the letters of the other figures instead:
+
+    A = 0.123   B = 0.200   C = 0.373   D = 0.603   E = 0.871
+
 Naming: PFSelf<Quantity>[<Word>].  "Ref" is the Monte Carlo sampling reference of panel (b)
 (leave-one-out noise floor); its box runs from the median (RefMedian) to the 95th percentile
 (RefQNinetyFive) over the 16 runs.  Percent quantities carry the number only: write the percent
@@ -34,6 +38,16 @@ _PER_TAU = (
      "max |gA - gB| as percent of the peak NN density (seed-42 simulation, as plotted)"),
     ("BandHalfPct", "derived.per_tau.{i}.band_halfwidth_pct_peak", "{:.1f}",
      "largest half-width (2 s.d.) of the sampling band as percent of the peak density"),
+)
+
+# Round 2: (macro suffix, path template, fmt, description); suffix letter A..E
+_PER_TAU_LETTER = (
+    ("RefMean", "per_tau.{i}.ref_mean", "{:.4f}",
+     "mean of the 16 reference (leave-one-out) values; the tick across the box in panel (b)"),
+    ("AboveMax", "per_tau.{i}.n_above_ref_max", "{:d}",
+     "number of the 16 runs whose KS distance exceeds the largest of the 16 reference values"),
+    ("Welch", "per_tau.{i}.welch_t", "{:.1f}",
+     "Welch t statistic of the 16 run KS distances against the 16 reference values"),
 )
 
 _GLOBAL = (
@@ -86,6 +100,41 @@ _GLOBAL = (
     ("PFSelfLadderTau", "ladder.tau", "{:.3f}", "maturity of the step ladder"),
     ("PFSelfLadderFactor", "ladder.refinement_factor", "{:d}",
      "ratio of the finest to the coarsest step count in the ladder"),
+    # ---- round 2: panel (a) plots the 16-run mean with two bands (light: +-2 s.d., single run;
+    #      dark: +-2 s.e., the plotted mean); fractions are over the panel-(a) x-window
+    ("PFSelfBandSePct", "panel_a.band_se_halfwidth_max_pct_peak", "{:.2f}",
+     "largest half-width of the dark band (2 s.e. = 2 s.d./4) as percent of the NN peak, x-window"),
+    ("PFSelfBandSdPct", "panel_a.band_sd_halfwidth_max_pct_peak", "{:.2f}",
+     "largest half-width of the light band (2 s.d., single run) as percent of the NN peak, x-window"),
+    ("PFSelfFracOutsidePct", "panel_a.frac_outside_band_pct", "{:.0f}",
+     "percent of the x-window where |gA - 16-run mean| exceeds the dark band (2 s.e.)"),
+    ("PFSelfFracOutsideTrainedPct", "panel_a.frac_outside_band_pct_trained", "{:.0f}",
+     "the same, restricted to the trained strike range inside the x-window"),
+    ("PFSelfFracOutsideSdPct", "panel_a.frac_outside_sd_band_pct", "{:.0f}",
+     "percent of the x-window where |gA - 16-run mean| exceeds the light band (2 s.d.)"),
+    ("PFSelfPooledRatioMin", "derived.aggregate.pooled_over_scaled_q95_min", "{:.1f}",
+     "smallest ratio of the pooled KS to the reference 95th percentile divided by sqrt(16)"),
+    ("PFSelfPooledRatioMax", "derived.aggregate.pooled_over_scaled_q95_max", "{:.1f}",
+     "largest ratio of the pooled KS to the reference 95th percentile divided by sqrt(16)"),
+    ("PFSelfLadderMarginMinSd", "ladder.margin_min_sd", "{:.1f}",
+     "smallest ladder KS minus the tau = 0.123 reference 95th percentile, in s.d. of the 16 run KS"),
+    # ---- round 2: effect of clipping + renormalising route A on its CDF (clip_cdf_shift)
+    dict(macro="PFSelfClipShiftMax", path="derived.aggregate.clip_cdf_shift_max_up", fmt="sci1",
+         bound="upper",
+         desc="largest distance between route A's CDF as used and the price-implied CDF where the "
+              "simulated paths live (K beyond the last negative lobe), rounded up to 2 s.f."),
+    dict(macro="PFSelfClipShiftGridMax", path="derived.aggregate.clip_cdf_shift_grid_max_up",
+         fmt="sci1", bound="upper",
+         desc="the same over the whole grid 100..15000 (largest at K = 135-225, below the sample), "
+              "rounded up to 2 s.f."),
+    ("PFSelfClipShareLoPct", "derived.aggregate.clip_share_pct_lo", "{:.0f}",
+     "smallest, over tau >= 0.373, of clip_cdf_shift as percent of the pooled KS"),
+    ("PFSelfClipShareHiPct", "derived.aggregate.clip_share_pct_hi", "{:.0f}",
+     "largest, over tau >= 0.373, of clip_cdf_shift as percent of the pooled KS"),
+    ("PFSelfClipKsDropMin", "derived.aggregate.clip_ks_drop_seed42_min", "sci1",
+     "smallest reduction of the seed-42 grid KS when the price-implied CDF replaces route A's"),
+    ("PFSelfClipKsDropMax", "derived.aggregate.clip_ks_drop_seed42_max", "sci1",
+     "largest reduction of the seed-42 grid KS when the price-implied CDF replaces route A's"),
 )
 
 _LADDER = (("PFSelfLadderSteps", "ladder.n_steps.{i}", "{:d}", "step count of ladder rung"),
@@ -93,15 +142,24 @@ _LADDER = (("PFSelfLadderSteps", "ladder.n_steps.{i}", "{:d}", "step count of la
 
 
 def _entries():
-    out = [dict(macro=m, path=p, fmt=f, desc=d) for m, p, f, d in _GLOBAL]
+    out = [e if isinstance(e, dict) else dict(macro=e[0], path=e[1], fmt=e[2], desc=e[3]) for e in _GLOBAL]
     for suffix, path, fmt, desc in _PER_TAU:
         for i, word in enumerate(TAU_WORDS):
             out.append(dict(macro=f"PFSelf{suffix}{word}", path=path.format(i=i), fmt=fmt,
                             desc=f"{desc}; maturity index {i} ({word})"))
+    for suffix, path, fmt, desc in _PER_TAU_LETTER:
+        for i, letter in enumerate("ABCDE"):
+            out.append(dict(macro=f"PFSelf{suffix}{letter}", path=path.format(i=i), fmt=fmt,
+                            desc=f"{desc}; maturity index {i} ({letter})"))
     for macro, path, fmt, desc in _LADDER:
         for i, word in enumerate(("One", "Two", "Three", "Four")):
             out.append(dict(macro=f"{macro}{word}", path=path.format(i=i), fmt=fmt,
                             desc=f"{desc} {i + 1} of 4 (123, 246, 492, 984 steps)"))
+    for e in out:       # the quoted gap is that of the CURVE PLOTTED in panel (a): the 16-run mean
+        if e["macro"] == "PFSelfMaxGapPctThree":
+            e["path"] = "panel_a.max_gap_mean_pct"
+            e["desc"] = ("max |gA - gB_mean| as percent of the peak NN density at tau = 0.373: the "
+                         "16-run mean, i.e. the simulated curve plotted in panel (a)")
     return out
 
 

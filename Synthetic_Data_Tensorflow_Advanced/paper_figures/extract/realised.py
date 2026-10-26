@@ -36,6 +36,7 @@ Corrections to the W3 notes found while building this (checked numerically below
     maturities reach K = 1995; at tau = 0.871 they reach z = -3.96, just inside the plot window).
 """
 import csv
+import datetime
 import json
 import os
 import sys
@@ -60,6 +61,8 @@ P_TAIL = (0.05, 0.50, 0.95)
 P_QUART = (0.25, 0.50, 0.75)
 TRADING_DAYS = 252.0
 N_REALISED = 316
+Z_LOW = -1.0                             # "more than one s.d. below the mean" (full-window standardisation)
+MOMENT_DEPENDENCE_THRESHOLD = 0.1        # |full - quoted| at or above this: the moment skew depends on the extrapolation
 
 # ------------------------------------------------------------------ input files ----
 _W2_FT = os.path.join(M.SNAP_W2, "Synthetic_Data_Tensorflow_Advanced", "nn_boundary_deficit_results",
@@ -134,6 +137,32 @@ def kde_fixed(x, grid, h):
     k = gaussian_kde(xs)
     k.set_bandwidth(bw_method=h / xs.std(ddof=1))
     return k(grid)
+
+
+def window_stats(z):
+    """5/50/95 quantile skewness, 25/50/75 quartile skewness, lag-1 autocorrelation and the AR(1)
+    effective sample size of the standardised series `z` (np.quantile, method="linear")."""
+    z = np.asarray(z, float)
+    q = np.quantile(z, P_TAIL, method="linear")
+    qq = np.quantile(z, P_QUART, method="linear")
+    rho = float(np.corrcoef(z[:-1], z[1:])[0, 1])
+    return dict(q05=float(q[0]), q50=float(q[1]), q95=float(q[2]), qskew=quantile_skew(q),
+                q25=float(qq[0]), q75=float(qq[2]), bowley_quartile=quantile_skew(qq),
+                lag1_autocorr=rho, n_eff_ar1=float(z.size * (1.0 - rho) / (1.0 + rho)))
+
+
+def third_friday(year, month):
+    """The third Friday of the given month, as a date."""
+    d = datetime.date(year, month, 1)
+    return d + datetime.timedelta(days=(4 - d.weekday()) % 7 + 14)
+
+
+def max_drawdown(c):
+    """(fall as a fraction of the running peak, peak index, trough index) of the largest decline of `c`."""
+    c = np.asarray(c, float)
+    dd = (np.maximum.accumulate(c) - c) / np.maximum.accumulate(c)
+    i_tr = int(np.argmax(dd))
+    return float(dd[i_tr]), int(np.argmax(c[:i_tr + 1])), i_tr
 
 
 def _need(cond, msg):
@@ -240,6 +269,67 @@ def build():
                  w3_skew=float(w3_kde["skew"])),
     )
 
+    st_r04 = window_stats(standardise(closes * np.exp(-M.R * i_day / TRADING_DAYS)))
+    realised.update(qskew_r04=st_r04["qskew"], bowley_quartile_r04=st_r04["bowley_quartile"],
+                    lag1_autocorr_r04=st_r04["lag1_autocorr"], n_eff_ar1_r04=st_r04["n_eff_ar1"])
+
+    # ====================== horizon-aligned window: closes dated on or before the longest expiry ==
+    tau_long = max(taus)
+    d_all = [datetime.date.fromisoformat(s) for s in dates]
+    days_exact = tau_long * 365.25
+    expiry = d_all[0] + datetime.timedelta(days=round(days_exact))
+    friday = third_friday(expiry.year, expiry.month)
+    _need(expiry == friday, f"start + round({tau_long} * 365.25) days = {expiry} is not the third Friday of its "
+                            f"month ({friday})")
+    n_al = sum(d <= expiry for d in d_all)
+    _need(all(d <= expiry for d in d_all[:n_al]) and all(d > expiry for d in d_all[n_al:]) and 0 < n_al < n,
+          "closes are not in date order around the expiry")
+    c_al, i_al = closes[:n_al], np.arange(n_al)
+    st_al = window_stats(standardise(c_al * np.exp(-rate * i_al / TRADING_DAYS)))
+    st_al_r04 = window_stats(standardise(c_al * np.exp(-M.R * i_al / TRADING_DAYS)))
+    dd_frac, i_pk, i_tr = max_drawdown(c_al)
+    low = np.flatnonzero(z_his < Z_LOW)                          # full-window standardisation
+    _need(low.size > 0, "no standardised close below -1")
+    days_past = (d_all[-1] - expiry).days
+    months_past = days_past / (365.25 / 12.0)
+
+    # sensitivity: the same windows discounted by calendar days / 365.25 instead of the trading-day index / 252
+    t_cal = np.array([(d - d_all[0]).days for d in d_all], float) / 365.25
+
+    def cal_stats(nn, r):
+        return window_stats(standardise(closes[:nn] * np.exp(-r * t_cal[:nn])))
+
+    def pick(nn):
+        a, b = cal_stats(nn, rate), cal_stats(nn, M.R)
+        return dict(qskew=a["qskew"], bowley_quartile=a["bowley_quartile"], lag1_autocorr=a["lag1_autocorr"],
+                    qskew_r04=b["qskew"], bowley_quartile_r04=b["bowley_quartile"])
+
+    aligned = dict(
+        expiry_date=expiry.isoformat(), expiry_tau=tau_long, expiry_days_from_start=int(round(days_exact)),
+        expiry_days_exact=days_exact,
+        expiry_third_friday=friday.isoformat(), expiry_is_third_friday=bool(expiry == friday),
+        expiry_weekday=expiry.strftime("%A"), expiry_is_trading_day=bool(expiry in d_all),
+        start=dates[0], end=dates[n_al - 1], n=int(n_al), window_years=n_al / TRADING_DAYS,
+        n_after_expiry=int(n - n_al), days_past_expiry=int(days_past),
+        months_past_expiry=round(months_past, 1), months_past_expiry_exact=months_past,
+        S_first=float(c_al[0]), S_last=float(c_al[-1]),
+        fall_end_to_start_pct_abs=float(-100.0 * (c_al[-1] / c_al[0] - 1.0)),
+        fall_peak_to_trough_pct=100.0 * dd_frac, date_peak=dates[i_pk], date_trough=dates[i_tr],
+        S_peak=float(c_al[i_pk]), S_trough=float(c_al[i_tr]),
+        discount_rate=rate, model_rate=M.R,
+        q05=st_al["q05"], q50=st_al["q50"], q95=st_al["q95"], qskew=st_al["qskew"],
+        q25=st_al["q25"], q75=st_al["q75"], bowley_quartile=st_al["bowley_quartile"],
+        lag1_autocorr=st_al["lag1_autocorr"], n_eff_ar1=st_al["n_eff_ar1"],
+        qskew_r04=st_al_r04["qskew"], bowley_quartile_r04=st_al_r04["bowley_quartile"],
+        lag1_autocorr_r04=st_al_r04["lag1_autocorr"], n_eff_ar1_r04=st_al_r04["n_eff_ar1"],
+        z_low_threshold=Z_LOW, n_zlow_full=int(low.size), n_zlow_after_expiry=int((low >= n_al).sum()),
+        all_zlow_after_expiry=bool((low >= n_al).all()),
+        sensitivity_calendar_day_discount=dict(
+            day_count="calendar days since the first close / 365.25 (every other number in this file "
+                      "discounts with the trading-day index / 252)",
+            aligned=pick(n_al), full=pick(n)),
+    )
+
     # =============================================================== implied (Q) ==
     z_bounds = np.zeros((len(taus), 2))
     K_bounds = np.zeros((len(taus), 2))
@@ -317,6 +407,13 @@ def build():
         chk["stats_skew_trunc_trained"] = max(chk["stats_skew_trunc_trained"],
                                               abs(skew_trunc_trained - rec["skew_truncated_domain"]))
 
+        # raw (unclipped, mass-normalised over its own grid) moment skew: W2's `skew` column, grid effect only
+        skew_raw_moment = moments_on_grid(K, f)[2]
+        w2_skew = float(row["skew"])
+        _need(abs(skew_raw_moment - w2_skew) <= 5e-4,
+              f"tau={tau}: raw moment skew {skew_raw_moment} differs from the W2 csv {w2_skew}")
+        full_minus_quoted = skew_g - skew_trunc_quoted
+
         sup_lo = max(lo_trained, K_lo - M.SUPPORT_MARGIN)
         sup_hi = min(hi_trained, K_hi + M.SUPPORT_MARGIN)
         per_tau.append(dict(
@@ -344,6 +441,10 @@ def build():
             # moment skewness: supporting table only
             skew_moment=skew_g, skew_trunc_trained=skew_trunc_trained, skew_trunc_quoted=skew_trunc_quoted,
             skew_quantile_20k=float(rec["skew_quantile_20k"]),
+            skew_moment_raw=skew_raw_moment, skew_moment_raw_w2=w2_skew,
+            diff_skew_moment_raw_vs_w2=skew_raw_moment - w2_skew,
+            moment_full_minus_quoted=full_minus_quoted,
+            moment_skew_extrapolation_dependent=bool(abs(full_minus_quoted) >= MOMENT_DEPENDENCE_THRESHOLD),
             # Figure 4 cross-check (W2 'market' rows)
             w2_qskew=w2_csv, w2_qskew_recomputed=w2_recomputed, w2_quantile_max_abs_diff_K=w2_dq,
             diff_raw_vs_w2=qs_raw - w2_csv,          # grid effect (5961-point vs 23841-point grid)
@@ -367,6 +468,8 @@ def build():
     out_q = [p["mass_outside_quoted_pct"] for p in per_tau]
     sk_m = [p["skew_moment"] for p in per_tau]
     j_neg_max = int(np.argmax(neg_masses))
+    dep_all = bool(all(p["moment_skew_extrapolation_dependent"] for p in per_tau))
+    sk_raw = [p["skew_moment_raw"] for p in per_tau]
     all_implied_negative = bool(max(qs_c) < 0.0 and max(qs_r) < 0.0)
     realised_negative = bool(realised["qskew"] < 0.0)
     _need(all_implied_negative and realised_negative, "a quantile skewness is not negative")
@@ -393,6 +496,11 @@ def build():
         g_at_z_lo_max=max(p["g_at_z_lo"] for p in per_tau),
         n_taus_with_visible_dotted=sum(p["dotted_left_visible"] or p["dotted_right_visible"] for p in per_tau),
         window_exceeds_longest_maturity=bool(realised["window_years"] > max(taus)),
+        moment_skew_extrapolation_dependent_all=dep_all,
+        moment_skew_extrapolation_threshold=MOMENT_DEPENDENCE_THRESHOLD,
+        moment_skew_full_minus_quoted_abs_min=min(abs(p["moment_full_minus_quoted"]) for p in per_tau),
+        skew_moment_raw_lo=min(sk_raw), skew_moment_raw_hi=max(sk_raw),
+        skew_moment_raw_positive_taus=[p["tau"] for p in per_tau if p["skew_moment_raw"] > 0.0],
     )
 
     definitions = dict(
@@ -420,6 +528,25 @@ def build():
         kde="scipy gaussian_kde, kernel s.d. h = Scott factor n^(-1/5) = 0.3163 (standardised units), data "
             "pre-shrunk by (1 + h^2)^(-1/2) (construction of kde_fixed in pubfig_realised_render.py)",
         n_eff_ar1="n (1 - rho)/(1 + rho), rho = lag-1 autocorrelation (AR(1) approximation)",
+        aligned="closes dated on or before the longest expiry; same procedure as the full window, recomputed on "
+                "that prefix: S_i * exp(-0.045 * i/252), i = 0..n-1, standardised with ddof=1, np.quantile "
+                "method='linear'; *_r04 = the same with the model's 4%",
+        aligned_expiry="expiry_date = first close date + round(0.871 * 365.25) days; it must be the third Friday "
+                       "of its month (expiry_third_friday, computed from the calendar) or the extract fails",
+        fall_peak_to_trough_pct="largest decline from a running peak within the aligned closes, % of the peak",
+        months_past_expiry="(last close - expiry) in days / (365.25/12), rounded to one decimal "
+                           "(months_past_expiry_exact is unrounded)",
+        n_zlow_full="number of full-window standardised closes (z_his) below -1; n_zlow_after_expiry: how many "
+                    "of them are dated after the expiry",
+        calendar_day_sensitivity="sensitivity_calendar_day_discount: the same aligned / full statistics when the "
+                                 "4.5% (or 4%) discount runs over calendar days/365.25 instead of the trading-day "
+                                 "index/252; quantile skewness is affine invariant, so only this day count can "
+                                 "move it",
+        skew_moment_raw="third standardised moment of the RAW (unclipped) autodiff density, mass-normalised over its "
+                        "own grid (W2 column 'skew'); the far-left negative excursion makes it differ from the "
+                        "clipped skew_moment, and at tau = 0.123 it is positive",
+        moment_skew_extrapolation_dependent_all="true iff |skew_moment (clipped, full support) - skew_trunc_quoted| "
+                                                ">= 0.1 at every maturity",
         w2_cross_check="W2 'market' rows of moments_quantiles_tails.csv (same raw NN density, 23841-point grid): "
                        "diff_raw_vs_w2 is the grid effect, diff_clipped_vs_w2 adds the clipping effect",
     )
@@ -459,13 +586,16 @@ def build():
         stats_skew_trunc_trained_max_abs_diff=chk["stats_skew_trunc_trained"],
         stats_mass_outside_trained_max_abs_diff=chk["stats_mass_outside_trained"],
         stats_neg_mass_max_abs_diff=chk["stats_neg_mass"],
+        raw_moment_skew_vs_w2_max_abs_diff=max(abs(p["diff_skew_moment_raw_vs_w2"]) for p in per_tau),
+        aligned_closes_are_a_date_ordered_prefix=True,
     )
     meta = dict(
         key=KEY, sources=sources, definitions=definitions, notes=notes,
         grid=dict(n_K=int(K.size), K_lo=float(K[0]), K_hi=float(K[-1]), dK=dK, z_window=list(Z_GRID[:2]),
                   n_z_window=Z_GRID[2], tail_probs=list(P_TAIL), quartile_probs=list(P_QUART),
                   trained_range=list(M.TRAINED_RANGE), support_margin=M.SUPPORT_MARGIN),
-        realised=realised, per_tau=per_tau, derived=derived, checks=checks,
+        realised=realised, aligned=aligned, per_tau=per_tau, derived=derived, checks=checks,
+        moment_skew_extrapolation_dependent_all=dep_all,                 # mirror of derived.*, for convenience
     )
     return arrays, meta
 
@@ -481,6 +611,12 @@ def main(data_dir=None):
     print(f"clipped mass max {d['neg_mass_max']:.3e} (tau {d['neg_mass_max_tau']}); clipping effect "
           f"{d['clip_effect_abs_max']:.2e}; W2 diff raw {d['w2_diff_raw_abs_max']:.1e}, "
           f"clipped {d['w2_diff_clipped_abs_max']:.1e}")
+    a = meta["aligned"]
+    print(f"aligned window to {a['expiry_date']} (third Friday: {a['expiry_is_third_friday']}): n={a['n']}, "
+          f"qskew {a['qskew']:+.4f}, quartile {a['bowley_quartile']:+.4f}, lag-1 {a['lag1_autocorr']:.4f}; "
+          f"{a['months_past_expiry']} months past; z<-1: {a['n_zlow_after_expiry']}/{a['n_zlow_full']} after")
+    print(f"moment skew extrapolation-dependent at every maturity: "
+          f"{meta['moment_skew_extrapolation_dependent_all']}")
     return npz_path, json_path
 
 

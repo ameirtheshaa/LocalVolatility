@@ -18,7 +18,7 @@ FIGURES = [
          width="double", height_in=2.7,
          short_title="DAX quotes: raw second differences vs NN density"),
     dict(key="selfconsistency", number="2", placement="main", out_stem="F2_selfconsistency",
-         width="double", height_in=2.6,
+         width="double", height_in=3.2,
          short_title="Self-consistency: price-curvature density vs local-vol terminal law"),
     dict(key="ivsmile", number="3", placement="main", out_stem="F3_ivsmile",
          width="double", height_in=3.4,

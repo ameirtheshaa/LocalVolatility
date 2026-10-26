@@ -12,7 +12,10 @@ What this module does
   applied to the mean-over-maturities error), and asserts both against the cached values (1e-9);
 * recomputes h* = argmin of the mean error and checks it, the best error and the "overall = mean over
   maturities" identity against the cache;
-* stores the per-maturity min / max band and the mass / negativity diagnostics (for a table).
+* stores the per-maturity min / max band and the mass / negativity diagnostics (for a table);
+* reads the strike ladder of the tau = 0.373 DAX quotes from the pinned fig2 cache (the one Figure 1
+  uses) and records the at-the-money strike spacing -- the gap between the two quotes that bracket the
+  forward -- next to h*, with a flag saying whether the two are equal (recorded, never forced).
 
 Metric (see ``d2surface.h_sweep``): per maturity, the mean over K in [100, 15000] of
 |FD_h - AD| / max_K |AD|, where FD_h is the central second difference of the network's own price
@@ -37,6 +40,7 @@ FIG3_DATA = os.path.join(M.PUB3, "fig3_data.npz")
 FIG3_STATS = os.path.join(M.PUB3, "fig3_stats.json")
 FIG3_SCRIPT = os.path.join(M.ADV, "density_validation", "fig3_extraction.py")
 D2SURFACE_PY = os.path.join(M.FT, "d2surface.py")
+FIG2_DATA = os.path.join(M.PUB3, "fig2_data.npz")       # the DAX quote ladders of Figure 1 (Kq_<i>)
 
 # the two asymptotic branches of the sweep: float32 round-off at small h, O(h^2) truncation at large h
 ROUND_WINDOW = (0.1, 1.0)
@@ -72,6 +76,24 @@ def load_cache():
     with open(FIG3_STATS, "r", encoding="utf-8") as fh:
         stats = json.load(fh)
     return arrays, stats
+
+
+def atm_quote_spacing(Kq, tau=M.REP_TAU):
+    """The at-the-money strike spacing of one maturity's quote ladder `Kq` (sorted strikes).
+
+    The forward is F = S0 exp(r tau); the spacing is the gap between the two quotes that bracket it,
+    K_below <= F < K_above.  `gaps_nearby` lists the gaps one step either side of that pair, so a
+    reader can see that the ladder is uniform around the money.  Pure numpy.
+    """
+    Kq = np.asarray(Kq, dtype=float)
+    _check(bool(np.all(np.diff(Kq) > 0)), "the strike ladder must be strictly increasing")
+    fwd = float(M.S0 * np.exp(M.R * tau))
+    j = int(np.searchsorted(Kq, fwd, side="right")) - 1          # Kq[j] <= fwd < Kq[j + 1]
+    _check(0 <= j < Kq.size - 1, f"the forward {fwd:.2f} lies outside the quoted strikes")
+    near = Kq[max(j - 1, 0): j + 3]
+    return {"tau": float(tau), "forward": fwd, "K_below": float(Kq[j]), "K_above": float(Kq[j + 1]),
+            "spacing": float(Kq[j + 1] - Kq[j]), "gaps_nearby": [float(g) for g in np.diff(near)],
+            "n_quotes": int(Kq.size)}
 
 
 def analyse(cache, stats):
@@ -159,9 +181,11 @@ def analyse(cache, stats):
 def build():
     """Run every step; return ``(arrays, meta)`` ready for data_io.save_data."""
     pinned = prov.check_w0_caches()
-    screened = prov.check_no_placeholders([FIG3_DATA, FIG3_STATS])
+    screened = prov.check_no_placeholders([FIG3_DATA, FIG3_STATS, FIG2_DATA])
     cache, stats = load_cache()
     arrays, info = analyse(cache, stats)
+    with np.load(FIG2_DATA, allow_pickle=False) as z:           # Figure 1's ladder, tau = 0.373
+        atm = atm_quote_spacing(z[f"Kq_{M.TAUS.index(M.REP_TAU)}"], M.REP_TAU)
 
     meta = {
         "key": KEY, "figure": M.figure(KEY),
@@ -178,10 +202,15 @@ def build():
         "reference_checks": {"pinned_caches_verified": int(pinned["files"]),
                              "inputs_screened_for_placeholders": int(screened["files"])},
         **info,
+        # the at-the-money strike spacing of the tau = 0.373 quotes, set beside h* (equal here; never forced)
+        "atm": atm, "atm_spacing": atm["spacing"],
+        "atm_spacing_equals_h_star": bool(atm["spacing"] == info["h_star"]),
         "sources": {
             "fig3_data": _source(FIG3_DATA, "pinned cache: step sweep (hs, overall_mean, overall_max, per_tau)"),
             "fig3_stats": _source(FIG3_STATS, "pinned cache: slopes, h*, diagnostics asserted against"),
             "fig3_script": _source(FIG3_SCRIPT, "script that generated the pinned fig3 cache (reference)"),
+            "fig2_data": _source(FIG2_DATA, "pinned cache of Figure 1: the tau = 0.373 quote strikes "
+                                            "(Kq_2) behind the at-the-money spacing"),
             "d2surface": _source(D2SURFACE_PY, "h_sweep (metric definition) and fit_slope (slope rule)")},
         "derived": {
             "slopes.*": "refit with numpy (degree-1 polynomial fit of log error on log h) over h in "
@@ -190,7 +219,11 @@ def build():
             "band_lo, band_hi": "min / max over maturities of per_tau (not in the cache)",
             "at_h_*": "values of the cached sweep at the smallest step, at h* and at the largest step",
             "ranges.*": "min / max over maturities of the cached diagnostics (retained mass is the "
-                        "unclipped integral of the density over K in [100, 15000])"},
+                        "unclipped integral of the density over K in [100, 15000])",
+            "atm, atm_spacing, atm_spacing_equals_h_star": "not in the fig3 cache: the gap between the two "
+                        "tau = 0.373 quotes that bracket the forward S0 exp(r tau), from the strike ladder "
+                        "Kq_2 of the pinned fig2 cache; the flag compares it with h* and is recorded as "
+                        "found, never forced"},
         "verified_against_cache": ["slope_round (1e-9)", "slope_trunc (1e-9)", "h_star", "best_err",
                                    "overall_mean = mean over maturities of per_tau (1e-12)",
                                    "npz vs json copies of hs / overall_mean / overall_max",
@@ -212,6 +245,9 @@ def main():
     print(f"slopes: {s['round']['slope']:+.4f} (n={s['round']['n_points']}), "
           f"{s['trunc']['slope']:+.4f} (n={s['trunc']['n_points']}); h* = {meta['h_star']:g}; "
           f"best error {meta['best_err']:.3e}")
+    print(f"at-the-money quote spacing at tau={meta['atm']['tau']}: {meta['atm_spacing']:g} "
+          f"(quotes {meta['atm']['K_below']:g} and {meta['atm']['K_above']:g} bracket F = "
+          f"{meta['atm']['forward']:.2f}); equals h*: {meta['atm_spacing_equals_h_star']}")
     return arrays, meta
 
 

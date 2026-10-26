@@ -1,9 +1,14 @@
 """Main Figure 2 (selfconsistency): extract, data files, render and the macro registry.
 
-The extract is re-run in memory from the frozen snapshot (about 0.1 s) and compared with the
-cached values of the snapshot and with the numbers the figure's caption relies on; the render is
+The extract is re-run in memory from the frozen snapshots (about 0.1 s) and compared with the
+cached values of the snapshots and with the numbers the figure's caption relies on; the render is
 exercised through a temporary data / output directory, so nothing here depends on (or touches)
 the committed data/ and out/ files -- except one test that checks they are not stale.
+
+Round 2: panel (a) draws the 16-run mean with two bands (light +-2 s.d., dark +-2 s.e.); panel
+(b) adds the reference-mean ticks; the new statistics (band widths and exceedances, reference
+mean, Welch t, ladder margin, pooled ratio, clipping effect on the route-A CDF) are recomputed here
+from the npz arrays and from the raw snapshot columns by independent code.
 """
 import csv
 import json
@@ -19,11 +24,15 @@ import pytest
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt                      # noqa: E402
+from matplotlib.collections import PolyCollection     # noqa: E402
+from matplotlib.legend import Legend                  # noqa: E402
 from matplotlib.colors import to_rgb, to_rgba        # noqa: E402
 from matplotlib.patches import Rectangle             # noqa: E402
 from matplotlib.text import Text                     # noqa: E402
+from scipy import stats as sps                       # noqa: E402
 
 from paper_figures import data_io as D               # noqa: E402
+from paper_figures import make_numbers as MN         # noqa: E402
 from paper_figures import manifest as M              # noqa: E402
 from paper_figures import prov                       # noqa: E402
 from paper_figures import style as S                 # noqa: E402
@@ -70,6 +79,13 @@ def csv_columns():
     return out
 
 
+@pytest.fixture(scope="module")
+def w2():
+    """The raw arrays of the second snapshot (same network): grid, call prices, raw density, slopes."""
+    with np.load(X.W2_NPZ, allow_pickle=False) as z:
+        return {k: z[k] for k in ("K", "C_nn", "f", "dK_primary", "dCdK_hi", "dCdK_lo", "r")}
+
+
 @pytest.fixture(autouse=True)
 def _journal_style():
     S.use()
@@ -80,9 +96,13 @@ def _journal_style():
 # ------------------------------------------------------------------ provenance ----
 def test_snapshot_files_match_the_hashes_in_provenance_json(meta):
     with open(X.PROVENANCE_JSON, "r", encoding="utf-8") as fh:
-        files = {f["copy"]: f for f in json.load(fh)["sources"][X.SNAP_NAME]["files"]}
-    assert [s["role"] for s in meta["sources"]].count("data") == 2
-    assert len(meta["sources"]) == len(X.SOURCE_FILES) == 5
+        recorded = json.load(fh)["sources"]
+    files = {f["copy"]: f for snap_rec in recorded.values() for f in snap_rec["files"]}
+    roles = [s["role"] for s in meta["sources"]]
+    assert len(meta["sources"]) == len(X.SOURCE_FILES) + len(X.W2_SOURCE_FILES) == 8
+    assert roles.count("data") == 4 and roles.count("definition") == 4
+    names = {s["path"].rsplit("/", 1)[-1] for s in meta["sources"]}
+    assert {"ivbs_arrays.npz", "ivbs_provenance.json", "pub_compute_ivbs.py"} <= names
     for s in meta["sources"]:
         path = os.path.join(M.W0, *s["path"].split("/"))
         copy = os.path.relpath(path, M.PF).replace(os.sep, "/")
@@ -190,6 +210,85 @@ def test_dt_check_and_step_ladder(arrays, meta):
     np.testing.assert_array_equal(arrays["ladder_n"], lad["n_steps"])
 
 
+# ------------------------------------------------ round 2: reference mean, Welch t, margins ----
+def test_reference_mean_counts_above_max_and_welch_t_from_the_arrays(arrays, meta):
+    ks, fl = arrays["ks_seeds"], arrays["floor"]
+    np.testing.assert_allclose(arrays["ref_mean"], fl.mean(axis=1), rtol=1e-14, atol=0)
+    n_max = (ks > fl.max(axis=1, keepdims=True)).sum(axis=1)
+    assert n_max.tolist() == [11, 1, 1, 1, 2] == arrays["n_above_ref_max"].tolist()
+    for i, p in enumerate(meta["per_tau"]):
+        assert p["ref_mean"] == pytest.approx(fl[i].mean(), rel=1e-14)
+        assert p["n_above_ref_max"] == n_max[i]
+        res = sps.ttest_ind(ks[i], fl[i], equal_var=False)
+        assert p["welch_t"] == pytest.approx(res.statistic, rel=1e-10)
+        va, vb = ks[i].var(ddof=1) / 16, fl[i].var(ddof=1) / 16
+        assert p["welch_df"] == pytest.approx((va + vb) ** 2 / (va ** 2 / 15 + vb ** 2 / 15), rel=1e-10)
+    assert [round(p["ref_mean"], 5) for p in meta["per_tau"]] == [0.00336, 0.00313, 0.00317, 0.00344, 0.00309]
+    assert [round(p["welch_t"], 1) for p in meta["per_tau"]] == [7.3, 5.4, 1.8, 1.0, 0.9]
+    # where the tick of panel (b) falls: inside the box, except at tau = 0.123 (just below its lower edge)
+    assert meta["per_tau"][0]["ref_mean"] < meta["per_tau"][0]["floor_median"]
+    for p in meta["per_tau"][1:]:
+        assert p["floor_median"] <= p["ref_mean"] <= p["floor_q95"]
+
+
+def test_pooled_over_scaled_q95_and_ladder_margin(arrays, meta):
+    ratio = arrays["ks_pooled"] / (arrays["floor_q95"] / np.sqrt(16))
+    got = [t["pooled_over_scaled_q95"] for t in meta["derived"]["per_tau"]]
+    np.testing.assert_allclose(got, ratio, rtol=1e-14, atol=0)
+    agg = meta["derived"]["aggregate"]
+    assert (agg["pooled_over_scaled_q95_min"], agg["pooled_over_scaled_q95_max"]) == (ratio.min(), ratio.max())
+    assert [round(r, 2) for r in ratio] == [3.25, 2.43, 1.39, 1.22, 1.43]
+    assert (f"{ratio.min():.1f}", f"{ratio.max():.1f}") == ("1.2", "3.2")
+    lad = meta["ladder"]
+    margin = (arrays["ladder_ks"] - arrays["floor_q95"][0]) / arrays["ks_seed_sd"][0]
+    assert lad["margin_over_q95_sd"] == pytest.approx(margin.tolist(), rel=1e-12)
+    assert lad["margin_min_sd"] == pytest.approx(margin.min(), rel=1e-12) and f"{margin.min():.1f}" == "0.5"
+    assert np.all(margin > 0.45)                       # every rung of the ladder sits above q95
+
+
+def test_panel_a_band_statistics_recomputed_from_the_arrays(arrays, meta):
+    K, gA, gM, sd = (arrays[k] for k in ("a_K", "a_gA", "a_gB_mean", "a_gB_sd"))
+    pa = meta["panel_a"]
+    xl = pa["xlim"]
+    win = (K >= xl[0]) & (K <= xl[1])
+    tr = win & (K >= M.TRAINED_RANGE[0]) & (K <= M.TRAINED_RANGE[1])
+    se, gap, peak = sd / 4.0, np.abs(gA - gM), gA.max()
+    assert pa["curve"] == "gB_mean" and pa["se_divisor"] == 4.0
+    assert pa["n_window_points"] == win.sum() == 2294 and pa["n_window_points_trained"] == tr.sum()
+    assert pa["peak_density"] == pytest.approx(peak, rel=1e-14)
+    assert pa["band_se_halfwidth_max_pct_peak"] == pytest.approx(100 * (2 * se[win]).max() / peak, rel=1e-12)
+    assert pa["band_sd_halfwidth_max_pct_peak"] == pytest.approx(100 * (2 * sd[win]).max() / peak, rel=1e-12)
+    assert pa["max_gap_mean_pct"] == pytest.approx(100 * gap[win].max() / peak, rel=1e-12)
+    assert pa["max_gap_mean_pct"] == pytest.approx(meta["derived"]["per_tau"][2]["max_gap_rel_peak_pct"], rel=1e-9)
+    out_se, out_sd = gap > 2 * se, gap > 2 * sd
+    assert pa["frac_outside_band_pct"] == pytest.approx(100 * out_se[win].mean(), rel=1e-12)
+    assert pa["frac_outside_band_pct_trained"] == pytest.approx(100 * out_se[tr].mean(), rel=1e-12)
+    assert pa["frac_outside_sd_band_pct"] == pytest.approx(100 * out_sd[win].mean(), abs=1e-12)
+    assert pa["frac_mass_outside_band_pct"] == pytest.approx(
+        100 * np.sum(gA[win] * out_se[win]) / np.sum(gA[win]), rel=1e-12)
+    # the numbers of the revised caption
+    assert round(pa["band_se_halfwidth_max_pct_peak"], 3) == 0.554
+    assert round(pa["band_sd_halfwidth_max_pct_peak"], 2) == 2.22
+    assert round(pa["max_gap_mean_pct"], 3) == 0.781
+    assert round(pa["frac_outside_band_pct"]) == 25 and 100 * out_se.mean() == pytest.approx(25.0, abs=0.05)
+    assert round(pa["frac_outside_band_pct_trained"]) == 32
+    assert pa["frac_outside_sd_band_pct"] == 0.0         # the NN curve never leaves the single-run band
+    assert round(pa["frac_mass_outside_band_pct"]) == 28  # the exceedance is not a tail artefact
+    # the residual strip: difference in percent of the peak, and its symmetric y range
+    resid = 100 * (gA - gM) / peak
+    assert pa["residual_min_pct"] == pytest.approx(resid[win].min(), rel=1e-12)
+    assert pa["residual_max_pct"] == pytest.approx(resid[win].max(), rel=1e-12)
+    assert pa["residual_min_at_K"] == K[win][np.argmin(resid[win])] == 6310.0
+    assert pa["residual_max_at_K"] == K[win][np.argmax(resid[win])] == 5040.0
+    assert pa["max_gap_mean_pct"] == pytest.approx(max(-pa["residual_min_pct"], pa["residual_max_pct"]), rel=1e-12)
+    assert (round(pa["residual_min_pct"], 3), round(pa["residual_max_pct"], 3)) == (-0.781, 0.471)
+    ylim = pa["residual_ylim_pct"]
+    need = max(pa["band_sd_halfwidth_max_pct_peak"], np.abs(resid[win]).max())
+    assert ylim == pytest.approx(2.6, abs=1e-9)                                  # "about +-2.6%"
+    assert ylim >= 1.1 * need and ylim <= 1.3 * need + 0.2                       # room around both bands, not wasteful
+    assert ylim == pytest.approx(np.ceil(1.15 * need / 0.2) * 0.2, abs=1e-9)
+
+
 # ------------------------------------------------------------------ curves ----
 def test_panel_a_curves_are_the_csv_columns_inside_the_window(arrays, meta, csv_columns):
     c = csv_columns[0.373]
@@ -247,6 +346,85 @@ def test_cached_ks_is_consistent_with_the_cdfs_in_the_csv(meta, csv_columns, sna
         assert grid_ks <= exact + 1e-7
         assert exact - grid_ks < 5e-4, (t, grid_ks, exact)
         assert meta["derived"]["per_tau"][i]["grid_ks_seed42"] == pytest.approx(grid_ks, rel=1e-9)
+
+
+# ------------------------------------------------------------ clipping + renormalising ----
+def _cumtrapz0(f, K):
+    return np.concatenate([[0.0], np.cumsum(0.5 * (f[1:] + f[:-1]) * np.diff(K))])
+
+
+def test_clipping_shift_recomputed_from_the_raw_columns(meta, csv_columns, w2):
+    """Route A as used against the price-implied CDF, by code independent of the extract."""
+    clip = meta["derived"]["clipping"]
+    assert clip["same_network_w1_w2"] is True and len(clip["per_tau"]) == 5
+    for i, T in enumerate(TAUS):
+        c = csv_columns[T]
+        K, f = c["K"], c["fA_raw"]
+        P = _cumtrapz0(np.maximum(f, 0.0), K)
+        Z = P[-1]
+        FA = P / Z
+        assert np.max(np.abs(FA - c["FA"])) < 2e-8                      # the csv column IS clip + renormalise
+        Fr = _cumtrapz0(f, K)
+        q_hi = 1.0 + np.exp(M.R * T) * w2["dCdK_hi"][i]
+        assert abs(q_hi - 1.0) < 1e-12                                  # the network has no slope at K_hi
+        q0 = q_hi - Fr[-1]                                              # its mass below K = 100
+        Fu = q0 + Fr                                                    # = 1 + exp(r tau) dC/dK
+        last_neg = int(np.flatnonzero(f < 0)[-1])
+        bulk = np.arange(K.size) > last_neg
+        d = c["FA"] - Fu                                                # route A as used (csv column)
+        cl = clip["per_tau"][i]
+        assert cl["tau"] == T and cl["K_lobe_end"] == K[last_neg]
+        assert cl["shift_bulk"] == pytest.approx(np.abs(d[bulk]).max(), rel=1e-9)
+        assert cl["shift_grid"] == pytest.approx(np.abs(d).max(), rel=1e-9)
+        assert meta["per_tau"][i]["clip_cdf_shift"] == cl["shift_bulk"]
+        assert meta["per_tau"][i]["clip_cdf_shift_grid"] == cl["shift_grid"]
+        # closed form beyond the last negative lobe: F_A - F_u = (Z - 1)(1 - F_A) >= 0
+        np.testing.assert_allclose(d[bulk], (Z - 1.0) * (1.0 - FA[bulk]), rtol=0, atol=2e-8)
+        assert cl["shift_bulk"] == pytest.approx((Z - 1.0) * (1.0 - FA[last_neg + 1]), abs=2e-8)
+        assert d[bulk].min() > -2e-8
+        assert cl["mass_clip"] == pytest.approx(Z, rel=1e-12) and cl["renorm_delta"] == pytest.approx((Z - 1) / Z)
+        assert cl["mass_below_grid"] == pytest.approx(q0, rel=1e-12)
+        # the whole-grid maximum is the network's mass below the grid, at the far left of the grid
+        assert cl["shift_grid"] > cl["shift_bulk"] and cl["shift_grid_at_K"] < 250
+        assert cl["shift_grid"] == pytest.approx(q0, rel=0.05)
+        # W2's central difference of the cached prices (h = 50 at K = 100) agrees with q0 to its O(h^2) bias
+        assert abs(cl["mass_below_grid_w2_fd"] - q0) < 2.5e-5
+        # the price-implied CDF is that of the cached call prices: central difference, h = 10
+        n = 16
+        Q = 1 + np.exp(M.R * T) * (w2["C_nn"][i][2 * n:] - w2["C_nn"][i][:-2 * n]) / (2 * n * float(w2["dK_primary"]))
+        assert np.max(np.abs(Q - np.interp(w2["K"][n:-n], K, Fu))) < 1e-4
+        assert cl["digital_fd_max_dev"] < 1e-4 and cl["w1_w2_density_max_rel"] < 1e-5
+
+
+def test_clipping_aggregate_confirms_the_referee_range_as_a_bound(meta):
+    agg, per = meta["derived"]["aggregate"], meta["derived"]["clipping"]["per_tau"]
+    shifts = [c["shift_bulk"] for c in per]
+    assert agg["clip_cdf_shift_max"] == max(shifts) == meta["per_tau"][4]["clip_cdf_shift"]
+    assert agg["clip_cdf_shift_max_up"] >= agg["clip_cdf_shift_max"]
+    assert agg["clip_cdf_shift_max_up"] - agg["clip_cdf_shift_max"] < 1e-5          # rounded up to 2 s.f.
+    assert agg["clip_cdf_shift_max_up"] == pytest.approx(3.5e-4, rel=1e-12)
+    assert agg["clip_cdf_shift_grid_max"] == max(c["shift_grid"] for c in per)
+    assert agg["clip_cdf_shift_grid_max_up"] == pytest.approx(4.7e-4, rel=1e-12)
+    # the referee's 2.8-3.4e-4 at tau >= 0.373, 18-21% of the pooled KS: true as a bound
+    assert [round(x, 5) for x in shifts[2:]] == [0.00028, 0.00029, 0.00034]
+    assert agg["clip_share_taus"] == [0.373, 0.603, 0.871]
+    assert (round(agg["clip_share_pct_lo"]), round(agg["clip_share_pct_hi"])) == (18, 21)
+    for c, p in zip(per, meta["per_tau"]):
+        assert c["share_of_pooled_ks_pct"] == pytest.approx(100 * c["shift_bulk"] / p["ks_pooled"], rel=1e-12)
+    # ... but it is a bound, not an effect: route A lies ABOVE the price-implied CDF where the paths live, so
+    # replacing it lowers the seed-42 grid KS, by less than the bound; the KS is attained in the bulk
+    for c in per:
+        assert c["seed42_grid_ks_change"] < 0 and abs(c["seed42_grid_ks_change"]) <= c["shift_bulk"] + 1e-9
+        assert c["seed42_max_below_bulk"] < 0.25 * c["seed42_grid_ks"]
+    assert (round(agg["clip_ks_drop_seed42_min"] * 1e4, 1), round(agg["clip_ks_drop_seed42_max"] * 1e4, 1)) == (0.6, 2.5)
+
+
+def test_clipping_is_documented_in_the_definitions(meta):
+    d = meta["definitions"]["clipping"]
+    for word in ("cumtrapz(max(f_raw, 0))", "price-implied", "Q(K_hi) = 1", "last strike with f_raw < 0",
+                 "ivbs_arrays.npz", "nbexpk7"):
+        assert word in d, word
+    assert d.isascii()
 
 
 # ------------------------------------------------------------- honesty guards ----
@@ -317,61 +495,254 @@ def test_render_writes_exact_size_pdf_and_png(figure_dirs):
     assert os.path.basename(pdf) == "F2_selfconsistency.pdf" and os.path.basename(png) == "F2_selfconsistency.png"
     assert os.path.getsize(pdf) > 10_000 and os.path.getsize(png) > 10_000
     w, h = M.size("selfconsistency")
-    assert (w, h) == (7.0, 2.6)
+    assert w == 7.0 and 3.0 <= h <= 3.2                   # raised from 2.6 in for the residual strip
     assert S._png_size_px(png) == (int(w * S.PNG_DPI), int(h * S.PNG_DPI))
     pw, ph = S._pdf_page_size_in(pdf)
     assert abs(pw - w) < 1e-3 and abs(ph - h) < 1e-3
 
 
+def _luma(c):
+    r, g, b = to_rgb(c)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _band_edges(coll, K):
+    """(lower, upper) edge of a fill_between PolyCollection at the strikes K."""
+    v = coll.get_paths()[0].vertices
+    idx = np.minimum(np.searchsorted(K, v[:, 0]), K.size - 1)
+    ok = np.isclose(K[idx], v[:, 0], rtol=0, atol=1e-9)
+    lo, up = np.full(K.size, np.inf), np.full(K.size, -np.inf)
+    for i, y in zip(idx[ok], v[ok, 1]):
+        lo[i], up[i] = min(lo[i], y), max(up[i], y)
+    return lo, up
+
+
+LABEL_SIM = "Simulated local-vol model (16-run mean)"
+LABEL_SD = r"Sampling variability, single run ($\pm2$ s.d.)"
+LABEL_RESID = r"NN $-$ simulation mean"
+LABEL_SE = r"$\pm2$ s.e. of the 16-run mean"
+LABEL_SD_STRIP = r"$\pm2$ s.d., single run"
+
+
+def _legends(ax):
+    """All Legend artists of an axes (a second ax.legend() call replaces the first unless it is kept)."""
+    return [c for c in ax.get_children() if isinstance(c, Legend)]
+
+
+def _strip_legends(strip):
+    """(upper, lower) legends of the residual strip: the two-entry one first."""
+    legs = sorted(_legends(strip), key=lambda lg: -len(lg.get_texts()))
+    assert len(legs) == 2 and [len(lg.get_texts()) for lg in legs] == [2, 1]
+    return legs[0], legs[1]
+
+
+def _main_strip_b(fig):
+    """The three axes in creation order: main (a), residual strip of (a), (b)."""
+    main, strip, b = fig.axes
+    return main, strip, b
+
+
+def test_layout_main_strip_and_full_height_panel_b(figure_dirs):
+    fig, meta = R.make_figure(figure_dirs[0])
+    main, strip, b = _main_strip_b(fig)
+    pm, ps, pb = main.get_position(), strip.get_position(), b.get_position()
+    # the left column splits ~70 / 30 and the strip shares the strike axis with the main panel
+    frac_main = pm.height / (pm.height + ps.height)
+    assert 0.62 <= frac_main <= 0.74 and ps.height > 0.25 * pm.height          # 65 / 35: the strip holds a legend
+    assert main.get_shared_x_axes().joined(main, strip) and strip.get_xlim() == main.get_xlim()
+    assert pm.x0 == pytest.approx(ps.x0) and pm.x1 == pytest.approx(ps.x1) and pm.y0 > ps.y1
+    # (b) spans the full height of the right column
+    assert pb.y0 == pytest.approx(ps.y0) and pb.y1 == pytest.approx(pm.y1) and pb.x0 > pm.x1
+    # strike-axis tick labels only on the strip; x labels: strip and (b) only
+    assert main.xaxis.get_tick_params()["labelbottom"] is False and strip.xaxis.get_tick_params()["labelbottom"]
+    assert main.get_xlabel() == "" and strip.get_xlabel() == r"Strike $K$"
+    # panel letters (a) and (b) only: the strip is part of (a), at the same height for both letters
+    letters = [(ax, t) for ax in (main, strip, b) for t in ax.texts if re.fullmatch(r"\([a-z]\)", t.get_text())]
+    assert [(id(ax), t.get_text()) for ax, t in letters] == [(id(main), "(a)"), (id(b), "(b)")]
+    assert not strip.texts
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    ya, yb = (t.get_window_extent(rend).y0 for _, t in letters)
+    assert abs(ya - yb) < 1.0
+    plt.close(fig)
+
+
 def test_figure_structure_matches_the_specification(figure_dirs):
     data_dir, _ = figure_dirs
     fig, meta = R.make_figure(data_dir)
-    a, b = fig.axes
-    # ---- panel (a)
-    assert a.get_xlabel() == r"Strike $K$"
-    assert a.get_ylabel() == r"Density $f(K)$ ($\times 10^{-4}$)"
-    leg = [t.get_text() for t in a.get_legend().get_texts()]
-    assert leg == ["NN density (price curvature)", S.LABELS["lv_sim"], r"Sampling variability ($\pm2$ s.d.)"]
-    assert S.tau_label(0.373) in [t.get_text() for t in a.texts]
-    assert a.get_xlim() == pytest.approx(tuple(meta["panel_a"]["xlim"]))
-    assert a.get_ylim()[0] == 0.0
-    lines = {ln.get_label(): ln for ln in a.lines}
-    sim = lines[S.LABELS["lv_sim"]]
+    main, strip, b = _main_strip_b(fig)
+    arr, _ = D.load_data(X.KEY, data_dir)
+    K, peak = arr["a_K"], meta["panel_a"]["peak_density"]
+    assert peak == arr["a_gA"].max()
+    # ---- main (a): NN solid, 16-run mean dashed, light band, shading; no dark band
+    assert main.get_ylabel() == r"Density $f(K)$ ($\times 10^{-4}$)"
+    assert [t.get_text() for t in main.get_legend().get_texts()] == [
+        "NN density (price curvature)", LABEL_SIM, LABEL_SD]
+    assert S.tau_label(0.373) in [t.get_text() for t in main.texts]
+    assert main.get_xlim() == pytest.approx(tuple(meta["panel_a"]["xlim"]))
+    assert main.get_ylim()[0] == 0.0
+    lines = {ln.get_label(): ln for ln in main.lines}
+    assert LABEL_SIM == f"{S.LABELS['lv_sim']} (16-run mean)"                  # the shared label plus the suffix
+    sim = lines[LABEL_SIM]
     assert sim.get_color() == S.ROLE["lv_sim"]["color"]
     assert list(sim._unscaled_dash_pattern[1]) == list(S.DASHED[1])           # tuple styles report "--"
+    np.testing.assert_allclose(sim.get_xdata(), K, rtol=0, atol=0)
+    np.testing.assert_allclose(sim.get_ydata(), 1e4 * arr["a_gB_mean"], rtol=1e-14, atol=0)   # the MEAN, not seed 42
+    assert np.max(np.abs(sim.get_ydata() - 1e4 * arr["a_gB"])) > 0.05
     nn_solid = lines["NN density (price curvature)"]
     assert nn_solid.get_color() == S.ROLE["nn"]["color"] and nn_solid.get_linestyle() == "-"
     assert nn_solid.get_xdata().min() >= M.TRAINED_RANGE[0] - 1e-9          # solid only inside the range
-    dotted = [ln for ln in a.lines if ln.get_color() == S.ROLE["nn"]["color"] and ln is not nn_solid]
+    dotted = [ln for ln in main.lines if ln.get_color() == S.ROLE["nn"]["color"] and ln is not nn_solid]
     assert dotted and all(list(ln._unscaled_dash_pattern[1]) == list(S.DOTTED[1]) for ln in dotted)
     assert max(ln.get_xdata().max() for ln in dotted) <= M.TRAINED_RANGE[0] + 1e-9
+    polys = [c for c in main.collections if isinstance(c, PolyCollection)]
+    assert len(polys) == 1                                                    # the light band only
+    mean_m, sd_m = 1e4 * arr["a_gB_mean"], 1e4 * arr["a_gB_sd"]
+    lo, up = _band_edges(polys[0], K)
+    np.testing.assert_allclose(up, mean_m + 2 * sd_m, rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(lo, mean_m - 2 * sd_m, rtol=1e-12, atol=1e-12)
+    assert tuple(polys[0].get_facecolor()[0][:3]) == to_rgb(S.ROLE["band"]["facecolor"])
+    assert polys[0].get_zorder() < nn_solid.get_zorder()
+    # ---- residual strip: 100 (gA - mean) / peak, bands centred at zero, thin zero line, symmetric y range
+    ylim = meta["panel_a"]["residual_ylim_pct"]
+    assert strip.get_ylim() == pytest.approx((-ylim, ylim)) and ylim == pytest.approx(2.6)
+    assert list(strip.get_yticks()) == [-2.0, 0.0, 2.0]
+    assert strip.get_ylabel() == "Difference\n(% of peak)"
+    resid = 100 * (arr["a_gA"] - arr["a_gB_mean"]) / peak
+    half_sd = 100 * 2 * arr["a_gB_sd"] / peak
+    half_se = half_sd / 4.0
+    curve = [ln for ln in strip.lines if len(ln.get_xdata()) == K.size]
+    zero = [ln for ln in strip.lines if len(ln.get_xdata()) == 2]
+    assert len(curve) == 1 and len(zero) == 1
+    np.testing.assert_allclose(curve[0].get_xdata(), K, rtol=0, atol=0)
+    np.testing.assert_allclose(curve[0].get_ydata(), resid, rtol=1e-12, atol=1e-12)
+    assert curve[0].get_color() == S.ROLE["nn"]["color"] and curve[0].get_linestyle() == "-"
+    assert curve[0].get_linewidth() == pytest.approx(0.8)
+    np.testing.assert_allclose(zero[0].get_ydata(), [0.0, 0.0])
+    assert zero[0].get_linewidth() < 0.6 and zero[0].get_color() == S.ROLE["metric"]["color"]
+    sp = sorted([c for c in strip.collections if isinstance(c, PolyCollection)], key=lambda c: c.get_zorder())
+    assert len(sp) == 2
+    light, dark = sp
+    for coll, half in ((light, half_sd), (dark, half_se)):
+        lo, up = _band_edges(coll, K)
+        np.testing.assert_allclose(up, half, rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(lo, -half, rtol=1e-12, atol=1e-12)
+    assert tuple(light.get_facecolor()[0][:3]) == to_rgb(S.ROLE["band"]["facecolor"])
+    assert to_rgb(dark.get_facecolor()[0][:3]) == to_rgb(R.BAND_SE_COLOUR) == to_rgb(S.ROLE["zero"]["color"])
+    assert _luma(light.get_facecolor()[0][:3]) - _luma(dark.get_facecolor()[0][:3]) > 0.2   # grayscale
+    assert light.get_zorder() < dark.get_zorder() < zero[0].get_zorder() < curve[0].get_zorder()
+    # the strip legend carries all three entries, in the order line, dark band, light band, at the package
+    # font size, split over two small legends (a single one cannot fit above the bands)
+    upper, lower = _strip_legends(strip)
+    assert [t.get_text() for t in upper.get_texts()] + [t.get_text() for t in lower.get_texts()] == [
+        LABEL_RESID, LABEL_SE, LABEL_SD_STRIP]
+    h_line, h_dark = upper.legend_handles
+    (h_light,) = lower.legend_handles
+    assert h_line.get_color() == curve[0].get_color() and h_line.get_linewidth() == pytest.approx(0.8)
+    assert tuple(h_dark.get_facecolor()[:3]) == to_rgb(R.BAND_SE_COLOUR)
+    assert tuple(h_light.get_facecolor()[:3]) == to_rgb(S.ROLE["band"]["facecolor"])
+    for lg in (upper, lower):
+        assert all(t.get_fontsize() == matplotlib.rcParams["legend.fontsize"] for t in lg.get_texts())
+    assert LABEL_SE == R.LABEL_BAND_SE.format(n=16) and LABEL_SD_STRIP == R.LABEL_BAND_SD_STRIP
+    # the dark band is clearly wider than the line (the whole point of the strip)
+    pts_per_pct = strip.get_position().height * fig.get_figheight() * 72.0 / (2 * ylim)
+    assert 2 * half_se.max() * pts_per_pct > 5 * curve[0].get_linewidth()
+    assert 2 * half_se.max() * pts_per_pct > 8.0
     # ---- panel (b)
     assert b.get_xlabel() == r"Maturity $\tau$ (years)" and b.get_ylabel() == r"KS distance ($\times 10^{-3}$)"
     assert [t.get_text() for t in b.get_xticklabels()] == ["0.123", "0.200", "0.373", "0.603", "0.871"]
     assert [t.get_text() for t in b.get_legend().get_texts()] == [
-        "single runs (40,000 paths each)", "mean of 16 runs", "MC sampling reference (median to 95th pct.)"]
+        "single runs (40,000 paths each)", "mean of 16 runs", "MC sampling reference (median to 95th pct.)",
+        "reference mean"]
     boxes = [p for p in b.patches if isinstance(p, Rectangle)]
     assert len(boxes) == 5
-    arr, _ = D.load_data(X.KEY, data_dir)
     for i, r in enumerate(boxes):
         assert r.get_y() == pytest.approx(1e3 * arr["floor_median"][i])
         assert r.get_y() + r.get_height() == pytest.approx(1e3 * arr["floor_q95"][i])
         assert r.get_facecolor()[:3] == matplotlib.colors.to_rgb(S.ROLE["band"]["facecolor"])
     dots = [ln for ln in b.lines if ln.get_marker() == "o"]
-    mean = [ln for ln in b.lines if ln.get_marker() == "D"]
+    mean_pts = [ln for ln in b.lines if ln.get_marker() == "D"]
     assert len(dots) == 5 and all(len(ln.get_ydata()) == 16 for ln in dots)
-    assert len(mean) == 1
-    np.testing.assert_allclose(mean[0].get_ydata(), 1e3 * arr["ks_seed_mean"])
+    assert len(mean_pts) == 1
+    np.testing.assert_allclose(mean_pts[0].get_ydata(), 1e3 * arr["ks_seed_mean"])
     for i, ln in enumerate(dots):
         assert sorted(ln.get_ydata()) == pytest.approx(sorted(1e3 * arr["ks_seeds"][i]))
         assert np.all(np.abs(ln.get_xdata() - i) <= R.JITTER_HALF + 1e-9)
         assert ln.get_alpha() == pytest.approx(0.45)
+    # a short black tick across each box at the mean of the 16 reference values (floor.mean(axis=1))
+    ticks = [ln for ln in b.lines if len(ln.get_xdata()) == 2]
+    assert len(ticks) == 5
+    for i, ln in enumerate(ticks):
+        np.testing.assert_allclose(ln.get_ydata(), [1e3 * arr["floor"][i].mean()] * 2, rtol=1e-12)
+        np.testing.assert_allclose(ln.get_xdata(), [i - R.BOX_HALF, i + R.BOX_HALF])
+        assert ln.get_color() == S.ROLE["metric"]["color"] and ln.get_linewidth() == pytest.approx(1.0)
+        assert ln.get_marker() in ("None", None, "")                                # a line, not a marker
+    handles = b.get_legend().legend_handles
+    assert len(handles) == 4 and handles[3].get_linewidth() == pytest.approx(1.0) and handles[3].get_linestyle() == "-"
     # no open markers anywhere (open markers mean "excluded" in this figure set)
-    for ax in (a, b):
-        for ln in ax.lines + list(ax.get_legend().get_lines()):
+    for ax in (main, strip, b):
+        for ln in ax.lines + [h for lg in _legends(ax) for h in lg.get_lines()]:
             if ln.get_marker() not in (None, "", "None", "none", " "):
                 face = ln.get_markerfacecolor()
                 assert to_rgba(face)[3] > 0 and to_rgb(face) != (1.0, 1.0, 1.0), ln.get_label()
+    plt.close(fig)
+
+
+def test_legends_and_labels_overlap_neither_curves_nor_the_shaded_block(figure_dirs):
+    fig, meta = R.make_figure(figure_dirs[0])
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    main, strip, b = _main_strip_b(fig)
+    arr, _ = D.load_data(X.KEY, figure_dirs[0])
+
+    def inside(box, pts):
+        return (pts[:, 0] >= box.x0) & (pts[:, 0] <= box.x1) & (pts[:, 1] >= box.y0) & (pts[:, 1] <= box.y1)
+
+    # ---- main: the legend sits above both curves and the light band, right of the shaded block, upper right
+    leg = main.get_legend().get_window_extent(rend)
+    K, mean, sd = arr["a_K"], 1e4 * arr["a_gB_mean"], 1e4 * arr["a_gB_sd"]
+    for y in (1e4 * arr["a_gA"], mean, mean + 2 * sd):
+        assert not inside(leg, main.transData.transform(np.column_stack([K, y]))).any()
+    ax_box = main.get_window_extent(rend)
+    assert leg.x0 > main.transData.transform((M.TRAINED_RANGE[0], 0))[0]   # outside the shaded block
+    assert leg.x0 > ax_box.x0 + 0.25 * ax_box.width and leg.x1 <= ax_box.x1 + 1 and leg.y1 <= ax_box.y1 + 1   # upper right
+    assert leg.y0 > ax_box.y0 + 0.5 * ax_box.height                      # ... and in the upper half
+    tau_box = next(t for t in main.texts if t.get_text() == S.tau_label(0.373)).get_window_extent(rend)
+    assert tau_box.x0 < ax_box.x0 + 0.2 * ax_box.width and tau_box.y1 > ax_box.y0 + 0.8 * ax_box.height   # upper left
+    assert not tau_box.overlaps(leg)
+    # ---- strip: the two compact legends lie inside the axes, in the left half, clear of both bands, the
+    #      difference line, the ticks and each other
+    upper, lower = _strip_legends(strip)
+    up, lo_ = upper.get_window_extent(rend), lower.get_window_extent(rend)
+    sbox = strip.get_window_extent(rend)
+    _, diff, half_sd, half_se = R.residual_pct(arr, meta)
+    ytick_px = matplotlib.rcParams["ytick.major.size"] * fig.dpi / 72.0
+    xtick_px = matplotlib.rcParams["xtick.major.size"] * fig.dpi / 72.0
+    assert not up.overlaps(lo_)
+    for name, bb, edges, above in (("upper", up, (half_sd, half_se, diff, -diff), True),
+                                   ("lower", lo_, (-half_sd, -half_se, diff, -diff), False)):
+        assert bb.x0 >= sbox.x0 and bb.x1 <= sbox.x1 and bb.y0 >= sbox.y0 and bb.y1 <= sbox.y1 + 1, name
+        assert bb.x1 < sbox.x0 + 0.5 * sbox.width, name                      # left half of the strip
+        for y in edges:
+            pts = strip.transData.transform(np.column_stack([K, y]))
+            under = (pts[:, 0] >= bb.x0) & (pts[:, 0] <= bb.x1)
+            if above:      # the legend sits above the upper edge of the bands and of the line
+                assert np.all(pts[under, 1] < bb.y0 - 0.5), f"{name} strip legend overlaps a band or the line"
+            else:          # the legend sits below the lower edge of the bands and of the line
+                assert np.all(pts[under, 1] > bb.y1 + 0.5), f"{name} strip legend overlaps a band or the line"
+        for t in strip.yaxis.get_major_ticks():                              # inward y ticks at the left spine
+            tick_y = strip.transData.transform((strip.get_xlim()[0], t.get_loc()))[1]
+            if bb.y0 <= tick_y <= bb.y1:
+                assert bb.x0 > sbox.x0 + ytick_px, f"{name} strip legend touches the y tick at {t.get_loc()}"
+    assert lo_.y0 > sbox.y0 + xtick_px                                       # above the inward x ticks
+    assert up.y1 <= sbox.y1 + 1 and up.y0 > sbox.y0 + 0.5 * sbox.height     # upper legend in the upper half
+    assert lo_.y1 < sbox.y0 + 0.5 * sbox.height                              # lower legend in the lower half
+    # ---- panel (b): legend clear of every point, box and tick
+    legb = b.get_legend().get_window_extent(rend)
+    for ln in b.lines:
+        assert not inside(legb, b.transData.transform(np.column_stack([ln.get_xdata(), ln.get_ydata()]))).any()
+    for r in (p for p in b.patches if isinstance(p, Rectangle)):
+        assert not r.get_window_extent(rend).overlaps(legb)
     plt.close(fig)
 
 
@@ -396,24 +767,35 @@ def _resolve(meta, path):
     return cur
 
 
+def _plain(e, meta):
+    """The formatted value of a registry entry, exactly as make_numbers.py shows it."""
+    return MN.format_value(_resolve(meta, e["path"]), e["fmt"], bound=e.get("bound"))[0]
+
+
 def test_registry_entries_are_well_formed_and_resolve(meta):
     macros = [e["macro"] for e in N.ENTRIES]
-    assert len(macros) == len(set(macros)) > 60
+    assert len(macros) == len(set(macros)) > 100
     for e in N.ENTRIES:
-        assert set(e) == {"macro", "path", "fmt", "desc"}
+        assert set(e) in ({"macro", "path", "fmt", "desc"}, {"macro", "path", "fmt", "desc", "bound"})
+        assert e.get("bound", "upper") == "upper"
         assert re.fullmatch(r"PF[A-Za-z]+", e["macro"]), e["macro"]
         assert e["desc"].isascii() and e["desc"]
-        text = e["fmt"].format(_resolve(meta, e["path"]))
+        text = _plain(e, meta)
         assert text and text.isascii() and "%" not in text and "\\" not in text, (e["macro"], text)
+    # and through the integrator's own builder: every path resolves, every value is finite and fits its format
+    entries = [dict(e, key="selfconsistency", origin="registry") for e in N.ENTRIES]
+    built, problems = MN.build_macros(entries, {"selfconsistency": meta})
+    assert problems == [] and len(built) == len(N.ENTRIES)
 
 
 def test_registry_values_for_the_caption(meta):
-    got = {e["macro"]: e["fmt"].format(_resolve(meta, e["path"])) for e in N.ENTRIES}
+    got = {e["macro"]: _plain(e, meta) for e in N.ENTRIES}
     assert got["PFSelfPaths"] == "40,000" and got["PFSelfRuns"] == "16"
     assert got["PFSelfPooledPaths"] == "640,000" and got["PFSelfDt"] == "0.001"
     assert got["PFSelfBandwidth"] == "109" and got["PFSelfTauRep"] == "0.373"
     assert (got["PFSelfTrainedLo"], got["PFSelfTrainedHi"]) == ("3,600", "10,000")
     assert [got[f"PFSelfAboveRef{w}"] for w in N.TAU_WORDS] == ["15", "7", "4", "1", "3"]
+    assert got["PFSelfAboveRefTwo"] == "7"
     assert (got["PFSelfPooledKsMin"], got["PFSelfPooledKsMax"]) == ("0.0016", "0.0035")
     assert (got["PFSelfDtCheckKsCoarse"], got["PFSelfDtCheckKsFine"]) == ("0.003935", "0.003961")
     assert got["PFSelfDtCheckPooledGap"] == "0.00029"
@@ -425,6 +807,34 @@ def test_registry_values_for_the_caption(meta):
     assert got["PFSelfRefMedianMin"] == "0.0028" and got["PFSelfRefQNinetyFiveMax"] == "0.0054"
     for w in N.TAU_WORDS:
         assert float(got[f"PFSelfRefMedian{w}"]) <= float(got[f"PFSelfRefQNinetyFive{w}"])
+    # round 2
+    assert [got[f"PFSelfRefMean{L}"] for L in "ABCDE"] == ["0.0034", "0.0031", "0.0032", "0.0034", "0.0031"]
+    assert [got[f"PFSelfAboveMax{L}"] for L in "ABCDE"] == ["11", "1", "1", "1", "2"]
+    assert [got[f"PFSelfWelch{L}"] for L in "ABCDE"] == ["7.3", "5.4", "1.8", "1.0", "0.9"]
+    assert (got["PFSelfBandSePct"], got["PFSelfBandSdPct"]) == ("0.55", "2.22")
+    assert (got["PFSelfFracOutsidePct"], got["PFSelfFracOutsideTrainedPct"], got["PFSelfFracOutsideSdPct"]) == (
+        "25", "32", "0")
+    assert (got["PFSelfPooledRatioMin"], got["PFSelfPooledRatioMax"]) == ("1.2", "3.2")
+    assert got["PFSelfLadderMarginMinSd"] == "0.5"
+    assert got["PFSelfMaxGapPctThree"] == "0.8"
+    assert (got["PFSelfClipShareLoPct"], got["PFSelfClipShareHiPct"]) == ("18", "21")
+    assert (got["PFSelfClipKsDropMin"], got["PFSelfClipKsDropMax"]) == ("6.2e-05", "2.5e-04")
+
+
+def test_registry_quotes_the_plotted_curve_and_rounds_the_clipping_bounds_up(meta):
+    by = {e["macro"]: e for e in N.ENTRIES}
+    assert by["PFSelfMaxGapPctThree"]["path"] == "panel_a.max_gap_mean_pct"       # the curve plotted in (a)
+    assert _resolve(meta, by["PFSelfMaxGapPctThree"]["path"]) == meta["derived"]["per_tau"][2]["max_gap_rel_peak_pct"]
+    agg = meta["derived"]["aggregate"]
+    for macro, exact, shown in (("PFSelfClipShiftMax", agg["clip_cdf_shift_max"], "3.5e-04"),
+                                ("PFSelfClipShiftGridMax", agg["clip_cdf_shift_grid_max"], "4.7e-04")):
+        e = by[macro]
+        assert e["fmt"] == "sci1" and e["bound"] == "upper"
+        plain, tex, displayed = MN.format_value(_resolve(meta, e["path"]), e["fmt"], bound=e["bound"])
+        assert plain == shown and displayed >= exact and displayed - exact < 1e-5   # "up to X" is a true bound
+        # ... also when the formatter is applied to the exact value (what the integrator may do)
+        assert MN.format_value(exact, "sci1", bound="upper")[0] == shown
+        assert tex.endswith("\\times10^{-4}")
 
 
 def test_registry_agrees_with_the_caption_macros_of_the_original_figure(meta):
@@ -433,7 +843,7 @@ def test_registry_agrees_with_the_caption_macros_of_the_original_figure(meta):
                        "forward_density", "fig_selfconsistency_numbers.tex")
     with open(tex, "r", encoding="utf-8") as fh:
         old = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}", fh.read()))
-    new = {e["macro"]: e["fmt"].format(_resolve(meta, e["path"])) for e in N.ENTRIES}
+    new = {e["macro"]: _plain(e, meta) for e in N.ENTRIES}
     pairs = {"SCtauRep": "PFSelfTauRep", "SCksMax": "PFSelfKsProdMax", "SCksMin": "PFSelfKsProdMin",
              "SCksMeanMax": "PFSelfKsMeanMax", "SCksMeanMaxTau": "PFSelfKsMeanMaxTau",
              "SCksPooledMax": "PFSelfPooledKsMax", "SCfloorLo": "PFSelfRefMedianMin",

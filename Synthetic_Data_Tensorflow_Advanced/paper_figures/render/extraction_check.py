@@ -5,7 +5,9 @@ Log-log axes.  Black line with small markers: mean over the five maturities of t
 relative difference |FD_h - AD| / max|AD|; grey band: min-max over maturities; dashed grey lines:
 reference powers h^-2 (float32 round-off branch) and h^+2 (truncation branch), offset from the data
 so they do not sit on top of it; the fitted slopes of the two branches are written next to them;
-thin dashed vertical line: the step h* that minimises the mean difference.
+thin solid mid-grey vertical line behind the data (solid, so that it cannot be read as a third
+reference power): the smallest mean difference on the 1-2-5 grid of steps that was evaluated, h = 50,
+labelled "Grid minimum" in the legend and "h = 50" next to the line (a grid minimum, not an optimum).
 
 Reads ``data/extraction_check`` only (written by extract/extraction_check.py); numpy + matplotlib, no
 TensorFlow.
@@ -30,6 +32,8 @@ YLIM = (3e-5, 150.0)
 REF_OFFSET = 0.5                             # reference lines run at 0.5 x the lower edge of the band
 REF_ANCHOR = {"round": 0.2, "trunc": 400.0}  # steps at which the reference lines are anchored
 MARKER_MS = 2.4
+H_STAR_LW = 0.6                              # the grid-minimum line: thinner than the dashed references (0.8)
+LABEL_GRID_MIN = "Grid minimum"                # legend entry of that line
 
 
 def _nearest(hs, h):
@@ -63,9 +67,10 @@ def draw(arrays, meta):
                 label=r"$\propto h^{\pm 2}$" if name == "round" else "_nolegend_",
                 **S.ROLE["ref_slope"])
 
-    # optimal step
-    ax.axvline(h_star, zorder=0, **S.ROLE["ref_slope"])
-    ax.text(h_star * 1.12, 5.5e-5, rf"$h^{{*}} = {h_star:g}$", ha="left", va="center", fontsize=7)
+    # the grid minimum (the step with the smallest mean difference among those evaluated): thin, solid,
+    # mid-grey (the grey of the role table), behind the data
+    ax.axvline(h_star, zorder=0, color=S.ROLE["bs"]["color"], ls="-", lw=H_STAR_LW, label=LABEL_GRID_MIN)
+    ax.text(h_star * 1.12, 5.5e-5, rf"$h = {h_star:g}$", ha="left", va="center", fontsize=7)
 
     # fitted slopes of the two branches (two decimals, from the data)
     ax.text(0.55, 4.5, rf"slope ${sl['round']['slope']:.2f}$", ha="left", va="center", fontsize=7)
@@ -74,7 +79,7 @@ def draw(arrays, meta):
 
     ax.set_xlabel(r"Finite-difference step $h$ (index points)")
     ax.set_ylabel("Mean difference relative to peak")
-    order = ["Mean over maturities", "Range over maturities", r"$\propto h^{\pm 2}$"]
+    order = ["Mean over maturities", "Range over maturities", r"$\propto h^{\pm 2}$", LABEL_GRID_MIN]
     handles, labels = ax.get_legend_handles_labels()
     by_label = dict(zip(labels, handles))
     ax.legend([by_label[s] for s in order], order, loc="lower left", handlelength=1.6,

@@ -2,10 +2,14 @@
 record, the numbers registry, and the rendered figure's visual-language rules.
 
 No TensorFlow here: the extraction (which evaluates the frozen network once) is NOT re-run; these
-tests check what it wrote against the pinned pub3 caches and recompute everything numpy-only.
+tests check what it wrote against the pinned pub3 caches and recompute everything numpy-only.  The
+extractor's ``--cache-only`` refresh (no TensorFlow, the earlier evaluation kept and re-checked) is
+exercised too: it must reproduce the saved files byte for byte and refuse a stale or tampered evaluation.
 """
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -208,7 +212,27 @@ def test_longest_collinear_stretch_of_quotes(saved):
     m = (Kq >= run["K_quote_lo"]) & (Kq <= run["K_quote_hi"])
     assert m.sum() == run["n_quotes_collinear"]
     slope = np.polyfit(Kq[m], Cq[m], 1)                           # quotes lie on a straight line
-    assert np.max(np.abs(np.polyval(slope, Kq[m]) - Cq[m])) < 4 * M.EPS_ROUND * 2
+    dev = float(np.max(np.abs(np.polyval(slope, Kq[m]) - Cq[m])))
+    assert dev == pytest.approx(run["max_dev_from_line"], rel=1e-9) and dev < 4 * M.EPS_ROUND * 2
+    assert run["n_exact_zero"] == 0 and meta["rep"]["longest_run_within"] == meta["per_tau"][I_REP]["longest_run_within"]
+
+
+def test_collinear_runs_are_straight_to_within_the_reporting_resolution_not_exactly(saved, cache):
+    """R2 wording: "collinear to within rounding" -- no second difference in a run is exactly zero, and
+    every quote stays within the half reporting step of the least-squares line through the run."""
+    _, meta = saved
+    z, _ = cache
+    for i, t in enumerate(meta["per_tau"]):
+        run = t["longest_run_within"]
+        Kq, Cq = z[f"Kq_{i}"], z[f"Cq_{i}"]
+        m = (Kq >= run["K_quote_lo"]) & (Kq <= run["K_quote_hi"])
+        assert m.sum() == run["n_quotes_collinear"] == run["n_interior"] + 2
+        dev = float(np.max(np.abs(np.polyval(np.polyfit(Kq[m], Cq[m], 1), Kq[m]) - Cq[m])))
+        assert dev == pytest.approx(run["max_dev_from_line"], rel=1e-9)
+        assert 0.0 < dev < M.EPS_ROUND                          # below the half reporting step, but not zero
+        assert run["n_exact_zero"] == 0
+    assert dict((e["macro"], e["fmt"]) for e in N.ENTRIES)["PFDaxRunDev"] == "{:.4f}"
+    assert _resolve(meta, "rep.longest_run_within.max_dev_from_line") == meta["per_tau"][I_REP]["longest_run_within"]["max_dev_from_line"]
 
 
 # --------------------------------------------------------- provenance / record ----
@@ -287,15 +311,67 @@ def test_axes_labels_vocabulary_and_no_titles(figure, saved):
     texts = {t.get_text() for t in figure.findobj(plt.Text)}
     assert {"(a)", "(b)", S.tau_label(M.REP_TAU)} <= texts
     vocab = set(S.LABELS.values())
-    for ax in (axa, axb):
-        leg = ax.get_legend()
-        assert leg is not None
-        assert {t.get_text() for t in leg.get_texts()} <= vocab
-    assert {t.get_text() for t in axb.get_legend().get_texts()} == {
-        S.LABELS["nn_density"], S.LABELS["raw_fd"], S.LABELS["raw_fd_faded"]}
-    assert {t.get_text() for t in axa.get_legend().get_texts()} == {
-        S.LABELS["market"], S.LABELS["nn_price"]}
+    assert axa.get_legend() is not None and axb.get_legend() is not None
+    # one vocabulary for every figure: both legends use style.LABELS verbatim, with one name for the density
+    assert {t.get_text() for t in axa.get_legend().get_texts()} == {S.LABELS["market"], S.LABELS["nn_price"]} <= vocab
+    legend_b = [t.get_text() for t in axb.get_legend().get_texts()]
+    assert legend_b == ["NN density", "Second difference of quotes", "  within rounding bound of zero"]
+    assert set(legend_b) <= vocab
+    assert (S.LABELS["nn_density"], S.LABELS["raw_fd"], S.LABELS["raw_fd_faded"]) == tuple(legend_b)
+    assert (R.LABEL_NN_DENSITY, R.LABEL_RAW_FD, R.LABEL_RAW_FD_FADED) == tuple(legend_b)    # no local overrides
+    assert legend_b[2].startswith("  ")                                          # the two-space sub-entry indent
+    shown = " ".join(legend_b + [t.get_text() for t in axa.get_legend().get_texts()])
+    assert "autodiff" not in shown and "precision" not in shown and "automatic" not in shown
+    assert all("\n" not in t for t in legend_b)                                   # every entry fits on one line
     assert S.tau_label(M.REP_TAU) == r"$\tau = 0.373$" and meta["tau_rep"] == M.REP_TAU
+
+
+def _legend_hits(fig, ax, pad_px=2.0):
+    """What the VISIBLE parts of the legend (its texts and its handle samples, each padded by pad_px; the
+    frame is off) touch: lines (segments / markers), filled areas, free texts of the axes."""
+    from matplotlib.transforms import Bbox
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    leg = ax.get_legend()
+    boxes = []
+    for el in list(leg.get_texts()) + list(leg.legend_handles):
+        eb = el.get_window_extent(rend)
+        boxes.append(Bbox.from_extents(eb.x0 - pad_px, eb.y0 - pad_px, eb.x1 + pad_px, eb.y1 + pad_px))
+    px_per_pt = fig.dpi / 72.0
+    hits = []
+    for ln in ax.lines:
+        x, y = np.asarray(ln.get_xdata(), float), np.asarray(ln.get_ydata(), float)
+        if not ln.get_visible() or x.size == 0:
+            continue
+        xy = ln.get_transform().transform(np.column_stack([x, y]))
+        if ln.get_linestyle() == "None":                               # markers: a disc around every point
+            r = (ln.get_markersize() + ln.get_markeredgewidth()) / 2.0 * px_per_pt
+            touching = False
+            for box in boxes:
+                dx = np.maximum(np.maximum(box.x0 - xy[:, 0], xy[:, 0] - box.x1), 0.0)
+                dy = np.maximum(np.maximum(box.y0 - xy[:, 1], xy[:, 1] - box.y1), 0.0)
+                touching = touching or bool((np.hypot(dx, dy) <= r).any())
+        else:                                                         # lines: 25 samples per segment
+            dense = np.vstack([np.linspace(a, b, 25) for a, b in zip(xy[:-1], xy[1:])]) if len(xy) > 1 else xy
+            touching = any(bool(((dense[:, 0] >= b.x0) & (dense[:, 0] <= b.x1)
+                                 & (dense[:, 1] >= b.y0) & (dense[:, 1] <= b.y1)).any()) for b in boxes)
+        if touching:
+            hits.append(ln.get_label())
+    for coll in ax.collections:
+        if any(coll.get_transform().transform_path(p).intersects_bbox(box, filled=True)
+               for p in coll.get_paths() for box in boxes):
+            hits.append("filled area")
+    hits += [t.get_text() for t in ax.texts if any(t.get_window_extent(rend).overlaps(b) for b in boxes)]
+    return hits
+
+
+def test_each_legend_overlaps_nothing_and_stays_inside_the_quoted_range(figure):
+    axa, axb = figure.axes
+    assert _legend_hits(figure, axa) == [] and _legend_hits(figure, axb) == []
+    inv = axb.transData.inverted()
+    for ax in (axa, axb):                                              # the box ends before the shaded strip
+        bb = ax.get_legend().get_window_extent(figure.canvas.get_renderer())
+        assert inv.transform([[bb.x1, bb.y1]])[0][0] <= M.QUOTED_RANGE[M.REP_TAU][1] + 1e-9
 
 
 def test_panel_b_shows_the_full_spikes_on_a_linear_axis(figure, saved):
@@ -361,3 +437,135 @@ def test_render_module_does_not_load_tensorflow():
     src = open(R.__file__, encoding="utf-8").read()
     assert not re.search(r"^\s*(?:import|from)\s+(?:tensorflow|keras)\b", src, re.M)
     assert "load_data" in src and "np.load" not in src               # reads data/ through data_io only
+
+
+# ===================================================================== revision round R2 ====
+def test_per_maturity_counts_for_the_caption(saved):
+    """33 of 56 at tau = 0.123 ... 6 of 31 at tau = 0.871, and the macros that quote them."""
+    _, meta = saved
+    got = [(t["round"]["n_within"], t["n_interior"]) for t in meta["per_tau"]]
+    assert got == [(33, 56), (17, 29), (30, 60), (11, 31), (6, 31)]
+    assert sum(w for w, _ in got) == meta["pooled"]["round"]["n_within"] == 97
+    assert sum(n for _, n in got) == meta["pooled"]["n_interior"] == M.N_INTERIOR
+    by = {e["macro"]: _resolve(meta, e["path"]) for e in N.ENTRIES}
+    fmt = {e["macro"]: e["fmt"] for e in N.ENTRIES}
+    assert [by[f"PFDaxWithin{L}"] for L in "ABDE"] == [33, 17, 11, 6]
+    assert [by[f"PFDaxInterior{L}"] for L in "ABDE"] == [56, 29, 31, 31]
+    assert (by["PFDaxWithinRep"], by["PFDaxInteriorRep"]) == (30, 60)         # tau = 0.373 already existed
+    assert all(fmt[f"PFDaxWithin{L}"] == fmt[f"PFDaxInterior{L}"] == "{:d}" for L in "ABDE")
+    assert not any(m in by for m in ("PFDaxWithinC", "PFDaxInteriorC"))       # C is the Rep macros
+
+
+def test_plotted_maturity_has_the_lowest_price_misfit_and_the_widest_range(saved, cache, recomputed):
+    """The caption says "the lowest of the five maturities" and "the widest quoted strike range"."""
+    _, meta = saved
+    z, _ = cache
+    rmse = [float(np.sqrt(np.mean((z[f"C_nn_at_quotes_{i}"] - z[f"Cq_{i}"]) ** 2))) for i in range(5)]
+    width = [float(z[f"Kq_{i}"].max() - z[f"Kq_{i}"].min()) for i in range(5)]
+    assert rmse[I_REP] == min(rmse) and sorted(rmse)[0] < sorted(rmse)[1]                  # strictly lowest
+    assert width[I_REP] == max(width) and sorted(width)[-1] > sorted(width)[-2]            # strictly widest
+    assert meta["rmse_rep_is_lowest"] is True and recomputed["rmse_rep_is_lowest"] is True
+    assert meta["rep_is_widest_quoted_range"] is True and recomputed["rep_is_widest_quoted_range"] is True
+    assert [t["nn_price_rmse"] for t in meta["per_tau"]] == pytest.approx(rmse, rel=1e-12)
+    assert [t["quoted_width"] for t in meta["per_tau"]] == width == [4600.0, 2200.0, 6400.0, 4400.0, 5400.0]
+    assert width == [M.QUOTED_RANGE[t][1] - M.QUOTED_RANGE[t][0] for t in M.TAUS]         # the manifest agrees
+    assert meta["rep"]["quoted_width"] == 6400.0 and meta["rep"]["nn_price_rmse"] == pytest.approx(2.0851, abs=5e-5)
+
+
+def test_the_rmse_flag_is_computed_not_asserted(cache):
+    """Make the plotted maturity's price fit much worse (cache and statistics changed consistently):
+    the flag flips, so it is a computed fact about the five RMSEs."""
+    arrays, stats = cache
+    mutated, stats2 = dict(arrays), json.loads(json.dumps(stats))
+    mutated[f"C_nn_at_quotes_{I_REP}"] = arrays[f"C_nn_at_quotes_{I_REP}"] + 50.0
+    stats2["per_maturity"][I_REP]["nn_price_rmse"] = float(
+        np.sqrt(np.mean((mutated[f"C_nn_at_quotes_{I_REP}"] - arrays[f"Cq_{I_REP}"]) ** 2)))
+    res = X.analyse(mutated, stats2, X._load_derivs())
+    assert res["rmse_rep_is_lowest"] is False and res["rep"]["nn_price_rmse"] > 40.0
+    assert res["rep_is_widest_quoted_range"] is True                          # the width does not depend on the fit
+
+
+@pytest.fixture()
+def saved_copy(tmp_path):
+    """A private copy of data/dax_rawfd.{npz,json} that the test may damage; DATA_DIR points at it."""
+    arrays, meta = D.load_data(KEY)
+    return tmp_path, arrays, meta
+
+
+def test_cache_only_refresh_writes_the_saved_files_byte_for_byte(tmp_path):
+    arrays, meta = X.build(cache_only=True)
+    D.save_data(KEY, arrays, meta, data_dir=tmp_path)
+    for ext in ("npz", "json"):
+        assert open(tmp_path / f"{KEY}.{ext}", "rb").read() == open(os.path.join(M.DATA_DIR, f"{KEY}.{ext}"), "rb").read(), ext
+
+
+def test_cache_only_refresh_never_imports_tensorflow():
+    code = ("import sys; sys.path.insert(0, %r); import paper_figures.extract.dax_rawfd as X; "
+            "X.build(cache_only=True); "
+            "sys.exit(7 if ('tensorflow' in sys.modules or 'keras' in sys.modules) else 0)" % M.ADV)
+    proc = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=120)
+    assert proc.returncode == 0, proc.stderr[-800:] or "TensorFlow was imported by the cache-only refresh"
+
+
+@pytest.mark.parametrize("what", ["model_hash", "script_hash", "not_passed", "other_model", "curve", "density_check"])
+def test_cache_only_refuses_a_stale_or_tampered_evaluation(what, saved_copy, monkeypatch):
+    tmp_path, arrays, meta = saved_copy
+    flip = lambda h: ("0" if h[0] != "0" else "1") + h[1:]                      # noqa: E731
+    if what == "model_hash":
+        meta["sources"]["model_phi"]["sha256"] = flip(meta["sources"]["model_phi"]["sha256"])
+    elif what == "script_hash":
+        meta["sources"]["d2surface"]["sha256"] = flip(meta["sources"]["d2surface"]["sha256"])
+    elif what == "not_passed":
+        meta["inference"]["passed"] = False
+    elif what == "other_model":
+        meta["inference"]["model"] = "nbexpk8"
+    elif what == "curve":
+        arrays["Cnn_curve"] = arrays["Cnn_curve"] * 1.01                          # no longer the quote-strike prices
+    else:
+        meta["inference"]["curve_vs_density"]["mean"] = 0.5 * meta["inference"]["curve_vs_density"]["mean"]
+    D.save_data(KEY, arrays, meta, data_dir=tmp_path)
+    monkeypatch.setattr(M, "DATA_DIR", str(tmp_path))
+    with pytest.raises(AssertionError):
+        X.build(cache_only=True)
+
+
+def test_cache_only_needs_an_earlier_evaluation(tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "DATA_DIR", str(tmp_path))                              # an empty data directory
+    with pytest.raises(RuntimeError, match="earlier full extraction"):
+        X.build(cache_only=True)
+
+
+@pytest.mark.filterwarnings("ignore:Pandas requires version")
+def test_full_run_path_agrees_with_the_kept_record_when_the_network_is_a_stub(monkeypatch, saved, cache):
+    """The full (TensorFlow) path cannot run in the test suite, so exercise its code with a stub network that
+    returns the saved prices: the record it builds must equal the one kept in the data file, which is what
+    --cache-only carries over (so a full re-run writes the same inference record)."""
+    import types
+    import pandas as pd
+    arrays, meta = saved
+    z, _ = cache
+    if not os.path.isdir(os.path.join(M.FWD_MODELS, "nbexpk7")):
+        pytest.skip("the frozen model directory is not on this machine")
+    d2, ft, tf = (types.ModuleType(n) for n in ("d2surface", "forward_test", "tensorflow"))
+    d2.DAY, tf.__version__ = "7aug", "stub"
+    ft.DAYS = {"7aug": {"csv": X.CSV_NAME, "model": X.MODEL_NAME}}
+    d2.load = lambda: ("phi", "eta", M.S0, 0.871, list(M.TAUS))
+    d2.call_nn = lambda phi, S0, Tmax, T, K: (arrays["Cnn_curve"] if np.size(K) == arrays["Cnn_curve"].size
+                                              else arrays["Cnn_q"]).copy()
+    quotes = pd.DataFrame({"T": [M.REP_TAU] * arrays["Kq"].size, "K": arrays["Kq"], "P": arrays["Cq"]})
+    ft.load_quotes = lambda day: quotes
+    for name, mod in (("d2surface", d2), ("forward_test", ft), ("tensorflow", tf)):
+        monkeypatch.setitem(sys.modules, name, mod)
+    monkeypatch.setattr(sys, "path", list(sys.path))                       # undo the sys.path.insert
+    monkeypatch.setattr(sys, "dont_write_bytecode", sys.dont_write_bytecode)
+    for var in ("FWD_MODELS", "FWD_DATA", "TF_CPP_MIN_LOG_LEVEL"):
+        monkeypatch.setenv(var, os.environ.get(var, "3" if var.startswith("TF") else ""))
+    K_curve, C_curve, C_q, record = X.run_inference(z, I_REP)
+    assert np.array_equal(K_curve, arrays["K_curve"]) and np.array_equal(C_curve, arrays["Cnn_curve"])
+    kept = meta["inference"]
+    assert record["tensorflow_version"] == "stub" and record["passed"] is True
+    for key, value in record.items():
+        if key != "tensorflow_version":
+            _same(value, kept[key], f"inference.{key}")
+    assert set(kept) - set(record) == {"model_integrity_before", "model_integrity_after", "model_integrity_note",
+                                       "pinned_caches_verified", "cache_inputs_screened_for_placeholders"}

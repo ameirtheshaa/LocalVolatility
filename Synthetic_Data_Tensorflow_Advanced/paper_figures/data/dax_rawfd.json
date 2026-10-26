@@ -23,11 +23,13 @@
     "conservative.*": "counts at eps = 1e-3 are not in fig2_stats.json",
     "inference.curve_vs_density": "consistency of panel (a) with panel (b): step-50 second difference of the inferred price curve against the cached autodiff density",
     "per_tau[].K_max_fA, K_max_f_nn, max_fA, max_f_nn_trained": "locations / heights of the largest raw value and of the NN peak",
-    "per_tau[].longest_run_within": "extent of the longest run of consecutive interior strikes within quote precision of zero (quotes collinear there)",
+    "per_tau[].longest_run_within": "extent of the longest run of consecutive interior strikes within quote precision of zero (quotes collinear there); max_dev_from_line = largest distance of those quotes from their least-squares line, n_exact_zero = exactly zero second differences",
     "per_tau[].n_exact_zero": "raw second differences that are exactly zero",
     "per_tau[].nn_neg.*.min_f": "minimum NN density per region, from the cached density grid",
     "per_tau[].nn_neg.quoted": "NN negativity inside the quoted strike range is not in the caches",
+    "per_tau[].quoted_width": "highest minus lowest quoted strike (equal to the manifest range, asserted against the strike ladders of the cache)",
     "ranges.*, pooled.*": "min / max / sums over the five maturities of the quantities above",
+    "rmse_rep_is_lowest, rep_is_widest_quoted_range": "why tau = 0.373 is the plotted maturity: strictly the lowest NN price RMSE and strictly the widest quoted strike range of the five maturities (recomputed from the cache)",
     "sensitivity.*": "one-index-point sensitivity at the interior strike nearest the forward; shift = e^{r tau} * 2 * 1 / (h1 h2), peak = max NN density in the quoted range, ratio = shift / peak (a sensitivity, not a measured noise level)",
     "within": "flag |fA| <= bound at the reference precision (eps = 5e-4), recomputed"
   },
@@ -125,6 +127,8 @@
         "K_last": 6100.0,
         "K_quote_hi": 6150.0,
         "K_quote_lo": 5800.0,
+        "max_dev_from_line": 0.0004642857149548263,
+        "n_exact_zero": 0,
         "n_interior": 6,
         "n_quotes_collinear": 8,
         "span": 350.0
@@ -163,6 +167,7 @@
         }
       },
       "nn_price_rmse": 3.240242478494131,
+      "quoted_width": 4600.0,
       "round": {
         "eps": 0.0005,
         "n_neg_beyond": 0,
@@ -186,6 +191,8 @@
         "K_last": 5750.0,
         "K_quote_hi": 5800.0,
         "K_quote_lo": 5500.0,
+        "max_dev_from_line": 0.00042857143034780165,
+        "n_exact_zero": 0,
         "n_interior": 5,
         "n_quotes_collinear": 7,
         "span": 300.0
@@ -224,6 +231,7 @@
         }
       },
       "nn_price_rmse": 3.005177480185339,
+      "quoted_width": 2200.0,
       "round": {
         "eps": 0.0005,
         "n_neg_beyond": 0,
@@ -247,6 +255,8 @@
         "K_last": 6150.0,
         "K_quote_hi": 6200.0,
         "K_quote_lo": 5850.0,
+        "max_dev_from_line": 0.0003095238102446274,
+        "n_exact_zero": 0,
         "n_interior": 6,
         "n_quotes_collinear": 8,
         "span": 350.0
@@ -285,6 +295,7 @@
         }
       },
       "nn_price_rmse": 2.0851232002335096,
+      "quoted_width": 6400.0,
       "round": {
         "eps": 0.0005,
         "n_neg_beyond": 0,
@@ -308,6 +319,8 @@
         "K_last": 5400.0,
         "K_quote_hi": 5500.0,
         "K_quote_lo": 5200.0,
+        "max_dev_from_line": 0.0003000000016299964,
+        "n_exact_zero": 0,
         "n_interior": 2,
         "n_quotes_collinear": 4,
         "span": 300.0
@@ -346,6 +359,7 @@
         }
       },
       "nn_price_rmse": 2.227480378601302,
+      "quoted_width": 4400.0,
       "round": {
         "eps": 0.0005,
         "n_neg_beyond": 0,
@@ -369,6 +383,8 @@
         "K_last": 5800.0,
         "K_quote_hi": 5900.0,
         "K_quote_lo": 5600.0,
+        "max_dev_from_line": 0.0003000000018573701,
+        "n_exact_zero": 0,
         "n_interior": 2,
         "n_quotes_collinear": 4,
         "span": 300.0
@@ -407,6 +423,7 @@
         }
       },
       "nn_price_rmse": 2.3713071097813776,
+      "quoted_width": 5400.0,
       "round": {
         "eps": 0.0005,
         "n_neg_beyond": 0,
@@ -472,6 +489,8 @@
       "K_last": 6150.0,
       "K_quote_hi": 6200.0,
       "K_quote_lo": 5850.0,
+      "max_dev_from_line": 0.0003095238102446274,
+      "n_exact_zero": 0,
       "n_interior": 6,
       "n_quotes_collinear": 8,
       "span": 350.0
@@ -510,6 +529,7 @@
       }
     },
     "nn_price_rmse": 2.0851232002335096,
+    "quoted_width": 6400.0,
     "round": {
       "eps": 0.0005,
       "n_neg_beyond": 0,
@@ -519,6 +539,8 @@
     "spike_ratio": 5.533905135529568,
     "tau": 0.373
   },
+  "rep_is_widest_quoted_range": true,
+  "rmse_rep_is_lowest": true,
   "sensitivity": {
     "per_tau": [
       {

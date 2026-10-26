@@ -56,4 +56,9 @@ ENTRIES = [
          desc="most negative density on the extrapolated grid, over maturities"),
     dict(macro="PFExtMinFExtrapMax", path="ranges.min_f_extrap_max", fmt="sci2",
          desc="least negative of the per-maturity density minima on the extrapolated grid"),
+
+    # ---- link to Figure 1: the at-the-money strike spacing of the tau = 0.373 quotes (R2) ------
+    dict(macro="PFExtAtmSpacing", path="atm_spacing", fmt="{:.0f}",
+         desc="strike spacing of the tau = 0.373 quotes at the money (gap between the two quotes "
+              "bracketing the forward), index points; set beside h* in the caption"),
 ]

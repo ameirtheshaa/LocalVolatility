@@ -150,6 +150,44 @@ def test_extract_is_pure_numpy_and_never_imports_d2surface():
     assert "polyfit" in src
 
 
+# ----------------------------------------------- link to Figure 1: the at-the-money spacing ----
+def test_atm_spacing_equals_h_star(saved):
+    """h* = 50 is the strike spacing of the tau = 0.373 quotes at the money (R2): recorded, never forced."""
+    arrays, meta = saved
+    atm = meta["atm"]
+    assert meta["atm_spacing"] == atm["spacing"] == 50.0
+    assert meta["atm_spacing"] == meta["h_star"] and meta["atm_spacing_equals_h_star"] is True
+    # recomputed from the quotes Figure 1 plots (its own data file) ...
+    f1_arrays, f1_meta = D.load_data("dax_rawfd")
+    Kq = f1_arrays["Kq"]
+    fwd = M.S0 * np.exp(M.R * M.REP_TAU)
+    j = int(np.searchsorted(Kq, fwd, side="right")) - 1
+    assert Kq[j] <= fwd < Kq[j + 1] and Kq[j + 1] - Kq[j] == meta["atm_spacing"]
+    assert (atm["K_below"], atm["K_above"]) == (Kq[j], Kq[j + 1]) == (5800.0, 5850.0)
+    assert atm["tau"] == M.REP_TAU and atm["forward"] == pytest.approx(f1_meta["forward_rep"], abs=1e-9)
+    assert atm["gaps_nearby"] == [50.0, 50.0, 50.0] and atm["n_quotes"] == Kq.size == f1_meta["rep"]["n_quotes"]
+    # ... and from the pinned pub3 cache that Figure 1 reads
+    with np.load(os.path.join(M.PUB3, "fig2_data.npz")) as z:
+        assert np.array_equal(z["Kq_2"], Kq)
+    assert X.atm_quote_spacing(Kq)["spacing"] == 50.0
+    assert "fig2_data" in meta["sources"] and "atm_spacing" in " ".join(meta["derived"])
+
+
+def test_atm_spacing_is_computed_from_the_ladder_not_assumed():
+    ladder = np.array([5000.0, 5100.0, 5150.0, 5200.0, 5400.0])
+    fwd = M.S0 * np.exp(M.R * 0.373)                                   # 5838.98: pick a ladder around it
+    shifted = ladder + 700.0                                           # 5700 5800 5850 5900 6100
+    assert X.atm_quote_spacing(shifted)["spacing"] == 50.0 and X.atm_quote_spacing(shifted)["K_below"] == 5800.0
+    wide = np.array([5000.0, 5500.0, 6500.0, 7000.0])                  # forward between 5500 and 6500
+    out = X.atm_quote_spacing(wide)
+    assert (out["K_below"], out["K_above"], out["spacing"]) == (5500.0, 6500.0, 1000.0)
+    assert out["spacing"] != 50.0 and fwd > 5500.0
+    with pytest.raises(AssertionError):
+        X.atm_quote_spacing(np.array([3600.0, 3700.0, 3800.0]))        # the forward is not bracketed
+    with pytest.raises(AssertionError):
+        X.atm_quote_spacing(np.array([5800.0, 5800.0, 5900.0]))        # not strictly increasing
+
+
 # ------------------------------------------------------------ numbers registry ----
 def test_numbers_registry_resolves_against_the_saved_meta(saved):
     _, meta = saved
@@ -169,6 +207,7 @@ def test_numbers_registry_resolves_against_the_saved_meta(saved):
     assert (by["PFExtKLo"], by["PFExtKHi"], by["PFExtMassMin"], by["PFExtMassMax"]) \
         == ("100", "15000", "0.9995", "0.9996")
     assert (by["PFExtNegInDomain"], by["PFExtNegExtrapMin"], by["PFExtNegExtrapMax"]) == ("0", "9", "13")
+    assert by["PFExtAtmSpacing"] == "50" and by["PFExtAtmSpacing"] == by["PFExtHStar"]
 
 
 # -------------------------------------------------------------------- render ----
@@ -188,10 +227,14 @@ def test_axes_labels_texts_and_legend(figure):
     assert ax.get_ylabel() == "Mean difference relative to peak"
     assert ax.get_title() == "" and not figure._suptitle
     texts = [t.get_text() for t in ax.texts]
-    assert sorted(texts) == sorted(["slope $-1.97$", "slope $+1.90$", "$h^{*} = 50$"])
+    # R3: the step 50 is the minimum on the 1-2-5 grid that was evaluated, not an optimum: no "h*"
+    assert sorted(texts) == sorted(["slope $-1.97$", "slope $+1.90$", "$h = 50$"])
     leg = ax.get_legend()
     assert [t.get_text() for t in leg.get_texts()] == [
-        "Mean over maturities", "Range over maturities", r"$\propto h^{\pm 2}$"]
+        "Mean over maturities", "Range over maturities", r"$\propto h^{\pm 2}$", "Grid minimum"]
+    assert R.LABEL_GRID_MIN == "Grid minimum"
+    shown = " ".join(texts + [t.get_text() for t in leg.get_texts()])
+    assert "h^{*}" not in shown and "Minimum" not in shown and "optim" not in shown.lower()
 
 
 def test_mean_band_reference_lines_and_h_star_marker(figure, saved):
@@ -203,14 +246,16 @@ def test_mean_band_reference_lines_and_h_star_marker(figure, saved):
     assert len(solid) == 1 and np.array_equal(solid[0].get_ydata(), mean)
     assert solid[0].get_color() == S.ROLE["metric"]["color"] and solid[0].get_marker() == "o"
     assert solid[0].get_markersize() < 3.0                              # small markers
-    dashed = [ln for ln in ax.lines if ln.get_color() == ref["color"]]
-    assert len(dashed) == 3                                             # two reference powers + h*
-    vertical = [ln for ln in dashed if len(set(np.asarray(ln.get_xdata(), float))) == 1]
-    assert len(vertical) == 1 and vertical[0].get_xdata()[0] == meta["h_star"]
+    dashed = [ln for ln in ax.lines if ln.get_linestyle() != "-"]
+    assert len(dashed) == 2 and all(ln.get_color() == ref["color"] for ln in dashed)   # the two reference powers
+    vertical = [ln for ln in ax.lines if len(set(np.asarray(ln.get_xdata(), float))) == 1]
+    assert len(vertical) == 1 and vertical[0].get_xdata()[0] == meta["h_star"] == 50.0
+    v = vertical[0]                                                     # R2: thin, solid, mid-grey, behind the data
+    assert v.get_linestyle() == "-" and v.get_linewidth() == 0.6 < ref["lw"]
+    assert v.get_color() == S.ROLE["bs"]["color"] == "#7f7f7f" and v.get_label() == "Grid minimum"
+    assert v.get_zorder() < min(ln.get_zorder() for ln in dashed + solid) and v.get_zorder() < ax.collections[0].get_zorder()
     powers = []
     for ln in dashed:
-        if ln in vertical:
-            continue
         x, y = np.asarray(ln.get_xdata(), float), np.asarray(ln.get_ydata(), float)
         powers.append(round((np.log(y[1]) - np.log(y[0])) / (np.log(x[1]) - np.log(x[0])), 9))
         near = np.interp(np.log(x), np.log(hs), np.log(arrays["band_lo"]))   # anchored near the data
@@ -221,6 +266,50 @@ def test_mean_band_reference_lines_and_h_star_marker(figure, saved):
     assert ax.get_xlim()[0] < hs[0] and ax.get_xlim()[1] > hs[-1]
     lo, hi = ax.get_ylim()
     assert lo < arrays["band_lo"].min() and hi > arrays["band_hi"].max()
+
+
+def _legend_hits(fig, ax, pad_px=2.0):
+    """What the VISIBLE parts of the legend (its texts and its handle samples, each padded by pad_px; the
+    frame is off) touch: lines (segments / markers), filled areas, free texts of the axes."""
+    from matplotlib.transforms import Bbox
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    leg = ax.get_legend()
+    boxes = []
+    for el in list(leg.get_texts()) + list(leg.legend_handles):
+        eb = el.get_window_extent(rend)
+        boxes.append(Bbox.from_extents(eb.x0 - pad_px, eb.y0 - pad_px, eb.x1 + pad_px, eb.y1 + pad_px))
+    px_per_pt = fig.dpi / 72.0
+    hits = []
+    for ln in ax.lines:
+        x, y = np.asarray(ln.get_xdata(), float), np.asarray(ln.get_ydata(), float)
+        if not ln.get_visible() or x.size == 0:
+            continue
+        xy = ln.get_transform().transform(np.column_stack([x, y]))
+        if ln.get_linestyle() == "None":                               # markers: a disc around every point
+            r = (ln.get_markersize() + ln.get_markeredgewidth()) / 2.0 * px_per_pt
+            touching = False
+            for box in boxes:
+                dx = np.maximum(np.maximum(box.x0 - xy[:, 0], xy[:, 0] - box.x1), 0.0)
+                dy = np.maximum(np.maximum(box.y0 - xy[:, 1], xy[:, 1] - box.y1), 0.0)
+                touching = touching or bool((np.hypot(dx, dy) <= r).any())
+        else:                                                         # lines: 25 samples per segment
+            dense = np.vstack([np.linspace(a, b, 25) for a, b in zip(xy[:-1], xy[1:])]) if len(xy) > 1 else xy
+            touching = any(bool(((dense[:, 0] >= b.x0) & (dense[:, 0] <= b.x1)
+                                 & (dense[:, 1] >= b.y0) & (dense[:, 1] <= b.y1)).any()) for b in boxes)
+        if touching:
+            hits.append(ln.get_label())
+    for coll in ax.collections:
+        if any(coll.get_transform().transform_path(p).intersects_bbox(box, filled=True)
+               for p in coll.get_paths() for box in boxes):
+            hits.append("filled area")
+    hits += [t.get_text() for t in ax.texts if any(t.get_window_extent(rend).overlaps(b) for b in boxes)]
+    return hits
+
+
+def test_the_legend_overlaps_nothing(figure):
+    (ax,) = figure.axes
+    assert _legend_hits(figure, ax) == []
 
 
 def test_only_role_colours_and_no_open_markers(figure):

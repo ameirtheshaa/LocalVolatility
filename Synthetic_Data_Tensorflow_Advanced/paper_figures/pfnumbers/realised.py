@@ -119,3 +119,52 @@ for _j, _w in enumerate(_WORDS):
         _e(f"PFRealisedTruncQuoted{_w}", _p + "skew_trunc_quoted", "{:.3f}",
            "moment skewness truncated to the maturity's quoted strike range"),
     ]
+
+# ------------------------------------------------------------------ R2: horizon-aligned window
+# Closes dated on or before the longest expiry (start + 0.871 y = the third Friday of June 2002).  Same
+# trading-day discounting (4.5%, index/252) and standardisation as the full window, recomputed on that
+# prefix; the "RFour" macros use the model's 4%.  Calendar-day discounting moves the quantile skewness
+# by up to 0.005 (see aligned.sensitivity_calendar_day_discount); none of these displays changes by it.
+ENTRIES += [
+    _e("PFRealisedAlignedN", "aligned.n", "{:d}", "closes dated on or before the longest expiry"),
+    _e("PFRealisedAlignedWindowYears", "aligned.window_years", "{:.2f}",
+       "aligned window in years (trading days / 252); about the longest maturity"),
+    _e("PFRealisedAlignedQskew", "aligned.qskew", "{:.2f}",
+       "5/50/95% quantile skewness of the aligned closes (4.5% discount)"),
+    _e("PFRealisedAlignedQskewRFour", "aligned.qskew_r04", "{:.2f}",
+       "as above with the model's 4% discount rate"),
+    _e("PFRealisedAlignedQuartile", "aligned.bowley_quartile", "{:.2f}",
+       "25/50/75% quartile skewness of the aligned closes (4.5% discount)"),
+    _e("PFRealisedAlignedQuartileRFour", "aligned.bowley_quartile_r04", "{:.2f}",
+       "as above with the model's 4% discount rate"),
+    _e("PFRealisedAlignedLagOne", "aligned.lag1_autocorr", "{:.3f}",
+       "lag-1 autocorrelation of the aligned standardised closes"),
+    _e("PFRealisedAlignedNEff", "aligned.n_eff_ar1", "{:.1f}", "AR(1) effective sample size of the aligned closes"),
+    _e("PFRealisedAlignedFallPct", "aligned.fall_peak_to_trough_pct", "{:.0f}",
+       "largest peak-to-trough fall within the aligned closes, percent of the peak"),
+    _e("PFRealisedAlignedEndFallPct", "aligned.fall_end_to_start_pct_abs", "{:.0f}",
+       "fall from the first to the last aligned close, percent"),
+    _e("PFRealisedMonthsPast", "aligned.months_past_expiry", "{:.1f}",
+       "months from the longest expiry to the last close of the plotted window"),
+    _e("PFRealisedZlowN", "aligned.n_zlow_full", "{:d}",
+       "full-window standardised closes more than one s.d. below the mean"),
+    _e("PFRealisedZlowAfterN", "aligned.n_zlow_after_expiry", "{:d}",
+       "how many of those are dated after the longest expiry"),
+    _e("PFRealisedNAfter", "aligned.n_after_expiry", "{:d}", "closes of the plotted window dated after the longest expiry"),
+    _e("PFRealisedQskewRFour", "realised.qskew_r04", "{:.2f}",
+       "full-window 5/50/95% quantile skewness with the model's 4% discount rate"),
+]
+
+# ------------------------------------------------------------- R2: moment skewness per maturity
+# Letters A..E = maturities 0.123 .. 0.871.  Full / Quoted: the clipped plotted density g on its full support /
+# truncated to the maturity's quoted strike range.  Raw: the unclipped autodiff density, mass-normalised over its own
+# grid (positive at A: the far-left negative excursion carries a large third-moment weight).
+for _j, _l in enumerate("ABCDE"):
+    ENTRIES += [
+        _e(f"PFRealisedMomFull{_l}", f"per_tau.{_j}.skew_moment", "{:.2f}",
+           "moment skewness of the clipped density, full support"),
+        _e(f"PFRealisedMomQuoted{_l}", f"per_tau.{_j}.skew_trunc_quoted", "{:.2f}",
+           "moment skewness of the clipped density truncated to the quoted strike range"),
+        _e(f"PFRealisedMomRaw{_l}", f"per_tau.{_j}.skew_moment_raw", "{:.2f}",
+           "moment skewness of the raw (unclipped, mass-normalised) density, full support"),
+    ]

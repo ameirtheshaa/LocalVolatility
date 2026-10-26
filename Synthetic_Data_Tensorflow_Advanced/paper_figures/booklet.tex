@@ -1,0 +1,96 @@
+% booklet.tex -- proof booklet of the journal figure set: Main Figures 1-5, Appendix Figures A1-A2.
+% Build:  python -m paper_figures.build_all   (pdflatex twice, from the paper_figures folder, with
+% SOURCE_DATE_EPOCH=0 TZ=UTC LC_ALL=C; the PDF is copied to out/forward_density_figures.pdf).
+% Inputs: out/paper_numbers.tex (every number, from make_numbers.py), captions.tex (the seven final
+% captions) and the figure PDFs in out/pdf/ (paper order = manifest.FIGURES).
+%
+% Deterministic PDF: no creation / modification date, no trailer ID, no PTEX info entries.
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=-1
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=0.75in,right=0.75in,top=0.5in,bottom=0.5in,footskip=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\pdfinfo{/Title (Figures and captions in paper order)}
+
+\input{out/paper_numbers.tex}
+\input{captions.tex}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\raggedbottom
+\emergencystretch=3em
+\setlength{\intextsep}{4pt}
+\setlength{\abovecaptionskip}{4pt}
+
+% Double-column figures are 7.0 in wide at natural size, which exceeds the 6.77 in text width of an A4
+% page with 0.75 in side margins: they are scaled to \linewidth (0.97x), so that two figures with their
+% 70-220 word captions share a page (top and bottom margins 0.5 in, page number 0.25 in below the text).
+% Single-column figures (3.4 in) are shown at natural size, with the caption set to the 3.4 in column width.
+\newcommand{\PFcolwidth}{3.4in}
+
+\begin{document}
+\pagestyle{plain}
+
+{\large\bfseries Figures and captions in paper order}\par\vspace{4pt}
+
+% ---------------------------------------------------------------------------------- main figures
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F1_dax_rawfd.pdf}
+  {\footnotesize\caption{\PFcapDax}\label{fig:dax}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F2_selfconsistency.pdf}
+  {\footnotesize\caption{\PFcapSelf}\label{fig:self}}
+\end{figure}
+\clearpage
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F3_ivsmile.pdf}
+  {\footnotesize\caption{\PFcapIvs}\label{fig:ivs}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F4_bsbench.pdf}
+  {\footnotesize\caption{\PFcapBsb}\label{fig:bsb}}
+\end{figure}
+\clearpage
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{\PFcolwidth}
+    \includegraphics[width=\PFcolwidth]{out/pdf/F5_realised.pdf}\par\vspace{4pt}
+    {\footnotesize\caption{\PFcapReal}\label{fig:real}}
+  \end{minipage}
+\end{figure}
+\clearpage
+
+% ------------------------------------------------------------------------------------- appendix
+\section*{Appendix}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/A1_synth_benchmark.pdf}
+  {\footnotesize\caption{\PFcapSynth}\label{fig:synth}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{\PFcolwidth}
+    \includegraphics[width=\PFcolwidth]{out/pdf/A2_extraction_check.pdf}\par\vspace{4pt}
+    {\footnotesize\caption{\PFcapExt}\label{fig:ext}}
+  \end{minipage}
+\end{figure}
+
+\end{document}

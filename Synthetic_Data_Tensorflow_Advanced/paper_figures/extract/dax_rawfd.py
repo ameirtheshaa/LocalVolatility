@@ -17,10 +17,20 @@ TensorFlow is imported lazily inside :func:`run_inference`; the rest is plain nu
 :func:`analyse` can be unit-tested.  Nothing here trains, compiles or saves a model: the frozen
 weights are read, evaluated and left untouched (``prov.check_model_dirs`` brackets the evaluation).
 
-Run:  ``python -m paper_figures.extract.dax_rawfd``  (from Synthetic_Data_Tensorflow_Advanced).
+Two ways to run it (from Synthetic_Data_Tensorflow_Advanced):
+
+* ``python -m paper_figures.extract.dax_rawfd``              full run: evaluates the frozen network
+  (needs TensorFlow and the model directory; this is what ``build_all --extract`` calls);
+* ``python -m paper_figures.extract.dax_rawfd --cache-only`` no TensorFlow, no model evaluation: every
+  number is re-derived from the pinned caches, and the arrays + record of the earlier evaluation are
+  kept from data/dax_rawfd.* after being re-checked (:func:`reuse_inference`).  The result is what a
+  full run writes from the same inputs.
 """
+import argparse
+import copy
 import importlib.util
 import json
+import math
 import os
 import sys
 import time
@@ -59,6 +69,8 @@ FD_STEP = 50.0                               # step of the curve-vs-density cros
 TOL_FD_MEAN, TOL_FD_MAX = 1e-3, 1e-2         # ... mean / max |difference| as a fraction of the NN peak
 RTOL_STATS = 1e-9                            # recomputed ratios / RMSE vs fig2_stats.json
 DELTA_INDEX_POINTS = 1.0                     # size of the single-quote error in the sensitivity
+# inputs of the model evaluation: a kept evaluation (--cache-only) is valid only while these are unchanged
+INFERENCE_SOURCES = ("model_phi", "model_metadata", "quotes_csv", "d2surface", "forward_test")
 
 
 # ------------------------------------------------------------------ small helpers ----
@@ -155,8 +167,9 @@ def analyse(cache, stats, DV):
     """Recompute everything from the cached arrays and assert it against ``fig2_stats.json``.
 
     Pure numpy.  Returns ``{"per_tau": [...], "pooled": {...}, "ranges": {...}, "rep": {...},
-    "sensitivity": {...}, "i_rep": int}``; raises AssertionError on any disagreement with the
-    cache (second differences rtol 1e-10, counts exact, ratios / RMSE rtol 1e-9).
+    "sensitivity": {...}, "i_rep": int, "rmse_rep_is_lowest": bool, "rep_is_widest_quoted_range": bool}``;
+    raises AssertionError on any disagreement with the cache (second differences rtol 1e-10, counts
+    exact, ratios / RMSE rtol 1e-9).
     """
     K_grid = np.asarray(cache["K_grid"], dtype=float)
     taus = [float(t) for t in cache["taus"]]
@@ -200,13 +213,20 @@ def analyse(cache, stats, DV):
                 == rec["n_interior"]
             if name == "round":
                 n_run, j0, j1 = longest_true_run(within)
+                # how straight the quotes of the run really are: the largest distance of any of them from
+                # the least-squares line through them (collinear to within rounding, not exactly: none of
+                # the second differences in the run is zero)
+                kk, cc = Kq[j0:j1 + 3], Cq[j0:j1 + 3]
+                line = np.polyval(np.polyfit(kk, cc, 1), kk)
                 rec["longest_run_within"] = {
                     "n_interior": int(n_run),
                     "K_first": float(Ki[j0]), "K_last": float(Ki[j1]),
                     # the quotes entering these stencils: Kq[j0] .. Kq[j1 + 2]
                     "n_quotes_collinear": int(n_run + 2),
                     "K_quote_lo": float(Kq[j0]), "K_quote_hi": float(Kq[j1 + 2]),
-                    "span": float(Kq[j1 + 2] - Kq[j0])}
+                    "span": float(Kq[j1 + 2] - Kq[j0]),
+                    "max_dev_from_line": float(np.abs(cc - line).max()),
+                    "n_exact_zero": int(np.sum(fA[j0:j1 + 1] == 0.0))}
                 _assert_equal(rec[name]["n_within"], cs["raw_fd_n_indistinct_from_zero"],
                               f"tau={tau}: values within quote precision")
                 _assert_equal(rec[name]["n_neg_beyond"], cs["raw_fd_n_neg_beyond_rounding"],
@@ -229,6 +249,11 @@ def analyse(cache, stats, DV):
 
         # NN negativity, counted separately: quoted strike range / trained box / extrapolated
         q_lo, q_hi = M.QUOTED_RANGE[M.tau_key(tau)]
+        # the manifest's quoted strike range is the range of the quotes in the cache; its width is what
+        # the caption's "widest quoted strike range" compares
+        _assert_equal((float(Kq.min()), float(Kq.max())), (float(q_lo), float(q_hi)),
+                      f"tau={tau}: quoted strike range")
+        rec["quoted_width"] = float(q_hi - q_lo)
         rec["nn_neg"] = {
             "quoted": dict(_region_neg(f_nn, (K_grid >= q_lo) & (K_grid <= q_hi)),
                            K_lo=q_lo, K_hi=q_hi),
@@ -272,8 +297,13 @@ def analyse(cache, stats, DV):
               "nn_neg_extrap_pct_min": 100.0 * min(fr_ex), "nn_neg_extrap_pct_max": 100.0 * max(fr_ex),
               "nn_min_f_extrap_min": min(r["nn_neg"]["extrapolated"]["min_f"] for r in per_tau),
               "nn_min_f_extrap_max": max(r["nn_neg"]["extrapolated"]["min_f"] for r in per_tau)}
+    # why this maturity is the one plotted: the lowest price misfit and the widest quoted strike range
+    others = [k for k in range(len(per_tau)) if k != i_rep]
+    rmse_rep_is_lowest = all(per_tau[i_rep]["nn_price_rmse"] < per_tau[k]["nn_price_rmse"] for k in others)
+    rep_is_widest = all(per_tau[i_rep]["quoted_width"] > per_tau[k]["quoted_width"] for k in others)
     return {"i_rep": i_rep, "per_tau": per_tau, "pooled": pooled, "ranges": ranges,
-            "rep": per_tau[i_rep], "sensitivity": {"rep": sens[i_rep], "per_tau": sens}}
+            "rep": per_tau[i_rep], "sensitivity": {"rep": sens[i_rep], "per_tau": sens},
+            "rmse_rep_is_lowest": bool(rmse_rep_is_lowest), "rep_is_widest_quoted_range": bool(rep_is_widest)}
 
 
 def hash_prices(C):
@@ -313,6 +343,97 @@ def model_integrity():
 
 
 # ------------------------------------------------------------------- inference ----
+def _same_numbers(got, want, where="record"):
+    """Recursive comparison of an inference record against a recomputation (floats to 1e-9 relative)."""
+    if isinstance(want, dict):
+        _assert_equal(sorted(got), sorted(want), f"{where}: keys")
+        for k in want:
+            _same_numbers(got[k], want[k], f"{where}.{k}")
+    elif isinstance(want, float):
+        if not math.isclose(got, want, rel_tol=1e-9, abs_tol=0.0):
+            raise AssertionError(f"{where}: kept value {got!r} != recomputed {want!r}")
+    else:
+        _assert_equal(got, want, where)
+
+
+def check_inference_arrays(cache, i_rep, K_curve, C_curve, C_q):
+    """TensorFlow-free checks of the inferred price arrays; returns the numbers of the inference record.
+
+    * C_NN at the quote strikes reproduces the cached ``C_nn_at_quotes_<i>`` to RTOL_INFERENCE (relative);
+    * the dense curve and the quote-strike evaluation are the same function, so they agree at the quote
+      strikes: bitwise for every price above 0.01; a different batch size moves the float32 rounding of
+      the deepest out-of-the-money prices (C ~ 1e-4) by ~1e-9 index points, hence the absolute floor
+      ATOL_CURVE (this secondary check is not the 1e-6 requirement);
+    * panel (a) and panel (b) are one surface: the central second difference of the plotted price curve
+      with step FD_STEP (50, the optimum of the Appendix A2 sweep; at the 5-point grid step float32
+      round-off dominates) reproduces the plotted autodiff density, mean and max |difference| as
+      fractions of the NN peak within TOL_FD_MEAN / TOL_FD_MAX.
+
+    Pure numpy, so the same function judges a fresh evaluation and the arrays kept from an earlier one.
+    """
+    tau = float(M.TAUS[i_rep])
+    Kq = cache[f"Kq_{i_rep}"]
+    want = cache[f"C_nn_at_quotes_{i_rep}"]
+    max_rel = float((np.abs(C_q - want) / np.abs(want)).max())
+    if not max_rel <= RTOL_INFERENCE:
+        raise AssertionError(f"C_NN at the quote strikes differs from the cache: max relative "
+                             f"difference {max_rel:.3e} > {RTOL_INFERENCE:g}")
+
+    k_lo, k_hi, k_step = CURVE_K
+    n = int(round((k_hi - k_lo) / k_step)) + 1
+    _assert_equal(bool(np.array_equal(K_curve, k_lo + k_step * np.arange(n))), True, "price-curve strikes")
+    _assert_equal(int(C_curve.size), n, "price-curve length")
+    on_grid = np.isin(Kq, K_curve)                     # quote strikes that sit on the 5-point grid
+    idx = np.searchsorted(K_curve, Kq[on_grid])
+    d_grid = np.abs(C_curve[idx] - C_q[on_grid])
+    abs_grid = float(d_grid.max())
+    rel_grid = float(np.max(d_grid / np.abs(C_q[on_grid])))
+    if not np.allclose(C_curve[idx], C_q[on_grid], rtol=RTOL_INFERENCE, atol=ATOL_CURVE):
+        raise AssertionError(f"curve vs quote-strike evaluation differ: max abs {abs_grid:.3e}, "
+                             f"max rel {rel_grid:.3e}")
+
+    n_fd = int(round(FD_STEP / k_step))                 # curve steps per finite-difference step
+    fd = (np.exp(M.R * tau) * (C_curve[2 * n_fd:] - 2.0 * C_curve[n_fd:-n_fd] + C_curve[:-2 * n_fd])
+          / FD_STEP ** 2)
+    K_mid = K_curve[n_fd:-n_fd]
+    K_grid, f_grid = cache["K_grid"], cache[f"fB_grid_{i_rep}"]
+    j = np.searchsorted(K_grid, K_mid)
+    _assert_equal(bool(np.array_equal(K_grid[j], K_mid)), True, "curve strikes on the density grid")
+    peak = float(f_grid[(K_grid >= M.TRAINED_RANGE[0]) & (K_grid <= M.TRAINED_RANGE[1])].max())
+    dfd = np.abs(fd - f_grid[j]) / peak
+    fd_mean, fd_max = float(dfd.mean()), float(dfd.max())
+    if not (fd_mean <= TOL_FD_MEAN and fd_max <= TOL_FD_MAX):
+        raise AssertionError(f"second difference of the NN price curve (step {FD_STEP:g}) differs from "
+                             f"the autodiff density: mean {fd_mean:.2e}, max {fd_max:.2e} of the peak")
+    return {"K_first": k_lo, "K_last": k_hi, "K_step": k_step, "n_points": int(n),
+            "n_quotes_checked": int(Kq.size),
+            "max_rel_diff_at_quotes": max_rel, "tolerance_rel": RTOL_INFERENCE,
+            "max_rel_diff_curve_vs_quotes": rel_grid, "max_abs_diff_curve_vs_quotes": abs_grid,
+            "tolerance_abs_curve_vs_quotes": ATOL_CURVE,
+            "n_quote_strikes_on_curve_grid": int(on_grid.sum()),
+            "curve_vs_density": {
+                "what": "e^{r tau} * central second difference of the NN price curve, step h, "
+                        "against the autodiff density, |difference| as a fraction of the NN peak",
+                "h": FD_STEP, "n_points": int(dfd.size), "mean": fd_mean, "max": fd_max,
+                "tolerance_mean": TOL_FD_MEAN, "tolerance_max": TOL_FD_MAX}}
+
+
+def source_files():
+    """{name: (path, role)} of every file recorded in the ``sources`` block."""
+    model = os.path.join(M.FWD_MODELS, MODEL_NAME)
+    return {
+        "fig2_data": (FIG2_DATA, "pinned cache: quotes, raw second differences, bounds, "
+                                 "NN price at the quotes, NN density on the K grid"),
+        "fig2_stats": (FIG2_STATS, "pinned cache: statistics asserted against"),
+        "fig2_script": (FIG2_SCRIPT, "script that generated the pinned fig2 cache (reference)"),
+        "derivs": (DERIVS_PY, "second differences and rounding bound used for the recomputation"),
+        "d2surface": (D2SURFACE_PY, "forward evaluation of the frozen network"),
+        "forward_test": (FORWARD_TEST_PY, "model loading and quote reading used by d2surface"),
+        "model_phi": (os.path.join(model, "NN_phi_final.keras"), "frozen price network (read only)"),
+        "model_metadata": (os.path.join(model, "metadata.json"), "frozen model metadata"),
+        "quotes_csv": (os.path.join(M.FWD_DATA, CSV_NAME), "DAX quotes, 7 August 2001")}
+
+
 def run_inference(cache, i_rep):
     """Forward evaluation of the frozen network at tau = 0.373 (no fitting, no saving).
 
@@ -351,60 +472,15 @@ def run_inference(cache, i_rep):
         raise AssertionError("the cached quotes differ from the quotes in the CSV file")
 
     C_q = D2.call_nn(phi, S0, Tmax, tau, Kq)
-    want = cache[f"C_nn_at_quotes_{i_rep}"]
-    rel = np.abs(C_q - want) / np.abs(want)
-    max_rel = float(rel.max())
-    if not max_rel <= RTOL_INFERENCE:
-        raise AssertionError(f"C_NN at the quote strikes differs from the cache: max relative "
-                             f"difference {max_rel:.3e} > {RTOL_INFERENCE:g}")
-
     k_lo, k_hi, k_step = CURVE_K
     n = int(round((k_hi - k_lo) / k_step)) + 1
     K_curve = k_lo + k_step * np.arange(n)
     C_curve = D2.call_nn(phi, S0, Tmax, tau, K_curve)
-    # Secondary consistency check (not the 1e-6 requirement above): the dense curve and the
-    # 62-point evaluation are the same function, so they must agree at the quote strikes.  They are
-    # bitwise equal for every price above 0.01; a different batch size moves the float32 rounding of
-    # the deepest out-of-the-money prices (C ~ 1e-4) by ~1e-9 index points, hence the absolute floor.
-    on_grid = np.isin(Kq, K_curve)                     # quote strikes that sit on the 5-point grid
-    idx = np.searchsorted(K_curve, Kq[on_grid])
-    d_grid = np.abs(C_curve[idx] - C_q[on_grid])
-    abs_grid = float(d_grid.max())
-    rel_grid = float(np.max(d_grid / np.abs(C_q[on_grid])))
-    if not np.allclose(C_curve[idx], C_q[on_grid], rtol=RTOL_INFERENCE, atol=ATOL_CURVE):
-        raise AssertionError(f"curve vs quote-strike evaluation differ: max abs {abs_grid:.3e}, "
-                             f"max rel {rel_grid:.3e}")
-
-    # Panel (a) and panel (b) are one surface: the central second difference of the plotted price
-    # curve with step 50 (the optimum of the Appendix A2 sweep) reproduces the plotted autodiff
-    # density.  (At the 5-point grid step float32 round-off dominates, see Appendix A2.)
-    n_fd = int(round(FD_STEP / k_step))                 # curve steps per finite-difference step
-    fd = (np.exp(M.R * tau) * (C_curve[2 * n_fd:] - 2.0 * C_curve[n_fd:-n_fd] + C_curve[:-2 * n_fd])
-          / FD_STEP ** 2)
-    K_mid = K_curve[n_fd:-n_fd]
-    K_grid, f_grid = cache["K_grid"], cache[f"fB_grid_{i_rep}"]
-    j = np.searchsorted(K_grid, K_mid)
-    _assert_equal(bool(np.array_equal(K_grid[j], K_mid)), True, "curve strikes on the density grid")
-    peak = float(f_grid[(K_grid >= M.TRAINED_RANGE[0]) & (K_grid <= M.TRAINED_RANGE[1])].max())
-    dfd = np.abs(fd - f_grid[j]) / peak
-    fd_mean, fd_max = float(dfd.mean()), float(dfd.max())
-    if not (fd_mean <= TOL_FD_MEAN and fd_max <= TOL_FD_MAX):
-        raise AssertionError(f"second difference of the NN price curve (step {FD_STEP:g}) differs from "
-                             f"the autodiff density: mean {fd_mean:.2e}, max {fd_max:.2e} of the peak")
+    numbers = check_inference_arrays(cache, i_rep, K_curve, C_curve, C_q)
 
     record = {"performed": True, "model": MODEL_NAME, "tau": tau,
               "call": "d2surface.call_nn(phi, S0, Tmax, tau, K)  (forward pass of the frozen network)",
-              "K_first": k_lo, "K_last": k_hi, "K_step": k_step, "n_points": int(n),
-              "n_quotes_checked": int(Kq.size),
-              "max_rel_diff_at_quotes": max_rel, "tolerance_rel": RTOL_INFERENCE,
-              "max_rel_diff_curve_vs_quotes": rel_grid, "max_abs_diff_curve_vs_quotes": abs_grid,
-              "tolerance_abs_curve_vs_quotes": ATOL_CURVE,
-              "n_quote_strikes_on_curve_grid": int(on_grid.sum()),
-              "curve_vs_density": {
-                  "what": "e^{r tau} * central second difference of the NN price curve, step h, "
-                          "against the autodiff density, |difference| as a fraction of the NN peak",
-                  "h": FD_STEP, "n_points": int(dfd.size), "mean": fd_mean, "max": fd_max,
-                  "tolerance_mean": TOL_FD_MEAN, "tolerance_max": TOL_FD_MAX},
+              **numbers,
               "cached_quotes_equal_csv_quotes": csv_match,
               "inputs_screened_for_placeholders": int(screened["files"]),
               "tensorflow_version": tf.__version__, "passed": True,
@@ -412,30 +488,82 @@ def run_inference(cache, i_rep):
     return K_curve, C_curve, C_q, record
 
 
+def reuse_inference(cache, i_rep, files):
+    """The model evaluation of an earlier run, re-checked WITHOUT TensorFlow (``--cache-only``).
+
+    Returns ``(K_curve, C_curve, C_q, record, sources)`` taken from the saved data/dax_rawfd.{npz,json}.
+    The saved arrays are accepted only if
+
+    * the record says the evaluation was performed and passed, for this model and maturity;
+    * every file the record names as an input of the evaluation (model weights, model metadata, quotes
+      CSV, d2surface.py, forward_test.py) still has the recorded sha256 -- a file that is not on this
+      machine cannot be compared and is taken from the record, the two scripts must be present;
+    * the TensorFlow-free checks of check_inference_arrays() reproduce the numbers of the record.
+
+    The record (model-integrity summaries before / after the evaluation included) is carried over
+    unchanged, so the refreshed files are exactly what a full run would write from the same inputs.
+    """
+    npz_path, json_path = data_io.data_paths(KEY)
+    if not (os.path.isfile(npz_path) and os.path.isfile(json_path)):
+        raise RuntimeError(f"--cache-only needs {npz_path} and {json_path} from an earlier full "
+                           f"extraction (run without --cache-only once, with the frozen model present)")
+    arrays0, meta0 = data_io.load_data(KEY)
+    rec = meta0.get("inference", {})
+    if not (rec.get("performed") is True and rec.get("passed") is True and rec.get("model") == MODEL_NAME
+            and rec.get("tau") == float(M.TAUS[i_rep])):
+        raise AssertionError("the saved inference record is missing, failed, or for another model / maturity")
+    kept = {name: meta0["sources"][name] for name in INFERENCE_SOURCES}
+    for name in INFERENCE_SOURCES:
+        path = files[name][0]
+        if os.path.isfile(path):
+            if data_io.sha256(path) != kept[name]["sha256"]:
+                raise AssertionError(f"{name} ({_rel(path)}) changed since the model was evaluated: the "
+                                     f"saved evaluation is stale; re-run without --cache-only")
+        elif name in ("d2surface", "forward_test"):
+            raise AssertionError(f"{_rel(path)} is missing")
+    K_curve, C_curve, C_q = arrays0["K_curve"], arrays0["Cnn_curve"], arrays0["Cnn_q"]
+    numbers = check_inference_arrays(cache, i_rep, K_curve, C_curve, C_q)
+    _same_numbers({k: rec[k] for k in numbers}, numbers, "kept inference record")
+    return K_curve, C_curve, C_q, copy.deepcopy(rec), kept
+
+
 # ----------------------------------------------------------------------- build ----
-def build():
-    """Run every step; return ``(arrays, meta)`` ready for data_io.save_data."""
+def build(cache_only=False):
+    """Run every step; return ``(arrays, meta)`` ready for data_io.save_data.
+
+    The default evaluates the frozen network once (TensorFlow, the model directory must be present and
+    verified).  ``cache_only=True`` imports no TensorFlow and evaluates no model: it re-derives every
+    number from the pinned caches and re-uses the arrays and record of the earlier evaluation kept in
+    data/dax_rawfd.* (see reuse_inference).
+    """
     pinned = prov.check_w0_caches()
     screened = prov.check_no_placeholders([FIG2_DATA, FIG2_STATS])
     cache, stats = load_cache()
     DV = _load_derivs()
     res = analyse(cache, stats, DV)
     i = res["i_rep"]
+    files = source_files()
 
-    before = model_integrity()
-    K_curve, C_curve, C_q, inference = run_inference(cache, i)
-    after = model_integrity()
-    if before != after:
-        raise AssertionError(f"model integrity summary changed during inference: {before} -> {after}")
-    inference["model_integrity_before"] = before
-    inference["model_integrity_after"] = after
-    inference["model_integrity_note"] = (
-        "prov.check_model_dirs() summaries (paths relative to the worktree root, free-text messages "
-        "dropped).  Only 'nbexpk7' (the DAX network evaluated here) gates the extraction; "
-        "'fig1_noise_sweep' belongs to Appendix A1 and reports 'superseded' because the default "
-        "baseline for it records Dropbox placeholders (PROVENANCE_ADDENDUM D3).")
-    inference["pinned_caches_verified"] = int(pinned["files"])
-    inference["cache_inputs_screened_for_placeholders"] = int(screened["files"])
+    if cache_only:
+        K_curve, C_curve, C_q, inference, kept_sources = reuse_inference(cache, i, files)
+        if os.path.isdir(os.path.join(M.FWD_MODELS, MODEL_NAME)):
+            model_integrity()                            # still byte-identical to the baseline
+    else:
+        before = model_integrity()
+        K_curve, C_curve, C_q, inference = run_inference(cache, i)
+        after = model_integrity()
+        if before != after:
+            raise AssertionError(f"model integrity summary changed during inference: {before} -> {after}")
+        kept_sources = {}
+        inference["model_integrity_before"] = before
+        inference["model_integrity_after"] = after
+        inference["model_integrity_note"] = (
+            "prov.check_model_dirs() summaries (paths relative to the worktree root, free-text messages "
+            "dropped).  Only 'nbexpk7' (the DAX network evaluated here) gates the extraction; "
+            "'fig1_noise_sweep' belongs to Appendix A1 and reports 'superseded' because the default "
+            "baseline for it records Dropbox placeholders (PROVENANCE_ADDENDUM D3).")
+        inference["pinned_caches_verified"] = int(pinned["files"])
+        inference["cache_inputs_screened_for_placeholders"] = int(screened["files"])
 
     # ---- arrays for the render stage (tau = 0.373) ----
     K_grid = cache["K_grid"]
@@ -449,19 +577,8 @@ def build():
         "within": (np.abs(fA) <= bound).astype(np.int8)}
     assert int(arrays["within"].sum()) == res["rep"]["round"]["n_within"]
 
-    sources = {
-        "fig2_data": _source(FIG2_DATA, "pinned cache: quotes, raw second differences, bounds, "
-                                        "NN price at the quotes, NN density on the K grid"),
-        "fig2_stats": _source(FIG2_STATS, "pinned cache: statistics asserted against"),
-        "fig2_script": _source(FIG2_SCRIPT, "script that generated the pinned fig2 cache (reference)"),
-        "derivs": _source(DERIVS_PY, "second differences and rounding bound used for the recomputation"),
-        "d2surface": _source(D2SURFACE_PY, "forward evaluation of the frozen network"),
-        "forward_test": _source(FORWARD_TEST_PY, "model loading and quote reading used by d2surface"),
-        "model_phi": _source(os.path.join(M.FWD_MODELS, MODEL_NAME, "NN_phi_final.keras"),
-                             "frozen price network (read only)"),
-        "model_metadata": _source(os.path.join(M.FWD_MODELS, MODEL_NAME, "metadata.json"),
-                                  "frozen model metadata"),
-        "quotes_csv": _source(os.path.join(M.FWD_DATA, CSV_NAME), "DAX quotes, 7 August 2001")}
+    sources = {name: kept_sources[name] if name in kept_sources else _source(path, role)
+               for name, (path, role) in files.items()}
 
     derived = {
         "K_curve, Cnn_curve": "not in the upstream caches: forward evaluation of the frozen network "
@@ -474,10 +591,17 @@ def build():
         "per_tau[].nn_neg.quoted": "NN negativity inside the quoted strike range is not in the caches",
         "per_tau[].nn_neg.*.min_f": "minimum NN density per region, from the cached density grid",
         "per_tau[].longest_run_within": "extent of the longest run of consecutive interior strikes "
-                                        "within quote precision of zero (quotes collinear there)",
+                                        "within quote precision of zero (quotes collinear there); "
+                                        "max_dev_from_line = largest distance of those quotes from their "
+                                        "least-squares line, n_exact_zero = exactly zero second differences",
         "per_tau[].K_max_fA, K_max_f_nn, max_fA, max_f_nn_trained": "locations / heights of the "
                                         "largest raw value and of the NN peak",
         "per_tau[].n_exact_zero": "raw second differences that are exactly zero",
+        "per_tau[].quoted_width": "highest minus lowest quoted strike (equal to the manifest range, "
+                                  "asserted against the strike ladders of the cache)",
+        "rmse_rep_is_lowest, rep_is_widest_quoted_range": "why tau = 0.373 is the plotted maturity: "
+                                  "strictly the lowest NN price RMSE and strictly the widest quoted "
+                                  "strike range of the five maturities (recomputed from the cache)",
         "sensitivity.*": "one-index-point sensitivity at the interior strike nearest the forward; "
                          "shift = e^{r tau} * 2 * 1 / (h1 h2), peak = max NN density in the quoted "
                          "range, ratio = shift / peak (a sensitivity, not a measured noise level)",
@@ -499,6 +623,8 @@ def build():
         "n_calls": M.N_CALLS, "n_interior_total": M.N_INTERIOR,
         "per_tau": res["per_tau"], "pooled": res["pooled"], "ranges": res["ranges"],
         "rep": res["rep"], "sensitivity": res["sensitivity"],
+        "rmse_rep_is_lowest": res["rmse_rep_is_lowest"],
+        "rep_is_widest_quoted_range": res["rep_is_widest_quoted_range"],
         "sensitivity_delta_index_points": DELTA_INDEX_POINTS,
         "inference": inference, "sources": sources, "derived": derived,
         "verified_against_cache": verified,
@@ -512,9 +638,14 @@ def build():
     return arrays, meta
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Stage 1 for Main Figure 1 (dax_rawfd).")
+    ap.add_argument("--cache-only", action="store_true",
+                    help="no TensorFlow, no model evaluation: re-derive everything from the pinned caches and "
+                         "re-use the (re-checked) model evaluation kept in data/dax_rawfd.*")
+    args = ap.parse_args(argv)
     t0 = time.time()
-    arrays, meta = build()
+    arrays, meta = build(cache_only=args.cache_only)
     npz, js = data_io.save_data(KEY, arrays, meta)
     p = meta["pooled"]
     print(f"wrote {npz}\nwrote {js}")
@@ -523,7 +654,10 @@ def main():
           f"within precision (eps {p['round']['eps']:g}); conservative eps {p['conservative']['eps']:g}: "
           f"{p['conservative']['n_within']} within")
     print(f"sensitivity ratio at tau={TAU}: {meta['sensitivity']['rep']['ratio']:.3f}; "
-          f"inference max rel diff {meta['inference']['max_rel_diff_at_quotes']:.2e}; "
+          f"rmse_rep_is_lowest: {meta['rmse_rep_is_lowest']}; "
+          f"rep_is_widest_quoted_range: {meta['rep_is_widest_quoted_range']}; "
+          f"inference max rel diff {meta['inference']['max_rel_diff_at_quotes']:.2e}"
+          f"{' (kept from the earlier evaluation, no TensorFlow)' if args.cache_only else ''}; "
           f"{time.time() - t0:.1f} s")
     return arrays, meta
 

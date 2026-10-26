@@ -111,4 +111,65 @@ ENTRIES = [
          desc="smallest gap of C_f / C_NN below discounted intrinsic value, index points"),
     dict(macro="PFIvsGapMax", path="undefined.gap_max", fmt="{:.2f}",
          desc="largest gap of C_f / C_NN below discounted intrinsic value, index points"),
+
+    # ---- R2: static no-arbitrage of the network -- its implied distribution function Q(S <= K) =
+    #      1 + e^{r tau} dC_NN/dK (central difference, h = 10) is slightly negative far below the quotes.
+    #      Magnitudes are rounded outwards (bound) so "down to X" is a true bound; edges: Q < -1e-5. ----
+    dict(macro="PFIvsArbQminA", path="static_arbitrage.per_tau.0.q_min_bound", fmt="sci1",
+         desc="most negative implied distribution function of the network, tau = 0.123 (magnitude rounded up)"),
+    dict(macro="PFIvsArbKhiA", path="static_arbitrage.per_tau.0.K_neg_hi_r100", fmt="{:.0f}",
+         desc="upper edge of the strikes with Q < -1e-5, tau = 0.123, nearest 100"),
+    dict(macro="PFIvsArbKloC", path="static_arbitrage.per_tau.2.K_neg_lo_r10", fmt="{:.0f}",
+         desc="lower edge of the strikes with Q < -1e-5, tau = 0.373, nearest 10"),
+    dict(macro="PFIvsArbKhiC", path="static_arbitrage.per_tau.2.K_neg_hi_r10", fmt="{:.0f}",
+         desc="upper edge of the strikes with Q < -1e-5, tau = 0.373, nearest 10"),
+    dict(macro="PFIvsArbQminAll", path="static_arbitrage.q_min_all_bound", fmt="sci1",
+         desc="most negative implied distribution function over the five maturities (magnitude rounded up)"),
+    dict(macro="PFIvsArbQminAllHtwenty", path="static_arbitrage.q_min_all_h20_bound", fmt="sci1",
+         desc="the same with the h = 20 difference (magnitude rounded up)"),
+    dict(macro="PFIvsArbKhiZeroA", path="static_arbitrage.per_tau.0.K_neg_hi_zero_r100", fmt="{:.0f}",
+         desc="upper edge of the strikes with Q < 0 (no noise margin), tau = 0.123, nearest 100"),
+    dict(macro="PFIvsArbNoiseQ", path="static_arbitrage.noise_sigma_Q_h10_max_bound", fmt="sci1",
+         desc="float32 noise (s.d.) of the h = 10 difference of the network prices, largest over maturities"),
+    dict(macro="PFIvsArbThresholdSigma", path="static_arbitrage.threshold_over_noise_min", fmt="{:.1f}",
+         desc="the 1e-5 negativity threshold in units of that noise (smallest over maturities)"),
+    dict(macro="PFIvsArbQminOverNoiseMin", path="static_arbitrage.q_min_over_noise_min", fmt="{:.0f}",
+         desc="|q_min| over the noise s.d. of the h = 10 difference, smallest over the maturities"),
+
+    # ---- R2: the upside shortfall of the network (NN price at least 30% below the market from K_s on) ----
+    *[m for L, i in (("C", 0), ("E", 1)) for m in (
+        dict(macro=f"PFIvsShortK{L}", path=f"upside_shortfall.per_tau.{i}.K_s", fmt="{:.0f}",
+             desc=f"first strike of the upside shortfall, tau = {'0.373' if L == 'C' else '0.871'}"),
+        dict(macro=f"PFIvsShortX{L}", path=f"upside_shortfall.per_tau.{i}.x_s", fmt="{:.2f}",
+             desc=f"log-moneyness of that strike, tau = {'0.373' if L == 'C' else '0.871'}"),
+        dict(macro=f"PFIvsShortN{L}", path=f"upside_shortfall.per_tau.{i}.n", fmt="{:d}",
+             desc=f"quotes from that strike up, tau = {'0.373' if L == 'C' else '0.871'}"),
+        dict(macro=f"PFIvsShortRelMin{L}", path=f"upside_shortfall.per_tau.{i}.rel_shortfall_pct_min",
+             fmt="{:.0f}", desc=f"smallest NN price shortfall below the market, percent, tau = "
+                                f"{'0.373' if L == 'C' else '0.871'}"),
+        dict(macro=f"PFIvsShortRelMax{L}", path=f"upside_shortfall.per_tau.{i}.rel_shortfall_pct_max",
+             fmt="{:.0f}", desc=f"largest NN price shortfall below the market, percent, tau = "
+                                f"{'0.373' if L == 'C' else '0.871'}"),
+        dict(macro=f"PFIvsShortIvLo{L}", path=f"upside_shortfall.per_tau.{i}.iv_lo", fmt="{:.1f}",
+             desc=f"NN minus market IV error of smallest magnitude from that strike up, vol points, tau = "
+                  f"{'0.373' if L == 'C' else '0.871'}"),
+        dict(macro=f"PFIvsShortIvHi{L}", path=f"upside_shortfall.per_tau.{i}.iv_hi", fmt="{:.1f}",
+             desc=f"NN minus market IV error of largest magnitude from that strike up, vol points, tau = "
+                  f"{'0.373' if L == 'C' else '0.871'}"))],
+
+    # ---- R2: tau = 0.123, far upside (x > 0.2): the network is ABOVE the market on tiny prices ----
+    dict(macro="PFIvsFarUpPmaxA", path="upside_shortfall.far_up_0123.P_max_bound", fmt="{:.2f}",
+         desc="highest market price among the tau = 0.123 quotes with x > 0.2, index points (rounded up)"),
+    dict(macro="PFIvsFarUpIvLoA", path="upside_shortfall.far_up_0123.iv_lo", fmt="{:+.1f}",
+         desc="NN minus market IV error of smallest magnitude, tau = 0.123, x > 0.2, vol points"),
+    dict(macro="PFIvsFarUpIvHiA", path="upside_shortfall.far_up_0123.iv_hi", fmt="{:+.1f}",
+         desc="NN minus market IV error of largest magnitude, tau = 0.123, x > 0.2, vol points"),
+    dict(macro="PFIvsFarUpRelMinA", path="upside_shortfall.far_up_0123.rel_excess_pct_min", fmt="{:.0f}",
+         desc="smallest excess of the NN price over the market price, percent, tau = 0.123, x > 0.2"),
+    dict(macro="PFIvsFarUpRelMaxA", path="upside_shortfall.far_up_0123.rel_excess_pct_max", fmt="{:.0f}",
+         desc="largest excess of the NN price over the market price, percent, tau = 0.123, x > 0.2"),
+    dict(macro="PFIvsFarUpKfromA", path="upside_shortfall.far_up_0123.K_from", fmt="{:.0f}",
+         desc="first strike with x > 0.2 at tau = 0.123"),
+    dict(macro="PFIvsFarUpNA", path="upside_shortfall.far_up_0123.n", fmt="{:d}",
+         desc="number of tau = 0.123 quotes with x > 0.2"),
 ]

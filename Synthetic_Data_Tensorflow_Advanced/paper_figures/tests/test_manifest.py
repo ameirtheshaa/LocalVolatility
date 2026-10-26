@@ -13,7 +13,7 @@ def test_figure_table():
            for f in M.FIGURES]
     assert got == [
         ("dax_rawfd", "1", "main", "F1_dax_rawfd", "double", 2.7),
-        ("selfconsistency", "2", "main", "F2_selfconsistency", "double", 2.6),
+        ("selfconsistency", "2", "main", "F2_selfconsistency", "double", 3.2),
         ("ivsmile", "3", "main", "F3_ivsmile", "double", 3.4),
         ("bsbench", "4", "main", "F4_bsbench", "double", 2.6),
         ("realised", "5", "main", "F5_realised", "single", 2.6),

@@ -1,3 +1,42 @@
+> **Corrections (2026-10-25).** The final publication version of this figure is
+> paper_figures Figure 5 (`F5_realised`; manifest in `paper_figures/FIGURES.md`, output
+> `paper_figures/out/pdf/F5_realised.pdf`). It is a main-text figure, so the "Placement
+> recommendation" at the end of this note (B: appendix/supplement) was not adopted. The body
+> below is kept as written; where it disagrees with the points below, the points below are correct.
+>
+> - (a) What this document calls the "quoted strike range" (also the "calibrated quote domain")
+>   is the global trained box [3600, 10000]. The final figure dots each maturity outside ITS OWN
+>   quoted range: tau = 0.123: [3800, 8400]; tau = 0.200: [4800, 7000]; tau = 0.373: [3600, 10000];
+>   tau = 0.603: [3600, 8000]; tau = 0.871: [3600, 9000]. The "truncated to [3600, 10000]" skews
+>   below are therefore truncations to the trained box, not to a maturity's own quoted range (for
+>   tau = 0.871, truncated to its own range [3600, 9000], the moment skew is -0.08, not -0.04).
+> - (b) The dotted parts are not near-zero density (e.g. tau = 0.871 at K = 3600, g is about 0.07).
+> - (c) The docstrings and text saying the Q curve uses the RAW density by linear interpolation
+>   (for example the module docstring of `pubfig_realised_compute.py`, and the "linear
+>   interpolation of the network's own autodiff density" wording under "Per-tau skew (Q side)"
+>   below) are wrong: the plotted g is the density clipped at zero and renormalised, on each
+>   maturity's own grid. The clipped mass is at most about 7.5e-4 (largest 7.51e-4, at tau = 0.123)
+>   and changes the 5/50/95% quantile skewness by at most about 0.002 (largest 2.2e-3).
+> - (d) The final caption reports the 5/50/95% quantile skewness (realised -0.55; implied -0.15
+>   to -0.17). Moment skewness is supporting-table material only.
+> - (e) "Figure X" is Figure 5.
+> - (f) Negative density excursions span K = 137.5 to 1995 over all maturities, not only
+>   [137.5, 932.5] (which is the tau = 0.123 range alone).
+> - (g) Horizon. The realised window (2001-08-07 to 2002-11-01) runs 4.4 months past the
+>   longest expiry (tau = 0.871, 21 Jun 2002). Every close more than one s.d. below the mean
+>   (z < -1) falls after that expiry (67 of 67), and the 221 closes up to the expiry give a
+>   5/50/95% quantile skewness of -0.27 (quartile skewness -0.02), against -0.55 over the full
+>   window.
+> - (h) Discounting. The realised series is discounted at 4.5%, the model uses 4%; at 4% the
+>   full-window 5/50/95% quantile skewness is -0.56 (-0.556, against -0.553 at 4.5%).
+> - (i) Moment skewness depends on the extrapolated lower tail at EVERY maturity, not only the
+>   longest: the clipped moment skewness on the full support differs from its value within the
+>   maturity's own quoted strikes by at least 0.19 at every maturity (tau = 0.871: -0.42 on the
+>   full support, -0.08 within its quoted strikes). The body's "Sensitivity worth stating in the
+>   methods" is therefore too narrow.
+> - (j) The "about 3.4 times" ratio of the realised to the implied quantile skewness is
+>   withdrawn: it is an artefact of the window (see (g)).
+
 # Publication figure: realised DAX vs option-implied densities (qualitative skew check)
 
 This is a single, modest claim: the realised DAX path (2001-08-07 -> 2002-11-01) and

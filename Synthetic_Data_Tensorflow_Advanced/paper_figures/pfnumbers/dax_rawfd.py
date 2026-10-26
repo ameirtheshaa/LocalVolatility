@@ -39,6 +39,9 @@ ENTRIES = [
          desc="last strike of the longest collinear stretch of quotes (plotted maturity)"),
     dict(macro="PFDaxRunSpan", path="rep.longest_run_within.span", fmt="{:.0f}",
          desc="width in index points of the longest collinear stretch of quotes (plotted maturity)"),
+    dict(macro="PFDaxRunDev", path="rep.longest_run_within.max_dev_from_line", fmt="{:.4f}",
+         desc="largest distance (index points) of those collinear quotes from their least-squares line "
+              "(plotted maturity): collinear to within the 0.001 reporting resolution, not exactly"),
     dict(macro="PFDaxNNnegRepQuoted", path="rep.nn_neg.quoted.n_neg", fmt="{:d}",
          desc="negative NN density grid points inside the quoted strike range (plotted maturity)"),
     dict(macro="PFDaxNNnegRepTrained", path="rep.nn_neg.trained.n_neg", fmt="{:d}",
@@ -122,4 +125,23 @@ ENTRIES = [
          desc="strikes at which the frozen network was evaluated for the price curve"),
     dict(macro="PFDaxInferTol", path="inference.tolerance_rel", fmt="sci1",
          desc="tolerance (relative) within which C_NN at the quote strikes reproduced the cached values"),
+
+    # ---- per-maturity counts of raw values within quote precision (R2) -------------------------
+    # eps = 5e-4; tau = 0.373 (the plotted maturity) is PFDaxWithinRep / PFDaxInteriorRep above.
+    dict(macro="PFDaxWithinA", path="per_tau.0.round.n_within", fmt="{:d}",
+         desc="values within quote precision of zero at tau = 0.123 (eps = 5e-4)"),
+    dict(macro="PFDaxInteriorA", path="per_tau.0.n_interior", fmt="{:d}",
+         desc="interior strikes (second differences) at tau = 0.123"),
+    dict(macro="PFDaxWithinB", path="per_tau.1.round.n_within", fmt="{:d}",
+         desc="values within quote precision of zero at tau = 0.200 (eps = 5e-4)"),
+    dict(macro="PFDaxInteriorB", path="per_tau.1.n_interior", fmt="{:d}",
+         desc="interior strikes (second differences) at tau = 0.200"),
+    dict(macro="PFDaxWithinD", path="per_tau.3.round.n_within", fmt="{:d}",
+         desc="values within quote precision of zero at tau = 0.603 (eps = 5e-4)"),
+    dict(macro="PFDaxInteriorD", path="per_tau.3.n_interior", fmt="{:d}",
+         desc="interior strikes (second differences) at tau = 0.603"),
+    dict(macro="PFDaxWithinE", path="per_tau.4.round.n_within", fmt="{:d}",
+         desc="values within quote precision of zero at tau = 0.871 (eps = 5e-4)"),
+    dict(macro="PFDaxInteriorE", path="per_tau.4.n_interior", fmt="{:d}",
+         desc="interior strikes (second differences) at tau = 0.871"),
 ]
