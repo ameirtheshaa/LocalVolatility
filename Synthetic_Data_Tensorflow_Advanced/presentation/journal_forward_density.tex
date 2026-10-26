@@ -1,19 +1,23 @@
-% journal_forward_density.tex
-% A forward-looking density from one day of option quotes.
-% Template/theme copied from journal_dec10_onward.tex (NTU Beamer); NEW FILE, that deck
-% is not modified.
-% Figures: figures/forward_density/*.pdf, built by
-%   nn_boundary_deficit_results/forward_test/pub_all.py
-%   (restyle only, seconds: 5 render scripts + pub_captions.py, reading the cache
-%   pub_compute.py already wrote; pass --recompute to also re-run pub_compute.py,
-%   ~76s CPU, TensorFlow + Monte Carlo). One entry point so the render-script list
-%   can't drift out of sync with this comment again.
-%   Figure stems match the deck's figure numbers: fig1_* is captioned Figure 1.
-% Numbers: figures/forward_density/fd_numbers.tex, built by pub_all.py (via
-%          pub_captions.py). Every quantity cited below resolves through one of
-%          those macros, so the text
-%          cannot drift away from the figures.
-% Build: cd presentation && pdflatex journal_forward_density.tex   (twice)
+% journal_forward_density.tex -- the authoritative deck: a forward-looking density from one day of
+% DAX option quotes.  Theme copied from journal_dec10_onward.tex (NTU Beamer); that deck is not modified.
+% Structure: title; the question; the mechanism; ONE frame per main figure in paper order (F1 fig:dax,
+%   F2 fig:self, F3 fig:ivs, F4 fig:bsb, F5 fig:real); the claim, in two frames ("The claim" and "What
+%   it says, and what it is not"); two appendix frames (A1 fig:synth, A2 fig:ext).  No overlays
+%   anywhere, so the figure numbers 1-5, A1-A2 cannot skip.
+% Figures: ../paper_figures/out/pdf/{F1..F5,A1,A2}_*.pdf, built by  python -m paper_figures.build_all
+%   (run from Synthetic_Data_Tensorflow_Advanced).  figures/ stays on the graphics path for
+%   ntu_logo.jpg only; the old files under figures/forward_density/ are development artifacts that
+%   this deck no longer reads.
+% Numbers and captions: ../paper_figures/out/paper_numbers.tex (the \PF... macros) and
+%   ../paper_figures/captions.tex (\PFcapDax ... \PFcapExt, the seven FINAL captions, up to 210 words
+%   each, used verbatim and in full: no deck-only caption).  Per frame, the caption font (\scriptsize
+%   where it fits, else \tiny) and the figure width are chosen so that figure and full caption fit.
+% Build: cd presentation && SOURCE_DATE_EPOCH=0 TZ=UTC LC_ALL=C pdflatex journal_forward_density.tex
+%   (run it twice, so the \ref numbers resolve; the PDF is deterministic: no dates, trailer ID or
+%   PTEX info entries).
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=-1
 \documentclass[aspectratio=169,11pt]{beamer}
 
 \usetheme{default}
@@ -30,8 +34,11 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 
-\graphicspath{{figures/forward_density/}{figures/}}
-\input{figures/forward_density/fd_numbers.tex}
+% Figures: the final set of the paper_figures pipeline (double braces: a list of directories);
+% figures/ is kept for ntu_logo.jpg.
+\graphicspath{{../paper_figures/out/pdf/}{figures/}}
+\input{../paper_figures/out/paper_numbers.tex}
+\input{../paper_figures/captions.tex}
 
 \definecolor{ntunavy}{RGB}{0,32,91}
 \definecolor{ntudarkblue}{RGB}{0,20,60}
@@ -60,19 +67,26 @@
 \newcommand{\gold}[1]{{\color{ntugold}#1}}
 \newcommand{\red}[1]{{\color{ntured}#1}}
 
-% Figure captions: full sentences, below the figure, in the register of a paper.
-% What is shown, then what to conclude, then the one caveat that matters.
-% ONE scale for every figure, so all six stay at identical effective font size.
-% 0.97 buys ~5pt of vertical room per slide; 7.0pt labels land at 6.8pt.
-\newcommand{\figw}{0.965}
+% Figure numbers.  Own counters (not the Beamer/LaTeX figure counter): main figures 1-5 count in
+% pfig, appendix figures A1-A2 in pfigA.  \refstepcounter before \label makes \ref{fig:...} resolve
+% to the number printed in the caption; there are no overlays, so no frame is typeset twice and the
+% numbering cannot skip.  Labels used: fig:dax fig:self fig:ivs fig:bsb fig:real fig:synth fig:ext.
+% The optional argument is the caption font (\scriptsize or \tiny), chosen per frame.
+\newcounter{pfig}
+\newcounter{pfigA}
+\renewcommand{\thepfigA}{A\arabic{pfigA}}
+\newcommand{\pfigcap}[3][\tiny]{\refstepcounter{pfig}\label{#2}\figcap[#1]{Figure~\thepfig.}{#3}}
+\newcommand{\pfigcapA}[3][\tiny]{\refstepcounter{pfigA}\label{#2}\figcap[#1]{Figure~\thepfigA.}{#3}}
 
-\newcommand{\figcap}[2]{%
+% Figure captions: the final captions of paper_figures/captions.tex, verbatim and in full, below the
+% figure (or beside it for the single-column figures).  The optional argument is the font.
+\newcommand{\figcap}[3][\tiny]{%
   \par\vspace{0.15ex}%
   % \centering is still active from the figure; restore justified setting so the
   % caption reads as a paragraph of prose rather than a centred block.
-  {\tiny\setlength{\baselineskip}{1.08\baselineskip}%
+  {#1\setlength{\baselineskip}{1.08\baselineskip}%
    \leftskip=0pt\rightskip=0pt\parfillskip=0pt plus 1fil\relax
-   \textbf{\gold{#1}}\hspace{0.4em}#2\par}}
+   \textbf{\gold{#2}}\hspace{0.4em}#3\par}}
 
 \setbeamertemplate{background}{
     \begin{tikzpicture}[remember picture,overlay]
@@ -135,7 +149,7 @@
 \title{A forward-looking density\\from one day of option quotes}
 \subtitle{Wang Z., Shaa A., Privault N., Guet C.}
 \author{Ameir Shaa}
-\date{\FDdate\ DAX --- \FDnquotes\ call quotes, \FDnmat\ maturities}
+\date{\PFQuoteDate\ DAX --- \PFNCalls\ call quotes, \PFDaxNTau\ maturities}
 \institute{One calibration, no historical prices, no forecasting model}
 
 \begin{document}
@@ -145,23 +159,35 @@
 % 1. The question
 % ============================================================
 \begin{frame}{The question}
-  \small
+  \footnotesize
   \begin{itemize}
-    \item From a \gold{single day} of the DAX option market --- \FDdate, \FDnquotes\ active
-          call quotes across \FDnmat\ maturities ($\tau=\FDtaulist$ yr), spot $S_0=\FDspot$
-          --- recover the full \gold{probability density of the index at any future date}.
-    \item No historical prices, no time-series model, no forecast. The only inputs are
-          today's quotes and the requirement that the surface admit \gold{no arbitrage}.
-    \item The density follows from that requirement alone: if $C(T,K)$ is arbitrage-free,
-          then by Breeden--Litzenberger
+    \item From a \gold{single day} of the DAX option market --- \PFQuoteDate, \PFNCalls\ call
+          quotes across \PFDaxNTau\ maturities
+          ($\tau=\PFTauA,\,\PFTauB,\,\PFTauC,\,\PFTauD,\,\PFTauE$ yr), spot $S_0=\PFSpot$
+          --- recover a \gold{risk-neutral density of the index} at any horizon out to the
+          longest quoted expiry.
+    \item No historical prices, no time-series model, no forecast: one day of prices, the spot and
+          the rate.
+    \item By Breeden--Litzenberger, if $C(T,K)$ are the call prices of a model with no static
+          arbitrage,
           \[
             f_\tau(K) \;=\; e^{r\tau}\,\frac{\partial^2 C}{\partial K^2}(\tau,K)
-          \]
-          is the risk-neutral density of $S_\tau$ --- for \gold{every} $\tau$ the surface is
-          defined at, not only the \FDnmat\ that happened to be quoted.
-    \item \red{Three things must then be shown:} the second derivative is extracted
-          correctly; the density is consistent with the model's own dynamics; and it stands
-          up against what the index actually did.
+          \]%
+          is the risk-neutral density of $S_\tau$, read off the calibrated surface at \gold{every}
+          $\tau$ it covers, not only the \PFDaxNTau\ quoted. The network does not enforce this: far
+          below the quotes it fails slightly (Figure~\ref{fig:ivs}).
+    \item \red{Five questions, one figure each:}
+          \begin{itemize}\scriptsize
+            \item why the NN density is needed on real quotes (Figure~\ref{fig:dax});
+            \item whether the price surface and the learned local-volatility model are internally
+                  consistent (Figure~\ref{fig:self});
+            \item whether the NN density retains the smile (Figure~\ref{fig:ivs});
+            \item what it says beyond Black--Scholes (Figure~\ref{fig:bsb});
+            \item whether its asymmetry has the sign of the realised path's, as a shape comparison
+                  only (Figure~\ref{fig:real});
+            \item with a controlled i.i.d.-noise test and an extraction check in the appendix
+                  (Figures~\ref{fig:synth}, \ref{fig:ext}).
+          \end{itemize}
   \end{itemize}
 \end{frame}
 
@@ -183,172 +209,125 @@
     \item \gold{Close the loop.} Training is self-consistent: the same network supplies the
           Dupire local volatility
           $\sigma^2_{\mathrm{loc}}=2(\partial_TC+rK\partial_KC)/(K^2\partial^2_KC)$, and the
-          price surface must satisfy the Dupire PDE it implies.
+          price surface is trained to satisfy the Dupire PDE it implies (checked in
+          Figure~\ref{fig:self}).
     \item \gold{Differentiate.} $\partial^2C/\partial K^2$ comes from nested automatic
           differentiation of the calibrated surface --- analytic in the network, evaluated
-          at any $(\tau,K)$, with no interpolation between quoted expiries.
+          at any $(\tau,K)$, with no interpolation between quoted expiries (outside the quoted
+          strikes this is extrapolation).
   \end{enumerate}
   \vspace{0.4ex}
-  {\scriptsize Rate $r=\FDrate$; $K_{\max}$, $T_{\max}$ derived from the quotes, not set by hand.}
+  {\scriptsize Rate $r=\PFRate$; $K_{\max}$, $T_{\max}$ derived from the quotes, not set by hand.}
 \end{frame}
 
 % ============================================================
-% 3. HERO
-% ============================================================
-\begin{frame}{One calibration $\rightarrow$ a density at every horizon}
-  \centering
-  \includegraphics[width=\figw\linewidth]{fig1_evolution.pdf}
-  \figcap{Figure 1.}{The risk-neutral density of the DAX implied by the \FDdate\
-    calibration, shown (a) at \FDnTauDense\ maturities spanning the quoted range
-    $\tau\in[\FDtaulo,\FDtauhi]$ yr, coloured by $\tau$, and (b) as the corresponding
-    quantile fan against the forward $S_0e^{r\tau}$. The intermediate curves are not
-    interpolated between fitted densities: each is read directly off the one calibrated
-    surface, which is what makes a forward-looking distribution available at horizons that
-    were never quoted. The distribution widens with $\tau$ and carries a heavier left tail
-    than right --- the equity-index skew, recovered without being imposed.
-    \red{Caveat:} the axis stops at the longest quoted expiry; nothing is extrapolated in
-    $\tau$.}
-\end{frame}
-
-% ============================================================
-% 3b. Why the quotes cannot simply be differenced
+% 3-7. One frame per main figure, paper order: F1 ... F5.
+%      Double-column figures (7.0 in): figure width and caption font chosen per frame.
+%      Single-column figure (3.4 in): figure left, caption right.
+%      Every caption is the full single-source caption; \pfigcap is called once per figure.
 % ============================================================
 \begin{frame}{Why not just difference the quotes?}
   \centering
-  \includegraphics[width=\figw\linewidth]{fig2_quotes.pdf}
-  \figcap{Figure 2.}{Breeden--Litzenberger applied \emph{directly} to the quoted call
-    prices, with no surface in between: a three-point second difference on the quoted
-    strike ladder (stems), against the density from the fitted surface (curve), at the two
-    maturities with the most quotes. The ladder is spaced $\FDqDKlo$--$\FDqDKhi$ index
-    points and the prices are rounded to the nearest $0.01$, so the second difference is
-    dominated by where the rounding happens to put a kink: it spikes to
-    $\FDqRatioLo$--$\FDqRatioHi\times$ the true peak, collapses to zero between spikes, and
-    goes \red{negative} at $\FDqNegTot$ of $\FDqIntTot$ interior strikes
-    ($\FDqNegLo$--$\FDqNegHi$ per maturity) --- a negative probability density. This is why
-    a smooth arbitrage-free surface must be fitted first, and why the finite-difference
-    check on the next slide is applied to that surface rather than to these prices.}
+  \includegraphics[width=0.875\linewidth]{F1_dax_rawfd.pdf}%
+  \pfigcap[\tiny]{fig:dax}{\PFcapDax}
 \end{frame}
 
-% ============================================================
-% 4. Extraction correctness
-% ============================================================
-\begin{frame}{Is the second derivative right?}
+\begin{frame}{Do price and volatility tell the same story?}
   \centering
-  \includegraphics[width=\figw\linewidth]{fig3_extraction.pdf}
-  \figcap{Figure 3.}{$\partial^2C/\partial K^2$ at each quoted maturity, read two
-    independent ways, \gold{both applied to the fitted surface, not to the quoted prices}:
-    the pipeline's nested automatic differentiation (colour) and a three-point central
-    difference of the network's own call output at $K\pm\FDhfd$ (black dashed), each
-    normalised by its own peak; the strip below shows the residual against the float32 stencil floor
-    $4\varepsilon_{32}|C|/h^{2}$ (dotted). The two agree to $\FDworstScale$ of peak at
-    worst, and away from the money the residual \emph{is} that floor --- no numerical
-    headroom remains. The excursion at the money exceeds it by $\FDpeakOverEnv\times$
-    and is genuine $h^{2}C''''/12$ truncation.
-    \red{Caveat:} both routes read the same weights, so this tests the extraction, not the
-    calibration; outside the shaded trained range both extrapolate.}
+  \includegraphics[width=0.70\linewidth]{F2_selfconsistency.pdf}%
+  \pfigcap[\tiny]{fig:self}{\PFcapSelf}
 \end{frame}
 
-% ============================================================
-% 5. Step-size sweep
-% ============================================================
-\begin{frame}{The step size is chosen, not guessed}
+\begin{frame}{Does the density keep the calibrated smile?}
   \centering
-  \includegraphics[width=\figw\linewidth]{fig4_stepsize.pdf}
-  \figcap{Figure 4.}{(a) Mean disagreement between the finite-difference and automatic
-    derivatives against the step $h$, per maturity and pooled. The curve is the classical
-    U: the left branch has fitted log--log slope $\FDslopeRound$ against the $-2$ predicted
-    by float32 round-off, the right branch $\FDslopeTrunc$ against the $+2$ predicted by
-    $h^{2}$ truncation. Recovering both exponents from a trained network is what licenses
-    reading the minimum at $h=\FDhstar$ as numerically optimal rather than tuned, and
-    confirms the residual in Figure 3 is numerical, not structural. (b) Mass retained on
-    $K\in[\FDKlo,\FDKhi]$, worst $\FDmassWorst$; the density mean reproduces the forward to
-    $\FDfwdErr$. \red{Caveat:} the density is mildly negative on up to $\FDnegPct$ of grid
-    points, all in the extrapolated tail outside the quoted strikes (worst excursion
-    $\FDminFpct$ of peak) --- a convexity violation where there are no quotes.}
+  \includegraphics[width=0.66\linewidth]{F3_ivsmile.pdf}%
+  \pfigcap[\tiny]{fig:ivs}{\PFcapIvs}
 \end{frame}
 
-% ============================================================
-% 6. Against the realised path
-% ============================================================
-\begin{frame}{Against what the index actually did}
+\begin{frame}{What the smile means in probabilities}
   \centering
-  \includegraphics[width=\figw\linewidth]{fig5_realised.pdf}
-  \figcap{Figure 5.}{The realised DAX path over the \FDwinN\ trading days from
-    \FDwinStart\ to \FDwinEnd\ (red), discounted and standardised exactly as in
-    N.~Privault's script, against the model's risk-neutral densities at the \FDnmat\ quoted
-    maturities (colour): (a) densities at a common bandwidth $h=\FDbandwidth$ taken from
-    the coarser series, each variance-corrected to s.d.\ 1 so widths are comparable;
-    (b) the bandwidth-free normal-quantile view, where a Gaussian is exactly the
-    $45^\circ$ line and curvature is skew. Both are clearly left-skewed and depart from the
-    Gaussian in the same direction: realised skew $\FDhisSkew$ against $\FDoursSkewLo$ to
-    $\FDoursSkewHi$. \red{This compares a risk-neutral
-    ($\mathbb{Q}$) density against one realised path ($\mathbb{P}$)} --- different objects
-    under different measures, $n=1$ on the $\mathbb{P}$ side, no change of measure applied
-    --- so shape agreement is \emph{suggestive, not a formal test}. Second caveat: the same
-    comparison in log space is not usable, since moving the left grid edge between two
-    windows that both retain $\ge\FDmassFair$ of the mass shifts the log skew by
-    $\FDfairLog$ but the level skew by only $\FDfairLevel$ ($\FDfairRatio\times$), so the
-    log statistic reports where the grid was cut.}
+  \includegraphics[width=0.86\linewidth]{F4_bsbench.pdf}%
+  \pfigcap[\tiny]{fig:bsb}{\PFcapBsb}
+\end{frame}
+
+\begin{frame}{Against the path the index actually took}
+  \begin{columns}[c]
+    \begin{column}{0.33\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{F5_realised.pdf}%
+    \end{column}
+    \begin{column}{0.64\linewidth}
+      \pfigcap[\scriptsize]{fig:real}{\PFcapReal}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % ============================================================
-% 7. Self-consistency
-% ============================================================
-\begin{frame}{Two independent routes to the same density}
-  \centering
-  \includegraphics[width=\figw\linewidth]{fig6_selfconsistency.pdf}
-  \figcap{Figure 6.}{The analytic density $e^{r\tau}\partial^2C/\partial K^2$ (dashed)
-    against a Monte Carlo reprice of the \emph{same} surface under its own local volatility
-    $\sigma_{NN}$ (black; $\FDmcPaths$ antithetic paths, $\FDmcSteps$ Euler steps), with the
-    $\pm2$ MC standard-error band shaded. The two are obtained by genuinely different
-    operations --- one differentiates the price surface twice in strike, the other simulates
-    the SDE that surface implies and never sees the prices --- so agreement is an
-    internal-consistency check, not a restatement. They agree to a Kolmogorov--Smirnov
-    distance of $\FDksWorst$ at worst across all \FDnmat\ maturities, and the simulated
-    forward matches $S_0e^{r\tau}$ to $\FDmartWorst$. \red{Caveat:} at the shortest maturity
-    the analytic density is $\FDsdGapShort$ wider than the reprice, and refining the Euler
-    step $\FDdtRefine\times$ closes only $\FDdtClosed$ of that gap, so part is time
-    discretisation and part a real disagreement at short $\tau$.}
-\end{frame}
-
-% ============================================================
-% 8. Closing
+% 8. The claim, in two frames (both \small): what is obtained and how it checks out, then what it
+%    says and what it is not.
 % ============================================================
 \begin{frame}{The claim}
   \small
   \begin{itemize}
-    \item From \gold{one day} of quoted option prices --- \FDnquotes\ calls on \FDdate\ ---
-          we recover a \gold{full forward-looking probability density} of the DAX at any
-          horizon out to the longest quoted expiry, using no historical prices and no
-          forecasting model.
-    \item It follows from no-arbitrage structure alone, via a calibrated Dupire surface
-          whose boundary behaviour is built into the ansatz rather than fitted.
-    \item It survives the checks that matter: extraction correct to $\FDworstScale$ of
-          peak, with both theoretical error exponents recovered ($\FDslopeRound$,
-          $\FDslopeTrunc$); self-consistent with its own dynamics to
-          $\mathrm{KS}=\FDksWorst$; and its shape matches what the index did, in the one
-          sense a single realised path can support.
-    \item \red{What it is not:} a $\mathbb{P}$-measure forecast. It is the market's
-          risk-neutral view on \FDdate\ --- exactly what is wanted for pricing and hedging,
-          and what must be adjusted for a risk premium before being read as a prediction.
+    \item From \gold{one day} of prices (\PFNCalls\ calls on \PFQuoteDate) the calibrated surface
+          gives a \gold{risk-neutral density at every horizon} out to the longest quoted expiry,
+          with no historical prices.
+    \item Second differences of the reported prices give no usable density at this strike spacing;
+          the NN density is one smooth estimate, non-negative inside the quoted strikes
+          (Figure~\ref{fig:dax}).
+    \item The NN density and the terminal law of the simulated learned local-volatility model are
+          close at every maturity: a difference is resolved at $\tau=\PFTauA$ and, less strongly,
+          at $\tau=\PFTauB$; single runs do not clearly resolve one at $\tau\ge\PFTauC$, and
+          pooling all paths suggests a small systematic difference at every maturity
+          (Figure~\ref{fig:self}).
+    \item Calls reconstructed from the NN density reproduce the calibrated surface to float32 noise;
+          the remaining misfit to the market smile is inherited from the in-sample calibration
+          (Figure~\ref{fig:ivs}).
+    \item With a known density and i.i.d.\ implied-volatility noise only, calibration acts as a
+          robust regulariser (Figure~\ref{fig:synth}); the numerical check of the derivative
+          extraction (Figure~\ref{fig:ext}) tests the extraction only.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What it says, and what it is not}
+  \small
+  \begin{itemize}
+    \item The NN density puts more probability on a fall below $0.8F_T$ than Black--Scholes at the
+          market at-the-money-forward volatility, clearest at the intermediate accepted
+          maturities; at $\tau=\PFTauE$ it equals a \PFBsbExcessVolE-vol-point change of that
+          volatility, and at $\tau=\PFXBsbFootTau$ it rests on extrapolation; first differences of
+          the quotes alone show the excess at the intermediate maturities; no right-tail claim
+          (Figure~\ref{fig:bsb}).
+    \item It shares negative asymmetry with the realised path, as a shape comparison only: the
+          realised window runs \PFRealisedMonthsPast\ months past the longest expiry
+          (Figure~\ref{fig:real}).
+    \item Outside the quoted strikes the NN density is extrapolated, and far below the quotes the
+          network's implied distribution function is slightly negative (down to \PFIvsArbQminA): a
+          static-arbitrage violation (Figures~\ref{fig:dax}, \ref{fig:ivs}).
+    \item \red{What it is not}: a $\mathbb{P}$-measure forecast, an out-of-sample test, or a
+          validation of the NN density against a known truth on market data.
   \end{itemize}
 \end{frame}
 
 % ============================================================
-% Appendix
+% Appendix: A1 (double column), A2 (single column)
 % ============================================================
-\begin{frame}{Appendix --- where the two densities differ}
+\begin{frame}{Appendix: accuracy under i.i.d.\ noise}
   \centering
-  \includegraphics[width=\figw\linewidth]{figA1_residual.pdf}
-  \figcap{Figure A1.}{Companion to Figure 6. Top: the analytic-minus-reprice density
-    residual against the $\pm2$ MC standard-error band. Bottom: implied volatility on the
-    quoted strikes, from the network's call prices and from the reprice. The residual is
-    structured rather than noisy --- up to $\FDoutBandWorst$ of the grid lies outside twice
-    the MC error at the shortest maturity --- but small in the terms that matter for
-    pricing: the implied-volatility disagreement is $\FDivWorst$ vol points at the shortest
-    maturity and at most $\FDivRest$ at every other one. The shortest maturity is where the
-    Euler discretisation is coarsest relative to $\tau$, consistent with the $\mathrm{d}t$
-    refinement reported in Figure 6.}
+  \includegraphics[width=0.96\linewidth]{A1_synth_benchmark.pdf}%
+  \pfigcapA[\tiny]{fig:synth}{\PFcapSynth}
+\end{frame}
+
+\begin{frame}{Appendix: is the second derivative extracted correctly?}
+  \begin{columns}[c]
+    \begin{column}{0.46\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{A2_extraction_check.pdf}%
+    \end{column}
+    \begin{column}{0.50\linewidth}
+      \pfigcapA[\scriptsize]{fig:ext}{\PFcapExt}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}

@@ -245,6 +245,12 @@ $k$-dependence, exactly as it did for (3.9). Monotonicity (a "vertical
 spread" no-arbitrage condition, distinct from the calendar and butterfly
 conditions WSPG25 names explicitly) is not structurally enforced by either
 ansatz; it is left to emerge from fitting genuinely monotone market data.
+In the DAX calibration the companion lower slope bound,
+$\partial\pi^{\mathrm c}_\theta/\partial K\ge-\mathrm e^{-rT}$, is not fully
+respected in the far extrapolated left tail: there the implied distribution
+function $1+\mathrm e^{rT}\,\partial\pi^{\mathrm c}_\theta/\partial K$ is slightly
+negative (down to $-3\times10^{-4}$) at every maturity, entirely below the
+quoted strikes (Figure 3).
 This derivation only ever claimed to fix the one boundary that has a closed
 form — and, as Section 5 shows, that turns out to be exactly the boundary
 that matters for the next step.
@@ -318,8 +324,8 @@ The far-tail term in (D.14), by contrast, is genuinely only *approximate* in
 this framework: $k=1$ is a finite cutoff standing in for $K\to\infty$
 (Section 1), so in practice $\int_0^{K_{\max}}f_T\,\mathrm dK$ falls slightly
 short of 1 by whatever tail mass lies beyond the largest quoted strike. This
-is exactly what the retained-mass check in `journal_forward_density.pdf`
-(Figure 4b) is measuring — worst case $0.9995$ over $K\in[100,15000]$ — and
+is exactly what the retained-mass check
+(recorded in the notes to Appendix Figure A2 in `paper_figures/FIGURES.md`; it is not a plotted panel and is not in `journal_forward_density.pdf`) is measuring — worst case $0.9995$ over $K\in[100,15000]$ — and
 this derivation shows precisely what that $0.05\%$ residual *is*: not a
 symptom of the boundary fix being incomplete, but the honest, separately
 -bounded cost of truncating an infinite integral at a finite $K_{\max}$.
@@ -329,15 +335,18 @@ symptom of the boundary fix being incomplete, but the honest, separately
 WSPG25 opens by rejecting exactly this move for $\sigma$: applying (1.2)'s
 finite differences directly to sparse, unevenly-spaced market quotes is
 unstable, because dividing a noisy numerator by a small, noisy $\partial^2\pi/\partial K^2$
-amplifies error. The identical failure mode reappears one derivative order
-higher if (D.12) is applied to the *raw quoted prices* instead of a
-calibrated surface: with only $N\sim200$ quotes per maturity, the three-point
-second difference on the strike ladder is dominated by rounding in the
-quoted prices (to the nearest 0.01 index point) and by the ladder's uneven
-spacing, and it goes **negative** at a meaningful fraction of interior
-strikes — 6–25% per maturity, empirically, in
-`journal_forward_density.pdf`'s Figure 2 — which is not merely inaccurate,
-it is not a density at all. This is why a smooth, self-consistently
+amplifies error. The same failure reappears one derivative order higher if
+(D.12) is applied to the *raw quoted prices* instead of a calibrated surface.
+On synthetic quotes with injected noise it is exactly the amplification just
+described (Figure A1). On the DAX quotes it takes a different form: there are
+only 217 call quotes (31–62 per maturity) on an uneven strike ladder; the prices are
+quoted to 0.001 index point and the quoted price curve is piecewise linear in
+$K$ over long stretches, so the three-point second difference on the strike
+ladder is a set of isolated spikes separated by values indistinguishable from
+zero; 36 of 207 interior raw-FD estimates are slightly negative, but none exceeds the bound induced by quoted-price precision
+(`journal_forward_density.pdf`'s Figure 1). The raw second difference fails as a
+density because it is not smooth, not because it carries large negative
+values. This is why a smooth, self-consistently
 calibrated $\tilde\varphi$ has to come *first*: (D.12)–(D.13) are only
 usable once differentiability is bought by calibration rather than assumed
 of the raw data, which is the same reason WSPG25 built $\pi_\theta$ and
@@ -386,7 +395,7 @@ $$h^\star=\Big(\frac{48\,\varepsilon_{32}|\tilde\varphi|}{|\partial^4\tilde\varp
 obtained by minimizing the sum of (D.16) and (D.17). This is exactly the
 U-shaped curve and the fitted exponents ($-1.97$ against a predicted $-2$;
 $+1.90$ against a predicted $+2$) reported for the step-size sweep in
-`journal_forward_density.pdf` — the empirical fit is a confirmation of
+`journal_forward_density.pdf` (Figure A2) — the empirical fit is a confirmation of
 (D.16)–(D.18), not an independent phenomenon. Away from the money the
 residual sits at the roundoff floor (D.17) itself, with no headroom left to
 improve; only at the money does the true fourth derivative
@@ -414,8 +423,9 @@ Both routes start from the calibrated pair and never touch the market again.
 Their disagreement is a direct, quantitative readout of how close
 $f_{\mathrm{dup}}$ actually got to zero — which is precisely what the
 Kolmogorov–Smirnov distance between the two densities in
-`journal_forward_density.pdf` (worst case $0.0047$ across five maturities)
-is measuring. A large gap here would mean the training's own regularizer,
+`journal_forward_density.pdf` is measuring. The result is
+close agreement at every maturity, with a small residual at $\tau = 0.123$ resolved above the Monte Carlo sampling reference (Figure 2).
+A large gap here would mean the training's own regularizer,
 $L_{\mathrm{dup}}$, had not converged well; it says nothing about whether
 the calibration matches the *market*.
 
