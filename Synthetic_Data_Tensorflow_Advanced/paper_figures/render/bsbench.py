@@ -5,17 +5,20 @@
     vol (grey dashed); the thin vertical line marks the downside threshold 0.8 F_T.  The wing
     x > x_dotted_from (K >= 7200, the start of the upside shortfall of Figure 3: from there on every
     quoted strike has an NN call price at least 33% below the market price) is a light hatched span
-    behind the curves.  Dotting is reserved, package-wide, for strikes outside the quoted range, so
-    there is no dotted line anywhere in this panel.
+    behind the curves; it stops a little below the legend box, so that no hatch lies under the box and
+    no hatch edge coincides with an edge of the box (see WING_GAP_PT).  Dotting is reserved,
+    package-wide, for strikes outside the quoted range, so there is no dotted line anywhere in this panel.
 (b) Q(S_T < 0.8 F_T) in percent against maturity.  Blue: NN (digital identity
     1 + e^{r tau} dC_NN/dK at K = 0.8 F_T); grey dashed: Black-Scholes.  Black brackets, drawn a little
     to the right of the markers: the model-free bracket of the same probability from first differences
     of the quoted call prices (a vertical bar with caps; a short horizontal tick where the two
     neighbouring differences coincide; a cap with a downward arrow where 0.8 F_T lies below the first
-    midpoint and only an upper bound exists).  A maturity that failed a predefined acceptance test
-    (tau = 0.123: poor wing fit near the threshold) is an open marker with no line through or to it
-    and a grey bracket.  The dagger marks the tau = 0.2 point whose threshold lies below the lowest
-    quoted strike (footnote in the caption).
+    midpoint and only an upper bound exists; the legend has an entry for that glyph).  A maturity that
+    failed an acceptance test (tau = 0.123: poor wing fit near the threshold) is an open marker with no
+    line through or to it and a grey bracket of the same glyph as the black ones; its quoted bracket
+    is only 0.09 percentage points tall, below the pen width on the page, so it reads as a short tick.
+    The dagger marks the tau = 0.2 point whose threshold lies below the lowest quoted strike (footnote
+    in the caption).
 
 Maturities are written tau everywhere (panel text, the maturity axis, tick labels); T appears only in
 S_T and F_T (the discount exponent is e^{r tau}).
@@ -25,7 +28,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import FancyArrowPatch, Patch
 from matplotlib.ticker import FormatStrFormatter, MultipleLocator
 
 from paper_figures import data_io as D
@@ -47,11 +50,14 @@ BR_DX = 0.04                                    # brackets sit this far (years) 
 BR_CAP_PT = 5.0                                 # width of a bracket cap (points)
 BR_LW = 0.7                                     # bar and cap line width
 UB_ARROW_PT = 8.0                               # cap-to-arrow-tip length of an upper-bound glyph (points)
+UB_ARROW = dict(arrowstyle="<|-", lw=BR_LW, shrinkA=0.0, shrinkB=0.0, mutation_scale=6.0)   # its arrow (plot and legend)
+WING_GAP_PT = 2.0                               # panel (a): the hatched wing stops this far below the legend box
 LEGEND_B_HANDLEHEIGHT = 1.1                     # the bracket glyph needs a taller handle box than a line
 LINE_LABEL = r"$0.8F_T$"
 LINE_LABEL_Y = 0.60                             # top of the 0.8 F_T label, as a fraction of the panel height
-EXCLUDED_LABEL = "excluded (fails fit tolerance)"
+EXCLUDED_LABEL = "excluded (open; grey bracket)"
 BRACKET_LABEL = "quote first differences (bracket)"
+UPPER_BOUND_LABEL = "upper bound only"           # panel (b): the cap with a downward arrow (tau = 0.2)
 DIGITAL_LABEL = "NN (digital identity)"          # panel (b)
 XLABEL_A = r"$x=\log(S_T/F_T)$"
 YLABEL_B = r"$Q(S_T<0.8F_T)$ (%)"
@@ -91,17 +97,45 @@ class _BracketHandler(HandlerBase):
         return [Line2D([x, x], [yc - half, yc + half], transform=trans, **_bracket_style("k"))]
 
 
-def _hatched_wing(ax, lo, hi, color):
-    """Unfilled hatched vertical span without an outline (hatch width fixed at creation)."""
+class _UpperBoundHandler(HandlerBase):
+    """Legend glyph of an upper bound: a cap with the arrow of the plot pointing down from it.
+
+    The same style as the arrow in the plot (UB_ARROW, black); the glyph spans the handle box top to bottom,
+    like the bar of the bracket glyph, so it is a little shorter than the arrow in the plot (UB_ARROW_PT)."""
+
+    def create_artists(self, legend, orig_handle, xdescent, ydescent, width, height, fontsize, trans):
+        x = -xdescent + 0.5 * width
+        top = -ydescent + height - 0.5 * BR_LW                  # the cap and the arrow tip stay inside the box
+        tip = -ydescent + 0.5 * BR_LW
+        cap = Line2D([x], [top], transform=trans, **{**_bracket_style("k"), "ls": "none"})
+        arrow = FancyArrowPatch((x, tip), (x, top), transform=trans, color="k", **UB_ARROW)
+        return [cap, arrow]
+
+
+def _hatched_wing(ax, lo, hi, color, top):
+    """Unfilled hatched vertical span without an outline, from the bottom of the panel up to `top` (an axes
+    fraction); the hatch width is fixed at creation."""
     with matplotlib.rc_context({"hatch.linewidth": HATCH_LW}):
-        return ax.axvspan(lo, hi, fill=False, edgecolor=color, hatch=HATCH, linewidth=0, zorder=0.6)
+        return ax.axvspan(lo, hi, ymin=0.0, ymax=top, fill=False, edgecolor=color, hatch=HATCH, linewidth=0,
+                          zorder=0.6)
+
+
+def _wing_top(ax, legend):
+    """Height (axes fraction) at which the hatched wing stops: WING_GAP_PT below the legend box.
+
+    Run to the top of the panel behind the opaque legend box, the hatch is clipped at the same edges as the
+    box (the panel's top and right edges); a PDF viewer then composites the antialiased edge pixels so that the
+    stroke ends show through as a row of dashes above the legend and a column of dots at its right.  With no
+    hatch behind the box and no coincident edge there is nothing to show through."""
+    fig = ax.figure
+    box = legend.get_window_extent(fig.canvas.get_renderer())
+    return (box.y0 - WING_GAP_PT * fig.dpi / 72.0 - ax.bbox.y0) / ax.bbox.height
 
 
 def _panel_a(ax, arrays, meta):
     pa = meta["panel_a"]
     x, g_rec, g_bs = arrays["a_x"], arrays["a_g_rec"], arrays["a_g_bs"]
     nn, grey = S.ROLE["nn"], S.ROLE["zero"]["color"]
-    _hatched_wing(ax, pa["x_dotted_from"], pa["x_hi"], grey)           # the misfit wing, behind the curves
     ax.axvline(pa["x_alpha"], **S.ROLE["zero"], zorder=1)
     ax.plot(x, g_bs, **S.ROLE["bs"], zorder=2)
     ax.plot(x, g_rec, **nn, zorder=3)                                  # solid over the whole range
@@ -116,11 +150,12 @@ def _panel_a(ax, arrays, meta):
     ax.set_ylabel(r"Density of $x$")
     with matplotlib.rc_context({"hatch.linewidth": HATCH_LW}):
         wing = Patch(fill=False, edgecolor=grey, hatch=HATCH, linewidth=0)
-    # a white legend box: the hatch of the wing would otherwise run through the legend text
-    ax.legend([Line2D([], [], **nn), Line2D([], [], **S.ROLE["bs"]), wing],
-              [S.LABELS["nn_density"], S.LABELS["bs"], wing_label(pa)], loc="upper right",
-              borderaxespad=0.0, handlelength=1.8, frameon=True, framealpha=1.0, facecolor="white",
-              edgecolor="none", fancybox=False, borderpad=0.4)
+    # an opaque white legend box (a safeguard: the wing stops below it, so no hatch should reach the text)
+    leg = ax.legend([Line2D([], [], **nn), Line2D([], [], **S.ROLE["bs"]), wing],
+                    [S.LABELS["nn_density"], S.LABELS["bs"], wing_label(pa)], loc="upper right",
+                    borderaxespad=0.0, handlelength=1.8, frameon=True, framealpha=1.0, facecolor="white",
+                    edgecolor="none", fancybox=False, borderpad=0.4)
+    _hatched_wing(ax, pa["x_dotted_from"], pa["x_hi"], grey, _wing_top(ax, leg))   # the misfit wing, behind the curves
     S.panel_label(ax, "(a)")
 
 
@@ -142,8 +177,7 @@ def _brackets(ax, tau, accepted, lo, hi, ub):
             artists += ax.plot([x], [u], zorder=3.5, **{**_bracket_style(colour), "ls": "none"})
             artists.append(ax.annotate(
                 "", xy=(x, float(u)), xycoords="data", xytext=(0.0, -UB_ARROW_PT), textcoords="offset points",
-                arrowprops=dict(arrowstyle="<|-", color=colour, lw=BR_LW, shrinkA=0.0, shrinkB=0.0,
-                                mutation_scale=6.0), zorder=3.5, annotation_clip=False))
+                arrowprops={**UB_ARROW, "color": colour}, zorder=3.5, annotation_clip=False))
     return artists
 
 
@@ -171,13 +205,17 @@ def _panel_b(ax, arrays, meta):
     ax.set_xlabel(XLABEL_B)
     ax.set_ylabel(YLABEL_B)
     bracket = Line2D([], [], **_bracket_style("k"))
+    upper = Line2D([], [], **{**_bracket_style("k"), "ls": "none"})       # a cap; its handler adds the arrow
+    # The upper-bound entry is last: put under the bracket entry instead, the long "excluded" label would end
+    # beside the cap of the tau = 0.603 bracket (1.8 pt of clearance; the legend ink must keep 2 pt).
     handles = [Line2D([], [], **nn, marker="o", ms=MS_FILLED, mew=0),
                Line2D([], [], **bs, marker="o", ms=MS_BS, mew=0),
                bracket,
-               Line2D([], [], **excl)]
-    ax.legend(handles, [DIGITAL_LABEL, S.LABELS["bs"], BRACKET_LABEL, EXCLUDED_LABEL], loc="upper left",
-              borderaxespad=0.4, handlelength=1.8, handleheight=LEGEND_B_HANDLEHEIGHT,
-              handler_map={bracket: _BracketHandler()})
+               Line2D([], [], **excl),
+               upper]
+    ax.legend(handles, [DIGITAL_LABEL, S.LABELS["bs"], BRACKET_LABEL, EXCLUDED_LABEL, UPPER_BOUND_LABEL],
+              loc="upper left", borderaxespad=0.4, handlelength=1.8, handleheight=LEGEND_B_HANDLEHEIGHT,
+              handler_map={bracket: _BracketHandler(), upper: _UpperBoundHandler()})
     S.panel_label(ax, "(b)")
 
 

@@ -10,6 +10,10 @@ from paper_figures import data_io as D
 from paper_figures import manifest as M
 
 
+# archive: every test works in tmp_path
+pytestmark = pytest.mark.archive
+
+
 def _payload():
     rng = np.random.default_rng(7)
     f = rng.normal(size=(4, 5))

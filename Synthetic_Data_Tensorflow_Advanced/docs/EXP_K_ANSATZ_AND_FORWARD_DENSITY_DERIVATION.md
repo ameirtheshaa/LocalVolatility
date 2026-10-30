@@ -19,14 +19,20 @@ which the exact option price, its exact slope, and the exact mass of the
 recovered risk-neutral density can all be written down in closed form,
 without any calibration at all. Sections 1–2 recall the paper's setup and
 make this gap precise. Section 3 derives a replacement ansatz (`exp_k`) that
-hits the closed-form value *and* slope by construction. Sections 4–5 show
-that this is not a cosmetic fix: the closed-form slope is exactly what makes
-Breeden–Litzenberger applied to the calibrated surface integrate to a unit
-mass. Section 6 explains why this whole exercise — differentiating a
-*calibrated, smooth* surface rather than the raw quotes — is the same idea
-the paper already used for the volatility, one derivative order higher.
-Section 7 derives what each of the three validation checks in
-`journal_forward_density.pdf` actually establishes, and what it does not.
+hits the closed-form value *and* slope by construction. Sections 4–5 apply
+Breeden–Litzenberger to the calibrated surface and state what the slope fix
+does and does not give for the normalization of the resulting density. The
+exp_k ansatz fixes the K = 0 call value and slope, and hence the left-boundary
+contribution to density normalization, by construction. Unit mass follows
+when the far-tail call slope vanishes, which the ansatz does not enforce on
+its own; it also does not enforce C(K) → 0 as K → ∞. On the finite numerical
+grid, 0.9995–0.9996 of the density mass is retained. Section 6 explains why
+this whole exercise — differentiating a *calibrated, smooth* surface rather
+than the raw quotes — is the same idea the paper already used for the
+volatility, one derivative order higher. Section 7 sets out the evidence
+structure of `journal_forward_density.pdf` (Figures 1–5, A1, A2) and derives
+what the derivative-extraction check, the self-consistency comparison and the
+realised-path comparison establish, and what they do not.
 
 Throughout, equation numbers in parentheses like (3.9) refer to WSPG25
 itself; equations introduced here are numbered (D.1), (D.2), … .
@@ -189,8 +195,8 @@ left to be learned, and it happens to be the one with a closed form.
 
 We want a replacement $\tilde\varphi(k,t)$ that satisfies (D.2) and (D.5)
 *for every* value the network can take — i.e. structurally, not
-asymptotically — while keeping the same two properties (3.9) already gave
-us for free: an output that is automatically in $(0,1]$ (so
+asymptotically — while keeping the same two properties WSPG25's (3.9) already
+gave us for free: an output that is automatically in $(0,1]$ (so
 $\pi_\theta^{\mathrm c}\in(0,S_0]$, matching (2.3)), built from a single
 unconstrained network output so it stays as expressive as before.
 
@@ -203,7 +209,7 @@ softplus on $H$ itself — the softplus is applied explicitly by the ansatz,
 once, to the combination $a+kH$), and $a$ is a constant to be fixed in Step
 3. Since $\mathrm{softplus}>0$ always and $k\ge0$, the exponent $-kg(k,t)\le
 0$, so $\tilde\varphi\in(0,1]$ automatically, for *any* $H$ — the same
-boundedness (3.9) had, now from a single multiplicative structure instead of
+boundedness WSPG25's (3.9) had, now from a single multiplicative structure instead of
 a difference from 1.
 
 **Step 2 — check the value at $k=0$.** $\tilde\varphi(0,t)=\exp(0)=1$,
@@ -241,7 +247,7 @@ the first place (Section 1's remark on (3.1)); there is no closed form at
 $k=1$ to build in. Nor does (D.8) guarantee $\tilde\varphi$ is monotone
 decreasing in $k$ — differentiating again shows the sign of
 $\partial^2\tilde\varphi/\partial k^2$ still depends on $H$'s own
-$k$-dependence, exactly as it did for (3.9). Monotonicity (a "vertical
+$k$-dependence, exactly as it did for WSPG25's (3.9). Monotonicity (a "vertical
 spread" no-arbitrage condition, distinct from the calendar and butterfly
 conditions WSPG25 names explicitly) is not structurally enforced by either
 ansatz; it is left to emerge from fitting genuinely monotone market data.
@@ -252,8 +258,9 @@ function $1+\mathrm e^{rT}\,\partial\pi^{\mathrm c}_\theta/\partial K$ is slight
 negative (down to $-3\times10^{-4}$) at every maturity, entirely below the
 quoted strikes (Figure 3).
 This derivation only ever claimed to fix the one boundary that has a closed
-form — and, as Section 5 shows, that turns out to be exactly the boundary
-that matters for the next step.
+form — and, as Section 5 shows, that boundary fixes the left-boundary
+contribution to the normalization of the density in the next step; the
+far-tail slope is not enforced.
 
 ## 4. From a calibrated price surface to a density
 
@@ -295,40 +302,14 @@ globally differentiable $\tilde\varphi$ for $L_{\mathrm{dup}}$ to make sense
 that same object, differentiated once more, *is* the forward-looking
 density, off the shelf.
 
-## 5. Unit mass is a corollary of the slope fix, not a separate check
+## 5. Unit mass: the left-boundary slope is fixed; the far-tail slope is not enforced by the ansatz
 
 A density must integrate to 1. Using (D.12),
 
 $$\int_0^\infty f_T(K)\,\mathrm dK=\mathrm e^{rT}\Big[\frac{\partial\pi^{\mathrm c}}{\partial K}(K,T)\Big]_{K=0}^{K=\infty}
 =\mathrm e^{rT}\Big(\lim_{K\to\infty}\frac{\partial\pi^{\mathrm c}}{\partial K}(K,T)-\frac{\partial\pi^{\mathrm c}}{\partial K}(0,T)\Big). \tag{D.14}$$
 
-The far-tail limit vanishes because (D.3) shows
-$\partial\pi^{\mathrm c}/\partial K=-\mathrm e^{-rT}\mathbb P(S_T>K)\to0$ as
-$K\to\infty$ (assuming $\mathbb E[S_T]<\infty$, which the martingale property
-already gives). Substituting (D.4) for the remaining term,
-
-$$\int_0^\infty f_T(K)\,\mathrm dK=\mathrm e^{rT}\big(0-(-\mathrm e^{-rT})\big)=1. \tag{D.15}$$
-
-**The point of this computation is what it depends on.** Unit mass follows
-from exactly two ingredients: the far-tail slope vanishing, and the $K=0$
-slope equaling $-\mathrm e^{-rT}$. The second of these is precisely (D.5) —
-the quantity the `exp_k` ansatz now matches by construction (Section 3). A
-network trained under the *old* ansatz can only approach the right value at
-$K=0$ (D.7); it has no mechanism at all for approaching the right *slope*
-there, so the mass computed from (D.13) under the old ansatz has no reason
-to be close to 1 — the deficit in (D.7) shows up not as "slightly less
-density everywhere" but specifically as missing slope, hence missing mass,
-concentrated at the deep-in-the-money end.
-
-The far-tail term in (D.14), by contrast, is genuinely only *approximate* in
-this framework: $k=1$ is a finite cutoff standing in for $K\to\infty$
-(Section 1), so in practice $\int_0^{K_{\max}}f_T\,\mathrm dK$ falls slightly
-short of 1 by whatever tail mass lies beyond the largest quoted strike. This
-is exactly what the retained-mass check
-(recorded in the notes to Appendix Figure A2 in `paper_figures/FIGURES.md`; it is not a plotted panel and is not in `journal_forward_density.pdf`) is measuring — worst case $0.9995$ over $K\in[100,15000]$ — and
-this derivation shows precisely what that $0.05\%$ residual *is*: not a
-symptom of the boundary fix being incomplete, but the honest, separately
--bounded cost of truncating an infinite integral at a finite $K_{\max}$.
+The exp_k ansatz fixes the K = 0 call value and slope, and hence the left-boundary contribution to density normalization, by construction. Unit mass follows when the far-tail call slope vanishes, which the ansatz does not enforce on its own; it also does not enforce C(K) → 0 as K → ∞. On the finite numerical grid, 0.9995–0.9996 of the density mass is retained. (The retained mass is recorded in the notes to Appendix Figure A2 in `paper_figures/FIGURES.md`; it is not a plotted panel and is not in `journal_forward_density.pdf`.)
 
 ## 6. Why not just difference the quotes — the same lesson, one order higher
 
@@ -340,7 +321,7 @@ amplifies error. The same failure reappears one derivative order higher if
 On synthetic quotes with injected noise it is exactly the amplification just
 described (Figure A1). On the DAX quotes it takes a different form: there are
 only 217 call quotes (31–62 per maturity) on an uneven strike ladder; the prices are
-quoted to 0.001 index point and the quoted price curve is piecewise linear in
+reported to 0.001 index point and the quoted price curve is piecewise linear in
 $K$ over long stretches, so the three-point second difference on the strike
 ladder is a set of isolated spikes separated by values indistinguishable from
 zero; 36 of 207 interior raw-FD estimates are slightly negative, but none exceeds the bound induced by quoted-price precision
@@ -358,9 +339,23 @@ $\partial/\partial T$.
 ## 7. Validating a recovered density that no quoted price can check directly
 
 Nothing in the market gives a ground truth for $f_T(K)$ directly — there is
-no quoted "density." Three independent checks are used instead, each
-targeting a different possible point of failure, and it is worth deriving
-precisely what each one can and cannot rule out.
+no quoted "density." What is available instead is a set of checks, each aimed
+at a different possible point of failure and none of them a validation
+against a known density on market data; it is worth deriving precisely what
+each can and cannot rule out.
+
+**Evidence structure.** Figure 1: raw finite differences are unsuitable on
+the quotes. Figure 2: internal price–volatility consistency. Figure 3:
+density-to-price and implied-volatility reconstruction, with the calibration
+misfit inherited from the market fit. Figure 4: economic interpretation
+against Black–Scholes. Figure 5: qualitative comparison of realised and
+implied asymmetry. Figure A1: controlled synthetic robustness to noise.
+Figure A2: derivative-extraction check. Sections 7.1–7.3 below derive what
+Figure A2, Figure 2 and Figure 5 can and cannot establish.
+
+**Day count.** Maturities τ are ACT/365 year fractions (calendar days divided
+by 365). The realised-path code converts τ to calendar days with a 365.25-day
+year instead; that rule gives the same longest expiry, 21 June 2002.
 
 ### 7.1 Is the second derivative extracted correctly?
 
@@ -420,14 +415,16 @@ held exactly, they would coincide identically:
   calls and apply (D.12) to *that* reprice).
 
 Both routes start from the calibrated pair and never touch the market again.
-Their disagreement is a direct, quantitative readout of how close
-$f_{\mathrm{dup}}$ actually got to zero — which is precisely what the
-Kolmogorov–Smirnov distance between the two densities in
-`journal_forward_density.pdf` is measuring. The result is
-close agreement at every maturity, with a small residual at $\tau = 0.123$ resolved above the Monte Carlo sampling reference (Figure 2).
-A large gap here would mean the training's own regularizer,
-$L_{\mathrm{dup}}$, had not converged well; it says nothing about whether
-the calibration matches the *market*.
+The discrepancy between the NN density (price-curvature density) and the
+simulated local-volatility law measures their aggregate numerical
+disagreement. It contains residual price–volatility inconsistency, Monte Carlo
+sampling error, time-discretization error and density-processing effects; it
+is not a direct measurement of the Dupire residual alone. The
+Kolmogorov–Smirnov distance in `journal_forward_density.pdf` summarizes this
+discrepancy. The result is
+close agreement at every maturity, with a small residual at $\tau = 0.123$ resolved above the Monte Carlo sampling reference (Figure 2);
+the discrepancy does not disappear in the time-step check. The comparison says
+nothing about whether the calibration matches the *market*.
 
 ### 7.3 Comparing against what the index actually did
 
@@ -448,12 +445,17 @@ $\mathbb Q$-law only if there is no risk premium, i.e. $\mathbb P=\mathbb Q$,
 which is also generally false for an equity index. Two distinct assumptions
 would be needed for this comparison to be a formal goodness-of-fit test, and
 neither holds. What survives without either assumption is a much weaker,
-purely *qualitative* statement: if the calibrated $\mathbb Q$-density and the
-realized path's occupation measure are both, say, left-skewed by a similar
-order of magnitude, that is evidence the calibration is not producing an
-obviously unreasonable shape — a sanity check, not a hypothesis test. This is
-exactly the hedge `journal_forward_density.pdf`'s own caption places on
-Figure 5, and (D.19) is the reason it has to be there.
+purely *qualitative* statement. Both distributions exhibit negative asymmetry,
+but their detailed shapes and skewness magnitudes differ and depend on the
+realised observation window. The comparison is qualitative only: a check on
+the sign of the asymmetry, not a hypothesis test, a goodness-of-fit test or a
+forecast. In Figure 5 the realised window is aligned with the horizon of the
+implied densities, ending at the longest option expiry; that is the main
+comparison. A longer window that runs past that expiry (Figure S1, the planned
+supplementary figure) is a sensitivity result on the dependence on the
+observation window, not a second comparison. This is exactly the hedge
+`journal_forward_density.pdf`'s own caption places on Figure 5, and (D.19) is
+the reason it has to be there.
 
 ## 8. Summary
 
@@ -467,10 +469,27 @@ at all. Replacing it with (D.8), and fixing its one free constant to
 (D.10), reproduces both exactly, for every value the underlying network can
 take. Differentiating the resulting smooth surface twice more,
 Breeden–Litzenberger (D.12) turns a single day's calibration into a density
-at every horizon (D.13); the slope fix from Section 3 is exactly what makes
-that density integrate to 1 (D.15), up to a separately-bounded, honestly
-small far-tail truncation. What the resulting object *is* — the market's own
-risk-neutral view on that one calibration day, checked for internal
-consistency three independent ways — and what it is *not* — a real-world
-($\mathbb P$-measure) forecast — follows directly from which of the
-identities above needed no data to be true, and which did.
+at every horizon (D.13). The exp_k ansatz fixes the K = 0 call value and
+slope, and hence the left-boundary contribution to density normalization, by
+construction. Unit mass follows when the far-tail call slope vanishes, which
+the ansatz does not enforce on its own; it also does not enforce C(K) → 0 as
+K → ∞. On the finite numerical grid, 0.9995–0.9996 of the density mass is
+retained. The evidence for the NN density has the structure set out in
+Section 7, and none of it is a validation against a known density on market
+data: raw finite differences of the quotes are unsuitable as a density at
+this strike spacing (Figure 1); the price surface and the learned
+local-volatility model agree closely at every maturity, with a small residual
+at the shortest maturity that is an aggregate numerical disagreement, not a
+direct measurement of the Dupire residual alone (Figure 2); calls
+reconstructed from the NN density reproduce the calibrated surface, so the
+remaining misfit to the market is inherited from the calibration (Figure 3);
+the density admits an economic interpretation against Black–Scholes (Figure
+4); its asymmetry has the sign of the realised path's, as a qualitative
+comparison only (Figure 5, with Figure S1 as a sensitivity result on the
+realised window); a controlled synthetic benchmark shows robustness to i.i.d.
+noise (Figure A1); and the derivatives are extracted correctly (Figure A2).
+What the resulting object *is* — the market's own risk-neutral view on that
+one calibration day, checked for internal consistency and plausibility — and
+what it is *not* — a real-world ($\mathbb P$-measure) forecast — follows
+directly from which of the identities above needed no data to be true, and
+which did.

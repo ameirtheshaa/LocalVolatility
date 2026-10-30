@@ -32,6 +32,12 @@ from paper_figures.extract import dax_rawfd as X                    # noqa: E402
 from paper_figures.pfnumbers import dax_rawfd as N                  # noqa: E402
 from paper_figures.render import dax_rawfd as R                     # noqa: E402
 
+
+# Archive split: the data tests (they read data/dax_rawfd.* only) and the render tests carry
+# @pytest.mark.archive.  Every test that calls the extract (load_cache, analyse, _load_derivs, build,
+# run_inference), reads its source or reads the repository (pub3 stats, density_validation,
+# forward_test, the model directory) stays unmarked: dax_rawfd is not an archive command.
+
 KEY = "dax_rawfd"
 I_REP = M.TAUS.index(M.REP_TAU)
 
@@ -107,7 +113,8 @@ def test_saved_arrays_are_the_cached_arrays(saved, cache):
     # the NN price at the quotes reproduces the cache; the dense curve is the 5-point grid
     assert np.allclose(arrays["Cnn_q"], z[f"C_nn_at_quotes_{i}"], rtol=1e-6, atol=0)
     assert arrays["K_curve"].size == 1281
-    assert np.array_equal(arrays["K_curve"], 3600.0 + 5.0 * np.arange(1281))
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(arrays["K_curve"], 3600.0 + 5.0 * np.arange(1281), rtol=1e-14, atol=1e-15)
     idx = np.searchsorted(arrays["K_curve"], arrays["Kq"])
     assert np.array_equal(arrays["K_curve"][idx], arrays["Kq"])
     assert np.allclose(arrays["Cnn_curve"][idx], arrays["Cnn_q"], rtol=1e-6, atol=1e-8)
@@ -115,6 +122,7 @@ def test_saved_arrays_are_the_cached_arrays(saved, cache):
     assert meta["curve_range"] == [3600.0, 10000.0]
 
 
+@pytest.mark.archive
 def test_price_curve_and_density_are_one_surface(saved):
     arrays, meta = saved
     K, C = arrays["K_curve"], arrays["Cnn_curve"]
@@ -145,6 +153,7 @@ def test_raw_second_differences_and_bounds_recomputed_from_the_quotes(saved):
 
 
 # ---------------------------------------------------------------- the counts ----
+@pytest.mark.archive
 def test_headline_counts(saved):
     _, meta = saved
     p = meta["pooled"]
@@ -163,6 +172,7 @@ def test_headline_counts(saved):
         assert t["round"]["n_neg_beyond"] == 0 and t["n_neg_raw"] <= t["round"]["n_within"]
 
 
+@pytest.mark.archive
 def test_spike_ratios_and_price_fit_ranges(saved):
     _, meta = saved
     r = meta["ranges"]
@@ -174,6 +184,7 @@ def test_spike_ratios_and_price_fit_ranges(saved):
     assert (rep["n_neg_raw"], rep["round"]["n_within"], rep["round"]["n_pos_beyond"]) == (15, 30, 30)
 
 
+@pytest.mark.archive
 def test_nn_negativity_is_counted_per_region(saved):
     _, meta = saved
     for t in meta["per_tau"]:
@@ -188,6 +199,7 @@ def test_nn_negativity_is_counted_per_region(saved):
     assert 12.5 < meta["ranges"]["nn_neg_extrap_pct_max"] < 13.0
 
 
+@pytest.mark.archive
 def test_sensitivity_block_at_the_plotted_maturity(saved):
     _, meta = saved
     s = meta["sensitivity"]["rep"]
@@ -204,6 +216,7 @@ def test_sensitivity_block_at_the_plotted_maturity(saved):
     assert meta["sensitivity_delta_index_points"] == 1.0
 
 
+@pytest.mark.archive
 def test_longest_collinear_stretch_of_quotes(saved):
     arrays, meta = saved
     run = meta["rep"]["longest_run_within"]
@@ -236,6 +249,7 @@ def test_collinear_runs_are_straight_to_within_the_reporting_resolution_not_exac
 
 
 # --------------------------------------------------------- provenance / record ----
+@pytest.mark.archive
 def test_inference_record_exists_and_passed(saved):
     _, meta = saved
     inf = meta["inference"]
@@ -275,6 +289,7 @@ def test_extract_module_never_trains_and_imports_tensorflow_lazily():
 
 
 # ------------------------------------------------------------ numbers registry ----
+@pytest.mark.archive
 def test_numbers_registry_resolves_against_the_saved_meta(saved):
     _, meta = saved
     macros = [e["macro"] for e in N.ENTRIES]
@@ -302,6 +317,7 @@ def figure(saved):
     plt.close(fig)
 
 
+@pytest.mark.archive
 def test_axes_labels_vocabulary_and_no_titles(figure, saved):
     _, meta = saved
     axa, axb = figure.axes
@@ -312,8 +328,11 @@ def test_axes_labels_vocabulary_and_no_titles(figure, saved):
     assert {"(a)", "(b)", S.tau_label(M.REP_TAU)} <= texts
     vocab = set(S.LABELS.values())
     assert axa.get_legend() is not None and axb.get_legend() is not None
-    # one vocabulary for every figure: both legends use style.LABELS verbatim, with one name for the density
-    assert {t.get_text() for t in axa.get_legend().get_texts()} == {S.LABELS["market"], S.LABELS["nn_price"]} <= vocab
+    # one vocabulary for every figure, with one name for the density; the one local wording is panel (a)'s quoted prices:
+    # "Reported prices" like the caption (their source is not documented), R.LABEL_REPORTED, not the shared "Market quotes"
+    legend_a = [t.get_text() for t in axa.get_legend().get_texts()]
+    assert legend_a == ["Reported prices", S.LABELS["nn_price"]] and R.LABEL_REPORTED == "Reported prices"
+    assert set(legend_a) - {R.LABEL_REPORTED} <= vocab and "Market quotes" not in legend_a
     legend_b = [t.get_text() for t in axb.get_legend().get_texts()]
     assert legend_b == ["NN density", "Second difference of quotes", "  within rounding bound of zero"]
     assert set(legend_b) <= vocab
@@ -365,6 +384,7 @@ def _legend_hits(fig, ax, pad_px=2.0):
     return hits
 
 
+@pytest.mark.archive
 def test_each_legend_overlaps_nothing_and_stays_inside_the_quoted_range(figure):
     axa, axb = figure.axes
     assert _legend_hits(figure, axa) == [] and _legend_hits(figure, axb) == []
@@ -374,6 +394,7 @@ def test_each_legend_overlaps_nothing_and_stays_inside_the_quoted_range(figure):
         assert inv.transform([[bb.x1, bb.y1]])[0][0] <= M.QUOTED_RANGE[M.REP_TAU][1] + 1e-9
 
 
+@pytest.mark.archive
 def test_panel_b_shows_the_full_spikes_on_a_linear_axis(figure, saved):
     arrays, _ = saved
     axa, axb = figure.axes
@@ -390,6 +411,7 @@ def test_panel_b_shows_the_full_spikes_on_a_linear_axis(figure, saved):
     assert n_markers == arrays["Kq_int"].size == 60
 
 
+@pytest.mark.archive
 def test_only_role_colours_and_no_open_markers(figure):
     keys = ("color", "mec", "mfc", "facecolor", "edgecolor")
     allowed = {"#000000", "#ffffff"}
@@ -417,6 +439,7 @@ def test_only_role_colours_and_no_open_markers(figure):
     assert used <= allowed, sorted(used - allowed)
 
 
+@pytest.mark.archive
 def test_render_writes_pdf_and_png_at_the_manifest_size(tmp_path):
     pdf, png = R.render(out_root=tmp_path)
     assert os.path.basename(pdf) == "F1_dax_rawfd.pdf" and os.path.basename(png) == "F1_dax_rawfd.png"
@@ -429,6 +452,7 @@ def test_render_writes_pdf_and_png_at_the_manifest_size(tmp_path):
     assert open(png, "rb").read() == open(png2, "rb").read()
 
 
+@pytest.mark.archive
 def test_render_module_does_not_load_tensorflow():
     code = ("import sys; sys.path.insert(0, %r); import paper_figures.render.dax_rawfd as r; "
             "sys.exit(7 if 'tensorflow' in sys.modules else 0)" % M.ADV)
@@ -440,6 +464,7 @@ def test_render_module_does_not_load_tensorflow():
 
 
 # ===================================================================== revision round R2 ====
+@pytest.mark.archive
 def test_per_maturity_counts_for_the_caption(saved):
     """33 of 56 at tau = 0.123 ... 6 of 31 at tau = 0.871, and the macros that quote them."""
     _, meta = saved

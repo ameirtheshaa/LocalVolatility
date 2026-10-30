@@ -4,7 +4,9 @@
     Main: density from the curvature of the NN price surface (blue solid; dotted outside the
     trained strike range) against the density of the simulated local-vol model, the MEAN of 16
     independent runs (black dashed), both convolved with the same Gaussian kernel; light grey
-    band: +-2 s.d. across the runs, the sampling variability of ONE run.
+    band: +-2 s.d. across the runs, the sampling variability of ONE run.  The very light grey block
+    left of the trained strike range is labelled in the same legend ("outside trained range"); its
+    swatch is the colour of the block, not of the (darker) band.
     Residual strip (no panel letter): 100 (NN - simulation mean) / NN peak, in percent, as a thin
     blue line, with the bands centred at zero on the same scale -- light, +-2 s.d. of a single run;
     darker, +-2 s.d./4 = +-2 s.e. of the plotted mean.  At the 0.5% scale of the strip the s.e.
@@ -46,6 +48,7 @@ LABEL_RESID = r"NN $-$ simulation mean"                 # strip legend: the diff
 LABEL_BAND_SE = r"$\pm2$ s.e. of the {n}-run mean"       # strip legend: the dark band ({n} = number of runs)
 LABEL_BAND_SD_STRIP = r"$\pm2$ s.d., single run"         # strip legend: the light band
 YLABEL_STRIP = "Difference\n(% of peak)"
+LABEL_OUTSIDE = "outside trained range"                  # main legend: the shading outside the trained strikes
 LABEL_REF = "MC sampling reference (median to 95th pct.)"
 LABEL_REF_MEAN = "reference mean"
 
@@ -53,7 +56,7 @@ LABEL_REF_MEAN = "reference mean"
 BAND_SE_COLOUR = S.ROLE["zero"]["color"]
 RESID_LW = 0.8                          # the difference line of the strip
 ZERO_LW = 0.4                           # hairline at zero difference
-A_HEADROOM = 1.5                        # main (a): y range = this x the NN peak (legend above the curves)
+A_HEADROOM = 1.75                       # main (a): y range = this x the NN peak (four-row legend above the curves)
 LEGEND_HEADROOM = 1.4                   # panel (b): y range = this x the largest plotted value
 
 # figure layout: absolute margins (inches), column / row ratios of the gridspec
@@ -111,7 +114,8 @@ def _panel_a_main(ax, a, meta):
     ax.text(0.03, 0.95, S.tau_label(meta["panel_a"]["tau"]), transform=ax.transAxes,
             ha="left", va="top")
     solid = next(ln for ln in nn_lines if ln.get_label() == LABEL_NN)
-    ax.legend([solid, sim, band_sd], [LABEL_NN, label_sim, LABEL_BAND_SD],
+    shade = Patch(**S.ROLE["shade"])                 # the swatch is the colour of the shading (S.shade_outside)
+    ax.legend([solid, sim, band_sd, shade], [LABEL_NN, label_sim, LABEL_BAND_SD, LABEL_OUTSIDE],
               loc="upper right", bbox_to_anchor=(1.0, 1.0), borderaxespad=0.3, handlelength=2.2,
               labelspacing=0.3)
     S.panel_label(ax, "(a)")

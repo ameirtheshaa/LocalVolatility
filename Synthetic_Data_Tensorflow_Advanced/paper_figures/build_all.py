@@ -1,6 +1,7 @@
-"""One-command build of the journal figure set: Main Figures 1-5 and Appendix Figures A1-A2.
+"""One-command build of the journal figure set: Main Figures 1-5 and Appendix Figures A1-A2, and the
+supplementary Figure S1 (manifest.SUPPLEMENTARY).
 
-    python -m paper_figures.build_all             # render 7 figures, numbers, booklet, gray proofs, FIGURES.md
+    python -m paper_figures.build_all             # render 7 figures + S1, numbers, booklet, gray proofs, FIGURES.md
     python -m paper_figures.build_all --extract   # first re-run the stage-1 extractors (frozen models needed)
     python -m paper_figures.build_all --check     # build twice into temp copies and compare sha256
     python -m paper_figures.build_all --dry-run   # print the commands, run nothing
@@ -10,19 +11,21 @@
     extract     python -m paper_figures.extract.<key>   only with --extract; refuses clearly if the frozen
                 models are missing: F1 needs nbexpk7 (FWD_MODELS), A1 needs the restored synthetic runs
                 (FIG1_RUNS, restored from the HPC and verified against provenance/model_integrity_fig1_hpc.json)
-    render      python -m paper_figures.render.<key>    the 7 figures -> out/pdf, out/png (parallel)
+    render      python -m paper_figures.render.<key>    the 7 figures -> out/pdf, out/png (parallel); S1 is written by
+                                                        render.realised together with Figure 5 and is checked as well
     numbers     make_numbers.py                         -> out/paper_numbers.{tex,json}
     booklet     pdflatex x2 (SOURCE_DATE_EPOCH=0, TZ=UTC, LC_ALL=C, built in a temp dir)
                                                         -> out/forward_density_figures.pdf
-    gray        pdftoppm -gray -r 150                   -> out/gray/<out_stem>.png
+    gray        pdftoppm -gray -r 150                   -> out/gray/<out_stem>.png (the 7 figures and S1)
     figures_md  make_figures_md.py                      -> FIGURES.md
 
 Nothing here trains, compiles or saves a model.  The render step re-draws the figures from data/ only; the
 byte hashes of out/pdf and out/png before and after are compared and any difference is reported.
 
 --check copies the package twice (out/ excluded), runs the build in each copy and compares the sha256 of
-out/pdf, out/png, data, the booklet (and the other generated files) between the copies and with the
-repository.  If a PDF differs it also compares the extracted text (pdftotext) and the page sizes (pdfinfo).
+out/pdf, out/png, out/gray, data, the booklet (and the other generated files) between the copies and with the
+repository; the PDF, PNG and gray proof of every figure of the manifest, S1 included, must exist in both copies.
+If a PDF differs it also compares the extracted text (pdftotext) and the page sizes (pdfinfo).
 
 Exit status: 0 success, 1 failure or non-identical --check, 2 --extract refused (models missing).
 """
@@ -45,6 +48,12 @@ else:                                        # run as a script: make `paper_figu
 
 KEYS = [f["key"] for f in M.FIGURES]
 STEMS = {f["key"]: f["out_stem"] for f in M.FIGURES}
+# Supplementary figures (S1) sit outside the numbered sequence: KEYS stays the seven main and appendix figures, so no
+# extractor or render command is added for them (render.realised writes S1 together with Figure 5).  The render check,
+# the grayscale proofs and the --check comparison cover them through these two names.
+SUPP_KEYS = [f["key"] for f in M.SUPPLEMENTARY]
+SUPP_STEMS = {f["key"]: f["out_stem"] for f in M.SUPPLEMENTARY}
+ALL_STEMS = {**STEMS, **SUPP_STEMS}                 # out_stem of every figure that has a PDF, a PNG and a gray proof
 BOOKLET_STEM = "forward_density_figures"
 ALL_STEPS = ("extract", "render", "numbers", "booklet", "gray", "figures_md")
 
@@ -193,8 +202,8 @@ def step_render(tree, jobs, dry):
         raise BuildError("\n".join(errors))
     after = {**hash_dir(tree.pdf), **hash_dir(tree.png)}
     changed = sorted(f for f in after if before.get(f) != after[f])
-    missing = [f"{STEMS[k]}.{ext}" for k in KEYS for ext in ("pdf", "png")
-               if f"{STEMS[k]}.{ext}" not in after]
+    missing = [f"{ALL_STEMS[k]}.{ext}" for k in KEYS + SUPP_KEYS for ext in ("pdf", "png")
+               if f"{ALL_STEMS[k]}.{ext}" not in after]
     if missing:
         raise BuildError(f"render finished but these outputs are missing: {missing}")
     if not before:
@@ -203,7 +212,7 @@ def step_render(tree, jobs, dry):
         status = f"BYTES CHANGED vs previous build: {', '.join(changed)}"
     else:
         status = "byte-identical to the previous build"
-    return f"{len(KEYS)} figures, {jobs} jobs; {status}"
+    return f"{len(KEYS)} figures + {len(SUPP_KEYS)} supplementary, {jobs} jobs; {status}"
 
 
 # -------------------------------------------------------------------------------- numbers ----
@@ -250,14 +259,14 @@ def step_gray(tree, jobs, dry):
     os.makedirs(tree.gray, exist_ok=True)
 
     def one(key):
-        stem = STEMS[key]
+        stem = ALL_STEMS[key]
         cmd = ["pdftoppm", "-gray", "-r", "150", "-png", "-singlefile",
                os.path.join(tree.pdf, stem + ".pdf"), os.path.join(tree.gray, stem)]
         run(cmd, tree.pf, what=f"pdftoppm {stem}", dry=dry)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
-        list(ex.map(one, KEYS))
-    return f"{len(KEYS)} proofs at 150 dpi"
+        list(ex.map(one, KEYS + SUPP_KEYS))
+    return f"{len(KEYS) + len(SUPP_KEYS)} proofs at 150 dpi"
 
 
 # ------------------------------------------------------------------------------ figures_md ----
@@ -334,16 +343,24 @@ def compare_trees(a, b, repo):
                                    if f.startswith("paper_numbers.")}),
             ("FIGURES.md", lambda t: {"FIGURES.md": sha256(os.path.join(t.pf, "FIGURES.md"))}
              if os.path.isfile(os.path.join(t.pf, "FIGURES.md")) else {})]
+    # every figure of the manifest, supplementary ones included, must have its PDF, PNG and gray proof in both copies:
+    # a file missing from both would otherwise compare equal
+    expected = {"out/pdf": [s + ".pdf" for s in ALL_STEMS.values()],
+                "out/png": [s + ".png" for s in ALL_STEMS.values()],
+                "out/gray": [s + ".png" for s in ALL_STEMS.values()]}
     ok = True
     print("\nbyte-identity of the two temp builds (A, B) and of A against the repository:")
     for name, fn in cats:
         ha, hb, hr = fn(a), fn(b), fn(repo)
-        same_ab = bool(ha) and ha == hb
+        absent = sorted(f for f in expected.get(name, []) if f not in ha or f not in hb)
+        same_ab = bool(ha) and ha == hb and not absent
         diff_ab = sorted(f for f in set(ha) | set(hb) if ha.get(f) != hb.get(f))
         diff_ar = sorted(f for f in set(ha) if hr.get(f) != ha.get(f))
         ok &= same_ab
         print(f"  {name:<9s} A==B: {'yes' if same_ab else 'NO '}  ({len(ha)} files)   "
               f"A==repository: {len(ha) - len(diff_ar)}/{len(ha)}")
+        for f in absent:
+            print(f"      expected output missing from a temp build: {f}")
         for f in diff_ab:
             print(f"      A and B differ: {f}")
             if f.endswith(".pdf"):

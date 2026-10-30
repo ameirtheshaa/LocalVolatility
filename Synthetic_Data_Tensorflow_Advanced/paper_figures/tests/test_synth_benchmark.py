@@ -21,6 +21,14 @@ from paper_figures.extract import synth_benchmark as X
 from paper_figures.pfnumbers import synth_benchmark as NUM
 from paper_figures.render import synth_benchmark as R
 
+
+# Archive split: the data tests (data/synth_benchmark.*, the byte-identical copy of the fig1 cache in
+# provenance/w0_caches, provenance/model_integrity_fig1_hpc.json) and the render tests carry
+# @pytest.mark.archive; the four of them that name a constant of extract.synth_benchmark (X.CACHE_NPZ,
+# X.N_DENSE, X.MODEL_FILES, ...) call none of its functions.  Every test that calls the extract (guard_check,
+# check_models, tree_sha256, quote_path, stats_case), reads its source, needs FIG1_RUNS or reads
+# the repository (density_validation quotes / truth / derivs.py, pub3 stats) stays unmarked.
+
 KEY = "synth_benchmark"
 LEVEL_NAMES = {0.0: "s0.000", 0.001: "s0.001", 0.003: "s0.003", 0.010: "s0.010"}
 # the session cache of the restored models, and any home directory, must never be written into
@@ -119,6 +127,7 @@ def _quote_case(level, seed, tau=M.REP_TAU):
 
 
 # ==================================================================== guard ====
+@pytest.mark.archive
 def test_reproduction_guard_was_recorded_and_passed(arrays, meta):
     inf = meta["inference"]
     g = inf["guard"]
@@ -126,9 +135,10 @@ def test_reproduction_guard_was_recorded_and_passed(arrays, meta):
     assert g["tol_rel"] == 5e-4 and g["passed"] is True and g["max_rel_to_peak"] <= g["tol_rel"]
     assert g["within_stop_rel"] is True and g["max_rel_to_peak"] <= g["stop_rel"] == 1e-5
     new, cached = arrays["guard_f_new"], arrays["guard_f_cached"]       # the recorded numbers follow
-    assert g["peak_ref"] == float(np.max(np.abs(cached)))               # from the stored arrays
-    assert g["max_abs_diff"] == float(np.max(np.abs(new - cached)))
-    assert g["max_rel_to_peak"] == g["max_abs_diff"] / g["peak_ref"]
+    assert g["peak_ref"] == float(np.max(np.abs(cached)))               # from the stored arrays (a selection)
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(g["max_abs_diff"], float(np.max(np.abs(new - cached))), rtol=1e-14, atol=1e-15)
+    np.testing.assert_allclose(g["max_rel_to_peak"], g["max_abs_diff"] / g["peak_ref"], rtol=1e-14, atol=1e-15)
     assert g["bit_identical"] == bool(np.array_equal(new, cached))
     with np.load(X.CACHE_NPZ) as z:                                    # the pinned pub3 cache
         np.testing.assert_array_equal(arrays["guard_K"], z["plot_K_dense"])
@@ -154,6 +164,7 @@ def test_guard_check_accepts_only_a_near_exact_reproduction():
     assert (X.GUARD_TOL_REL, X.GUARD_STOP_REL) == (5e-4, 1e-5)
 
 
+@pytest.mark.archive
 def test_every_model_evaluation_is_listed(meta):
     ev = meta["inference"]["evaluations"]
     assert meta["inference"]["n_evaluations"] == len(ev) == 3
@@ -185,16 +196,44 @@ def test_quote_sha_equalities(meta):
     assert all(r["files_byte_identical"] and r["C_obs_hash_ok"] for r in qi["all_runs"])
 
 
+def _current_path(rel):
+    """Where a source of the stored (frozen) meta lives now.  The stored JSON predates the move of the W0 caches
+    into provenance/w0_caches/ and still names the old pub3 path; PROVENANCE.json records old -> new."""
+    with open(P.PROVENANCE_JSON, encoding="utf-8") as fh:
+        moved = json.load(fh)["synth_benchmark"]["historical_source_paths"]
+    return os.path.join(M.W0, moved.get(rel, rel))
+
+
 def test_source_hashes_are_current_and_real_files(meta):
     assert {"fig1_stats", "fig1_cache", "truth", "model_baseline", "derivs.py", "nn_synth.py",
             "fig1_eval.py"} <= set(meta["sources"])
     assert len([k for k in meta["sources"] if k.startswith("quotes_")]) == 8
     for name, src in meta["sources"].items():
-        path = os.path.join(M.W0, src["path"])
+        path = _current_path(src["path"])
         assert os.path.isfile(path) and os.path.getsize(path) > 0, name   # not a placeholder
         assert D.sha256(path) == src["sha256"], name
-    paths = [os.path.join(M.W0, s["path"]) for s in meta["sources"].values()]
+    paths = [_current_path(s["path"]) for s in meta["sources"].values()]
     assert P.check_no_placeholders(paths)
+
+
+@pytest.mark.archive
+def test_stored_data_is_frozen_and_the_moved_cache_is_recorded(meta):
+    """The stored data/synth_benchmark.* cannot be regenerated here (the models are placeholders): their bytes are
+    pinned, the old path of the moved cache is recorded in PROVENANCE.json, and the code reads the identical copy."""
+    npz, js = D.data_paths(KEY)
+    assert D.sha256(npz) == "d24374045645cd7761936e4c50f246fef380c40d3f6ec3c434f09e71f7ccd771"
+    assert D.sha256(js) == "9ee73634ab023211ffceb1c8358a6b9c2cb432def69888dcb3fa0e617c26885e"
+    with open(P.PROVENANCE_JSON, encoding="utf-8") as fh:
+        rec = json.load(fh)["synth_benchmark"]
+    assert rec["stored_data_frozen"] is True
+    assert (rec["stored_npz_sha256"], rec["stored_json_sha256"]) == (D.sha256(npz), D.sha256(js))
+    ((old, new),) = rec["historical_source_paths"].items()
+    assert old.endswith("/pub3/fig1_data.npz") and new.endswith("/provenance/w0_caches/fig1_data.npz")
+    assert meta["sources"]["fig1_cache"]["path"] == meta["inference"]["guard"]["cache"] == old   # the stored text
+    assert [_resolve(meta, k) for k in rec["stored_json_keys_with_the_old_path"]] == [old, old]
+    assert os.path.normpath(os.path.join(M.W0, new)) == os.path.normpath(X.CACHE_NPZ)          # the code reads the copy
+    assert D.sha256(X.CACHE_NPZ) == meta["sources"]["fig1_cache"]["sha256"] == meta["inference"]["guard"]["cache_sha256"]
+    assert os.path.dirname(X.CACHE_NPZ) == M.W0_CACHES and os.path.dirname(X.STATS_JSON) == M.PUB3
 
 
 def test_model_check_passed_before_and_after_inference(meta):
@@ -212,6 +251,7 @@ def test_model_check_passed_before_and_after_inference(meta):
     assert inf["runs_dir_env"] == "FIG1_RUNS"
 
 
+@pytest.mark.archive
 def test_model_file_hashes_recorded_equal_the_hpc_baseline(meta):
     with open(X.BASELINE_JSON, encoding="utf-8") as fh:
         want = {r["rel"]: r["sha256"] for r in json.load(fh)["dirs"][X.MODEL_DIR_NAME]["files"]}
@@ -223,6 +263,7 @@ def test_model_file_hashes_recorded_equal_the_hpc_baseline(meta):
     assert meta["inference"]["software"]["tensorflow"]
 
 
+@pytest.mark.archive
 def test_no_machine_specific_path_is_stored(meta):
     for s in _walk_strings(meta):
         assert not s.startswith("/") and ":\\" not in s, s
@@ -318,9 +359,10 @@ def test_stored_nn_density_scores_as_in_fig1_stats(name, arrays, meta, stats, DV
     level, seed = X.CASES[name]
     j = int(np.argmin(np.abs(truth["T"] - M.REP_TAU)))
     K = np.linspace(3600.0, 10000.0, 2000)
-    np.testing.assert_array_equal(arrays["K_dense"], K)
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(arrays["K_dense"], K, rtol=1e-14, atol=1e-15)
     f_true = np.interp(K, truth["K_fine"], truth[f"f_T{j}"])
-    np.testing.assert_array_equal(arrays["f_true_dense"], f_true)
+    np.testing.assert_allclose(arrays["f_true_dense"], f_true, rtol=1e-14, atol=1e-15)
     f_nn = arrays[f"f_nn_{name}"]
     mask = np.ones_like(K, dtype=bool)
     rec = X.stats_case(stats, level, seed, M.REP_TAU)["B_dense"]
@@ -414,6 +456,7 @@ def test_panel_c_raw_fd_series_is_reproduced_from_the_quotes(arrays, DV, truth):
         assert (neg, npts) == (arrays["c_fd_neg_count"][i], arrays["c_fd_n_points"][i])
 
 
+@pytest.mark.archive
 def test_caption_facts_hold(arrays, meta):
     cap = meta["caption"]
     # finite differences win on exact data, the NN wins as soon as there is noise
@@ -432,12 +475,14 @@ def test_caption_facts_hold(arrays, meta):
     assert cap["clean"]["noise_vol_pts"] == 0.0 and cap["noisy"]["tau"] == M.REP_TAU
 
 
+@pytest.mark.archive
 def test_panel_scale_and_offscale_counts_follow_from_the_arrays(arrays, meta):
     der = meta["derived"]
     peak = float(arrays["f_truth"].max())
     assert der["peak_density"] == peak and der["density_scale"] == 1e4
     assert der["ylim_fraction"] == [-0.3, 1.35]
-    assert der["ylim_scaled"] == [1e4 * -0.3 * peak, 1e4 * 1.35 * peak]
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(der["ylim_scaled"], [1e4 * -0.3 * peak, 1e4 * 1.35 * peak], rtol=1e-14, atol=1e-15)
     lo, hi = der["ylim_scaled"]
     for name in ("clean", "noisy"):
         y = 1e4 * arrays[f"f_fd_{name}"]
@@ -457,6 +502,7 @@ def _format(entry, value):
     return entry["fmt"].format(value)
 
 
+@pytest.mark.archive
 def test_registry_entries_resolve_in_the_meta_and_format(meta):
     assert NUM.ENTRIES
     seen = set()
@@ -470,6 +516,7 @@ def test_registry_entries_resolve_in_the_meta_and_format(meta):
         assert _format(e, v).strip(), e["macro"]
 
 
+@pytest.mark.archive
 def test_registry_carries_the_binding_caption_numbers(meta):
     val = {e["macro"]: _format(e, _resolve(meta, e["path"])) for e in NUM.ENTRIES}
     assert [val[f"PFSynthFDMed{lv}"] for lv in ("Zero", "Low", "Mid", "High")] == \
@@ -497,6 +544,7 @@ def drawn(tmp_path_factory):
     plt.close(info["fig"])
 
 
+@pytest.mark.archive
 def test_render_writes_exact_size_pdf_and_png_and_leaves_data_alone(drawn, meta):
     info, out, before = drawn
     pdf, png = info["paths"]
@@ -510,6 +558,7 @@ def test_render_writes_exact_size_pdf_and_png_and_leaves_data_alone(drawn, meta)
     assert {p: D.sha256(p) for p in D.data_paths(KEY)} == before          # render only reads data/
 
 
+@pytest.mark.archive
 def test_render_panel_geometry_limits_and_labels(drawn, arrays, meta):
     fig = drawn[0]["fig"]
     ax_a, ax_b, ax_c = fig.axes[:3]
@@ -536,6 +585,7 @@ def test_render_panel_geometry_limits_and_labels(drawn, arrays, meta):
     assert all(ax.get_title() == "" for ax in fig.axes) and fig.get_suptitle() == ""
 
 
+@pytest.mark.archive
 def test_render_draws_the_stored_data_with_the_role_styles(drawn, arrays):
     fig = drawn[0]["fig"]
     ax_a, ax_b, ax_c = fig.axes[:3]
@@ -565,6 +615,7 @@ def test_render_draws_the_stored_data_with_the_role_styles(drawn, arrays):
     assert nn.lines[0].get_color() == S.ROLE["nn"]["color"]
 
 
+@pytest.mark.archive
 def test_render_uses_only_colours_of_the_style_roles(drawn):
     from matplotlib.collections import LineCollection
     from matplotlib.colors import to_hex
@@ -589,6 +640,7 @@ def test_render_uses_only_colours_of_the_style_roles(drawn):
     assert {to_hex(S.ROLE["raw_fd"]["color"]), to_hex(S.ROLE["nn"]["color"])} <= used
 
 
+@pytest.mark.archive
 def test_render_source_is_self_contained_and_free_of_colour_literals():
     path = os.path.join(M.PF, "render", "synth_benchmark.py")
     with open(path, encoding="utf-8") as fh:

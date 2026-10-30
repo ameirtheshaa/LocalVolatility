@@ -52,10 +52,10 @@ ENTRIES = [
          desc="points by which 0.8 F_T lies below the lowest quoted strike at tau = 0.2"),
     dict(macro="PFBsbLowB", path="footnote.lowest_quote", fmt="{:.0f}",
          desc="lowest quoted strike at tau = 0.2"),
-    dict(macro="PFBsbMargin", path="footnote.margin", fmt="{:.0f}", desc="predefined support margin, points"),
+    dict(macro="PFBsbMargin", path="footnote.margin", fmt="{:.0f}", desc="adopted support margin, points"),
     # ---- acceptance tests ----
     dict(macro="PFBsbTolFit", path="acceptance.rule.w2.fit_tolerance.value", fmt="{:.0f}",
-         desc="predefined tolerance on the nearest-quote |IV error|, vol points"),
+         desc="adopted tolerance on the nearest-quote |IV error|, vol points"),
     dict(macro="PFBsbNearA", path="per_tau.0.acc.nearest_K", fmt="{:.0f}",
          desc="quote nearest 0.8F at tau = 0.123"),
     dict(macro="PFBsbIvErrA", path="per_tau.0.acc.iv_err_vp", fmt="{:.1f}",

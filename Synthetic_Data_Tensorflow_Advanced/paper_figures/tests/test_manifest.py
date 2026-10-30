@@ -8,6 +8,12 @@ import pytest
 from paper_figures import manifest as M
 
 
+# Archive split: the five tests above the subprocess helper read no environment variable and no
+# repository file.  The two LV_MAIN / FWD_MODELS / FWD_DATA / FIG1_RUNS tests exercise the
+# environment overrides of the model locations (repository mode) and stay unmarked.
+
+
+@pytest.mark.archive
 def test_figure_table():
     got = [(f["key"], f["number"], f["placement"], f["out_stem"], f["width"], f["height_in"])
            for f in M.FIGURES]
@@ -26,6 +32,7 @@ def test_figure_table():
     assert len({f["key"] for f in M.FIGURES}) == len({f["out_stem"] for f in M.FIGURES}) == 7
 
 
+@pytest.mark.archive
 def test_constants():
     assert (M.DOUBLE_COL_IN, M.SINGLE_COL_IN) == (7.0, 3.4)
     assert M.TAUS == (0.123, 0.200, 0.373, 0.603, 0.871) and M.REP_TAU == 0.373
@@ -38,6 +45,7 @@ def test_constants():
     assert (M.S0, M.R, M.QUOTE_DATE, M.N_CALLS, M.N_INTERIOR) == (5752.51, 0.04, "7 August 2001", 217, 207)
 
 
+@pytest.mark.archive
 def test_size_and_figure_helpers():
     assert M.size("dax_rawfd") == (7.0, 2.7)
     assert M.size("ivsmile") == (7.0, 3.4)
@@ -53,6 +61,7 @@ def test_size_and_figure_helpers():
         M.size("nope")
 
 
+@pytest.mark.archive
 def test_tau_key_returns_the_canonical_maturity():
     for t in M.TAUS:
         assert M.tau_key(t) == t
@@ -64,6 +73,7 @@ def test_tau_key_returns_the_canonical_maturity():
             M.tau_key(bad)
 
 
+@pytest.mark.archive
 def test_paths_are_resolved_from_the_file_location():
     assert os.path.basename(M.PF) == "paper_figures"
     assert os.path.basename(M.ADV) == "Synthetic_Data_Tensorflow_Advanced"

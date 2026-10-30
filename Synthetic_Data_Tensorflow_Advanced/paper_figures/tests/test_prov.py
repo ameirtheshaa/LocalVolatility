@@ -11,6 +11,12 @@ from paper_figures import manifest as M
 from paper_figures import prov as P
 
 
+# Archive split: marked are the tests that check the package's own snapshots, build environment and
+# source, and the tmp_path fixtures of the snapshot / placeholder checks.  check_w0_caches() and
+# check_no_placeholders() without arguments read repository paths, and every call of
+# check_model_dirs() / model_dir_listing() is a model check (model directories, FIG1_RUNS): all unmarked.
+
+
 def _write(path, text=""):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
@@ -18,6 +24,7 @@ def _write(path, text=""):
 
 
 # ===================================================== real provenance data ====
+@pytest.mark.archive
 def test_check_snapshots_passes():
     with open(P.PROVENANCE_JSON, encoding="utf-8") as fh:
         rec = json.load(fh)
@@ -53,6 +60,7 @@ def test_check_model_dirs_passes_or_skips():
             assert os.path.isdir(v["path"]) and v["n_files"] > 0
 
 
+@pytest.mark.archive
 def test_check_build_env_reports_differences_instead_of_raising():
     diffs = P.check_build_env()
     assert isinstance(diffs, dict)
@@ -60,10 +68,12 @@ def test_check_build_env_reports_differences_instead_of_raising():
         pytest.skip(f"toolchain differs from provenance/build_env.json (figure bytes may differ): {diffs}")
 
 
+@pytest.mark.archive
 def test_static_guard_finds_nothing_in_the_package():
     assert P.static_no_training_guard() == []
 
 
+@pytest.mark.archive
 def test_assert_render_tf_free_passes_on_the_package():
     result = P.assert_render_tf_free()
     assert result["tensorflow_imported"] is False
@@ -90,6 +100,7 @@ def _snapshot_fixture(tmp_path):
     return root, str(pj)
 
 
+@pytest.mark.archive
 def test_check_snapshots_accepts_an_untouched_tree(tmp_path):
     root, pj = _snapshot_fixture(tmp_path)
     assert P.check_snapshots(pj, root) == {"files": 2, "bytes": 11, "patches": 2, "sources": {"S": 2}}
@@ -103,6 +114,7 @@ def test_check_snapshots_accepts_an_untouched_tree(tmp_path):
     (lambda r: (r / "patches" / "s.patch").write_text("tampered"), r"sha256 .*patches/s\.patch"),
     (lambda r: (r / "patches" / "u.patch").unlink(), r"missing: patches/u\.patch"),
 ])
+@pytest.mark.archive
 def test_check_snapshots_detects_tampering(tmp_path, damage, expected):
     root, pj = _snapshot_fixture(tmp_path)
     damage(root)
@@ -110,6 +122,7 @@ def test_check_snapshots_detects_tampering(tmp_path, damage, expected):
         P.check_snapshots(pj, root)
 
 
+@pytest.mark.archive
 def test_check_w0_caches_detects_tampering(tmp_path):
     root, pj = _snapshot_fixture(tmp_path)
     (root / "snap" / "a.txt").write_text("jello")
@@ -185,6 +198,7 @@ def test_check_model_dirs_follows_the_environment_relocation(tmp_path, monkeypat
 
 
 # ====================================================== static training guard ====
+@pytest.mark.archive
 def test_static_guard_flags_training_calls_and_nothing_else(tmp_path):
     root = tmp_path / "pkg"
     _write(root / "extract" / "bad_compile.py", "net.compile(optimizer='adam')\n")
@@ -219,6 +233,7 @@ def _fake_package(tmp_path, render_modules, name="fakepkg"):
     return name, str(tmp_path)
 
 
+@pytest.mark.archive
 def test_render_check_imports_every_module_including_subpackages(tmp_path):
     name, root = _fake_package(tmp_path, {"clean.py": "import json\n", "sub/__init__.py": "",
                                           "sub/inner.py": "import math\n"})
@@ -228,6 +243,7 @@ def test_render_check_imports_every_module_including_subpackages(tmp_path):
                                       "fakepkg.render.sub", "fakepkg.render.sub.inner"}
 
 
+@pytest.mark.archive
 def test_render_check_catches_tensorflow_in_sys_modules(tmp_path):
     name, root = _fake_package(tmp_path, {
         "a_clean.py": "import json\n",
@@ -236,12 +252,14 @@ def test_render_check_catches_tensorflow_in_sys_modules(tmp_path):
         P.assert_render_tf_free(name, root)
 
 
+@pytest.mark.archive
 def test_render_check_catches_a_hidden_tensorflow_import(tmp_path):
     name, root = _fake_package(tmp_path, {"lazy.py": "def f():\n    import tensorflow as tf\n    return tf\n"})
     with pytest.raises(AssertionError, match=r"tensorflow / keras import statements: render/lazy\.py:2"):
         P.assert_render_tf_free(name, root)
 
 
+@pytest.mark.archive
 def test_render_check_reports_modules_that_do_not_import(tmp_path):
     name, root = _fake_package(tmp_path, {"broken.py": "raise RuntimeError('boom')\n"})
     with pytest.raises(AssertionError, match="(?s)importing the render modules failed.*boom"):
@@ -254,6 +272,7 @@ def test_pipeline_inputs_contain_no_empty_or_placeholder_files():
     assert P.check_no_placeholders()["files"] >= 50
 
 
+@pytest.mark.archive
 def test_placeholder_screen_catches_empty_files(tmp_path):
     good = _write(tmp_path / "a.npz", "data")
     empty = _write(tmp_path / "b.npz", "")

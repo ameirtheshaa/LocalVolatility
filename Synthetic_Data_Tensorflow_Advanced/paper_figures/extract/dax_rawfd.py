@@ -3,7 +3,8 @@ call quotes against the NN density.
 
 What this module does
 ---------------------
-* reads the pinned pub3 caches (``fig2_data.npz`` / ``fig2_stats.json``);
+* reads the pinned pub3 caches: ``fig2_data.npz`` from its byte-identical copy in provenance/w0_caches/
+  (manifest.W0_CACHES), ``fig2_stats.json`` from the repository (manifest.PUB3);
 * recomputes every count and ratio a caption may quote (second differences of the quotes, rounding
   bounds for both quote-precision levels, spike ratios, NN price RMSE, NN negativity in three
   separate regions, the one-index-point sensitivity) and asserts each against the cache;
@@ -48,8 +49,8 @@ KEY = "dax_rawfd"
 CSV_NAME = "dataTrain_7_August_2001.csv"     # forward_test.DAYS["7aug"]["csv"] (asserted at run time)
 MODEL_NAME = "nbexpk7"
 
-FIG2_DATA = os.path.join(M.PUB3, "fig2_data.npz")
-FIG2_STATS = os.path.join(M.PUB3, "fig2_stats.json")
+FIG2_DATA = os.path.join(M.W0_CACHES, "fig2_data.npz")      # byte-identical copy of pub3/fig2_data.npz
+FIG2_STATS = os.path.join(M.PUB3, "fig2_stats.json")        # repository read (no copy in the package)
 DERIVS_PY = os.path.join(M.ADV, "density_validation", "derivs.py")
 FIG2_SCRIPT = os.path.join(M.ADV, "density_validation", "fig2_dax.py")
 D2SURFACE_PY = os.path.join(M.FT, "d2surface.py")

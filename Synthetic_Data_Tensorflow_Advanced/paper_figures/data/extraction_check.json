@@ -164,12 +164,12 @@
       "sha256": "e56727220e74b2d7e04e3755c7cca1ac9dc2c3f7d8b6ecc6096601a6519b40d7"
     },
     "fig2_data": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz",
       "role": "pinned cache of Figure 1: the tau = 0.373 quote strikes (Kq_2) behind the at-the-money spacing",
       "sha256": "e04933f81ffabd95ac29e6de34e57c947790c8f7c6327b8c18988533aa93a4f7"
     },
     "fig3_data": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig3_data.npz",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig3_data.npz",
       "role": "pinned cache: step sweep (hs, overall_mean, overall_max, per_tau)",
       "sha256": "4158720b5780b61130130a4076d448ad4e00577b60d23b17980e22d863b3f42d"
     },

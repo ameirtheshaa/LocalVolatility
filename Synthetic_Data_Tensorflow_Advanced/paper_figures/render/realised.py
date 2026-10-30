@@ -1,7 +1,13 @@
-"""Stage 2 for Main Figure 5 (key ``realised``, F5_realised, 3.4 x 2.6 in, single panel).
+"""Stage 2 for Main Figure 5 (key ``realised``, F5_realised, 3.4 x 2.6 in, single panel) and for the
+supplementary Figure S1 (F5S_realised_extended_window, same size and layout).
 
-Reads only data/realised.{npz,json} (written by extract/realised.py); numpy + matplotlib through
-the shared style module, no TensorFlow, no scipy.
+Reads only data/realised.{npz,json} and data/realised_aligned.npz (written by extract/realised.py);
+numpy + matplotlib through the shared style module, no TensorFlow, no scipy.
+
+MAIN Figure 5 draws the realised KDE of the horizon-aligned window (the 221 closes up to the longest
+expiry, discounted at the model's 4.0%; data/realised_aligned.npz).  render_extended() draws the same
+figure with the committed full 316-close KDE (4.5%; data/realised.npz), which is Figure S1, a
+sensitivity check: the implied curves and the N(0,1) reference are identical in the two.
 
 One panel, explicitly qualitative: the occupation distribution of the realised DAX path (black,
 kernel density estimate) against the five option-implied densities of 7 Aug 2001 (blues, light to
@@ -13,7 +19,8 @@ names the data only and sits inside the axes in the empty upper-left corner (z <
 0.25), where no curve reaches; build_figure measures the gap (legend_clearance_pt) and refuses to
 draw a legend that touches a curve.
 
-Run with ``python -m paper_figures.render.realised`` from Synthetic_Data_Tensorflow_Advanced.
+Run with ``python -m paper_figures.render.realised`` from Synthetic_Data_Tensorflow_Advanced (writes both
+figures).
 """
 import os
 import sys
@@ -33,6 +40,8 @@ else:                                    # run as a script: put the folder holdi
 import matplotlib.pyplot as plt          # noqa: E402  (after style, which selects the Agg backend)
 
 KEY = "realised"
+ALIGNED_KEY = "realised_aligned"          # data/realised_aligned.*: the horizon-aligned window (MAIN Figure 5)
+EXTENDED_KEY = "realised_extended"        # manifest.SUPPLEMENTARY entry: Figure S1
 
 TAU_LW = 1.0                             # implied curves (the realised role is lw 1.5 in style.ROLE)
 LEGEND_FONTSIZE = 7.0
@@ -206,20 +215,55 @@ def build_figure(arrays, meta=None):
     return fig, ax, info
 
 
-def render(arrays=None, meta=None, data_dir=None, out_root=None):
-    """Build the figure (from data/ unless arrays/meta are given) and save it; returns (pdf, png)."""
-    if arrays is None:
-        arrays, meta = D.load_data(KEY, data_dir)
+def main_arrays(arrays, aligned):
+    """Arrays of MAIN Figure 5: `arrays` (data/realised.npz: implied curves, N(0,1) reference) with the
+    realised KDE of the aligned window (`aligned`, data/realised_aligned.npz) in place of the full-window one.
+
+    The two KDEs are on the same 841-point grid (checked), so nothing else changes.
+    """
+    if not np.array_equal(arrays["kde_z"], aligned["kde_z"]):
+        raise ValueError("the aligned KDE is not on the grid of data/realised.npz")
+    out = dict(arrays)
+    out["kde"] = np.asarray(aligned["kde"], float)
+    return out
+
+
+def load_main(data_dir=None):
+    """``(arrays, meta)`` of MAIN Figure 5 from data/: realised.* with the KDE of realised_aligned.npz."""
+    arrays, meta = D.load_data(KEY, data_dir)
+    aligned, _ = D.load_data(ALIGNED_KEY, data_dir)
+    return main_arrays(arrays, aligned), meta
+
+
+def _save(arrays, meta, out_stem, out_root):
     fig, _, _ = build_figure(arrays, meta)
     try:
-        return S.save(fig, M.figure(KEY)["out_stem"], out_root=out_root)
+        return S.save(fig, out_stem, out_root=out_root)
     finally:
         plt.close(fig)
+
+
+def render(arrays=None, meta=None, data_dir=None, out_root=None):
+    """MAIN Figure 5 (F5_realised): built from data/ -- the aligned window's KDE -- unless `arrays`/`meta`
+    are given, in which case exactly those arrays are drawn; saved to out/pdf and out/png.  Returns (pdf, png)."""
+    if arrays is None:
+        arrays, meta = load_main(data_dir)
+    return _save(arrays, meta, M.figure(KEY)["out_stem"], out_root)
+
+
+def render_extended(arrays=None, meta=None, data_dir=None, out_root=None):
+    """Figure S1 (F5S_realised_extended_window): the same figure with the committed full 316-close window,
+    discounted at 4.5% (data/realised.npz as it is).  Returns (pdf, png)."""
+    if arrays is None:
+        arrays, meta = D.load_data(KEY, data_dir)
+    return _save(arrays, meta, M.figure(EXTENDED_KEY)["out_stem"], out_root)
 
 
 def main():
     pdf, png = render()
     print(f"wrote {pdf}\nwrote {png}")
+    pdf_s, png_s = render_extended()
+    print(f"wrote {pdf_s}\nwrote {png_s}")
     return pdf, png
 
 

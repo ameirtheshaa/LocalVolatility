@@ -14,8 +14,9 @@ normalisation of any kind.  Cross-checks: F_raw (edge term + integral of the raw
 (W2's legacy value: integral of the raw f from K = 100, divided by the total raw mass; it omits
 the mass below K = 100 and so sits about 4e-4 below the primary value).
 
-A maturity enters the headline only if it passes two predefined acceptance tests (see
-`acceptance` in the meta); tau = 0.123 is expected to fail the fit test and nothing else.
+A maturity enters the headline only if it passes two acceptance tests, the support margin and the
+fit tolerance (see `acceptance` in the meta); tau = 0.123 is expected to fail the fit test and
+nothing else.
 
 Writes data/bsbench.npz + data/bsbench.json (``python -m paper_figures.extract.bsbench``).
 """
@@ -472,7 +473,7 @@ def compute():
     a02 = rows[i02]["acc"]
     footnote = (f"At {TAU_CHAR} = 0.2, 0.8F_T = {rows[i02]['K_star']:.0f}, which is "
                 f"{a02['lowest_quote'] - rows[i02]['K_star']:.0f} points below the lowest quoted strike "
-                f"K = {a02['lowest_quote']:.0f}, within the predefined {M.SUPPORT_MARGIN:.0f}-point "
+                f"K = {a02['lowest_quote']:.0f}, within the adopted {M.SUPPORT_MARGIN:.0f}-point "
                 f"support margin.")
 
     # ---- panel (a): densities of x = log(S_T / F_T) over the quoted range of tau = 0.373 ----
@@ -520,7 +521,7 @@ def compute():
         ratio_first_accepted=float(acc_ratio[0]), ratio_last_accepted=float(acc_ratio[-1]),
         excluded_tau_ratio=float(rows[taus.index(0.123)]["ratio"]),
         excluded_reason=(f"nearest-quote |IV error| = {rows[taus.index(0.123)]['acc']['abs_iv_err_vp']:.2f} vol "
-                         f"points exceeds the predefined {tol_fit:g}"),
+                         f"points exceeds the {tol_fit:g}-vol-point tolerance"),
         qskew_recovered_negative_bs_positive_at_every_tau=bool(
             all(rw["qskew_rec"] < 0.0 < rw["qskew_bs"] for rw in rows)))
     # ---- quote-based quantile skewness: which maturities are defined, and the sign claim ----

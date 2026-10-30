@@ -1,8 +1,10 @@
 """Main Figure 5 (key ``realised``): extract -> data -> render, the macro registry, and the claims the
 caption makes.  Statistics are recomputed here from the arrays or from the frozen inputs with
 independent code (plain numpy cumulative sums), never read back from the numbers under test."""
+import calendar
 import csv
 import datetime
+import hashlib
 import importlib.util
 import json
 import os
@@ -22,6 +24,7 @@ from PIL import Image                                             # noqa: E402
 from scipy.stats import gaussian_kde                              # noqa: E402
 
 from paper_figures import data_io as D                            # noqa: E402
+from paper_figures import make_numbers as MN                      # noqa: E402
 from paper_figures import manifest as M                           # noqa: E402
 from paper_figures import prov as P                               # noqa: E402
 from paper_figures import style as S                              # noqa: E402
@@ -29,8 +32,17 @@ from paper_figures.extract import realised as X                   # noqa: E402
 from paper_figures.pfnumbers import realised as N                 # noqa: E402
 from paper_figures.render import realised as R                    # noqa: E402
 
+
+# archive: every test reads only files inside paper_figures/ (provenance/snapshots/realised_W3 and
+# ivbs_W2, provenance/w0_caches, data/, out/) and calls only the archive-runnable extract realised
+pytestmark = pytest.mark.archive
+
 TAUS = M.TAUS
 LAST = len(TAUS) - 1                                              # tau = 0.871
+W3_NPZ = os.path.join(M.FT_W3, "pubfig_realised_data.npz")        # the merged realised bundle, inside the package
+# data/realised.npz as committed: its arrays are the reference of Figure S1 and must never change
+REALISED_NPZ_SHA256 = "6c48b6db427591965c14b24aec0990f2aa9f7c8e4b20303821fdd611645cf9a8"
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 # -------------------------------------------------------------------- fixtures ----
@@ -58,6 +70,25 @@ def w3_stats():
 @pytest.fixture(scope="module")
 def figure(bundle):
     fig, ax, info = R.build_figure(*bundle)
+    yield fig, ax, info
+    plt.close(fig)
+
+
+@pytest.fixture(scope="module")
+def aligned_bundle(bundle):
+    """(arrays, meta) of data/realised_aligned.*, freshly built from the frozen inputs."""
+    return X.build_aligned(bundle[1])
+
+
+@pytest.fixture(scope="module")
+def main_bundle(bundle, aligned_bundle):
+    """(arrays, meta) drawn by MAIN Figure 5: realised.* with the realised KDE of the aligned window."""
+    return R.main_arrays(bundle[0], aligned_bundle[0]), bundle[1]
+
+
+@pytest.fixture(scope="module")
+def main_figure(main_bundle):
+    fig, ax, info = R.build_figure(*main_bundle)
     yield fig, ax, info
     plt.close(fig)
 
@@ -254,7 +285,8 @@ def test_realised_series_and_sample_statistics(arrays, meta, w3_stats):
     assert (str(arrays["realised_dates"][0]), str(arrays["realised_dates"][-1])) == ("2001-08-07", "2002-11-01")
     assert abs(closes[0] - M.S0) < 0.01
     disc = closes * np.exp(-0.045 * np.arange(closes.size) / 252.0)
-    assert np.array_equal(z, (disc - disc.mean()) / disc.std(ddof=1))
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(z, (disc - disc.mean()) / disc.std(ddof=1), rtol=1e-14, atol=1e-15)
     d = z - z.mean()
     assert float(np.mean(d ** 3) / np.mean(d ** 2) ** 1.5) == pytest.approx(r["skew_moment"], abs=1e-12)
     assert r["skew_moment"] == pytest.approx(w3_stats["realised"]["skew_primary_discounted"], abs=1e-12)
@@ -381,6 +413,198 @@ def test_aligned_window_is_recomputed_from_the_npz_closes_and_dates(arrays, meta
     assert sens["full"]["qskew_r04"] == pytest.approx(-0.555, abs=1e-3)
 
 
+# ------------------------- R3: the window of MAIN Figure 5 = the closes up to the longest expiry (n = 221) ----
+# Float policy of this section: values recomputed here with plain numpy follow the same arithmetic as the extract,
+# so they agree to a few ulp; they are compared with rtol = 1e-14, atol = 1e-15 (float64 eps = 2.2e-16, and the
+# quartile skewness loses about one digit to cancellation).  Hashes and byte-copied arrays are compared exactly.
+def _close(got, want, what=""):
+    np.testing.assert_allclose(got, want, rtol=1e-14, atol=1e-15, err_msg=what)
+
+
+def _third_friday(year, month):
+    """The third Friday of a month, from the calendar module (independent of the extract's own rule)."""
+    days = [d for week in calendar.Calendar().monthdatescalendar(year, month) for d in week
+            if d.month == month and d.weekday() == calendar.FRIDAY]
+    return days[2]
+
+
+def _w3_closes_and_dates():
+    """Closes and dates straight from the snapshot npz of the merged W3 bundle (plain numpy, no extract code)."""
+    with np.load(W3_NPZ, allow_pickle=False) as z:
+        return (np.asarray(z["realised_closes"], float),
+                [datetime.date.fromisoformat(str(s)) for s in z["realised_dates"]])
+
+
+def _plain_stats(closes, n, rate):
+    """Standardised discounted levels of the first n closes and their statistics, in plain numpy."""
+    x = closes[:n] * np.exp(-rate * np.arange(n) / 252.0)
+    z = (x - x.mean()) / x.std(ddof=1)
+    q, qq = np.quantile(z, [0.05, 0.5, 0.95]), np.quantile(z, [0.25, 0.5, 0.75])
+    rho = np.corrcoef(z[:-1], z[1:])[0, 1]
+    return dict(z=z, q05=q[0], q50=q[1], q95=q[2], qskew=(q[2] + q[0] - 2 * q[1]) / (q[2] - q[0]),
+                q25=qq[0], q75=qq[2], bowley_quartile=(qq[2] + qq[0] - 2 * qq[1]) / (qq[2] - qq[0]),
+                lag1_autocorr=rho, n_eff_ar1=n * (1 - rho) / (1 + rho), n_zlow=int(np.sum(z < -1.0)),
+                z_min=z.min(), z_max=z.max())
+
+
+def test_aligned_n_is_221_and_the_longest_expiry_is_the_third_friday(aligned_bundle):
+    arrays, meta = aligned_bundle
+    closes, dates = _w3_closes_and_dates()
+    tau = max(TAUS)
+    d365_25, d365 = round(tau * 365.25), round(tau * 365)
+    assert tau == 0.871 and (d365_25, d365) == (318, 318)               # both day counts give the same day count
+    expiry = dates[0] + datetime.timedelta(days=d365_25)
+    assert expiry == dates[0] + datetime.timedelta(days=d365) == _third_friday(2002, 6) == datetime.date(2002, 6, 21)
+    assert expiry.weekday() == calendar.FRIDAY and expiry in dates       # a Friday and a trading day
+    n = sum(d <= expiry for d in dates)
+    assert n == 221 == meta["aligned"]["n"] == arrays["closes"].size == arrays["z_his"].size == arrays["dates"].size
+    assert len(dates) == 316 and dates[n - 1] == expiry and dates[n] > expiry
+    a = meta["aligned"]
+    assert (a["expiry_days_365_25"], a["expiry_days_act365"]) == (318, 318)
+    assert a["expiry_same_under_both_day_counts"] is True and a["expiry_is_third_friday"] is True
+    assert (a["expiry_date"], a["expiry_act365_date"], a["expiry_third_friday"]) == ("2002-06-21",) * 3
+    assert a["expiry_weekday"] == "Friday" and a["expiry_is_trading_day"] is True and a["expiry_tau"] == tau
+    assert a["expiry_days_exact_365_25"] == pytest.approx(0.871 * 365.25, abs=1e-12)
+    assert a["expiry_days_exact_act365"] == pytest.approx(0.871 * 365.0, abs=1e-12)
+    assert (a["start"], a["end"]) == ("2001-08-07", "2002-06-21")
+    # the aligned closes are the date-ordered prefix of the committed ones, byte for byte
+    assert np.array_equal(arrays["closes"], closes[:n])
+    assert [str(s) for s in arrays["dates"]] == [d.isoformat() for d in dates[:n]]
+    assert np.array_equal(arrays["i_day"], np.arange(n))
+
+
+def test_aligned_statistics_are_recomputed_independently_from_the_snapshot_closes(aligned_bundle):
+    arrays, meta = aligned_bundle
+    closes, dates = _w3_closes_and_dates()
+    n, a, f = 221, meta["aligned"], meta["full"]
+    for blk, rate in (("model_rate", 0.04), ("original_rate", 0.045)):
+        mine, got = _plain_stats(closes, n, rate), a[blk]
+        assert got["rate"] == rate and got["rate_pct"] == pytest.approx(100.0 * rate, abs=1e-12)
+        for k in ("q05", "q50", "q95", "qskew", "q25", "q75", "bowley_quartile", "lag1_autocorr", "n_eff_ar1",
+                  "z_min", "z_max"):
+            _close(got[k], mine[k], f"aligned.{blk}.{k}")
+        assert got["n_zlow"] == mine["n_zlow"]
+        assert got["qskew"] < 0.0 and got["bowley_quartile"] < 0.0
+    _close(arrays["z_his"], _plain_stats(closes, n, 0.04)["z"], "z_his")
+    _close(arrays["z_his_original_rate"], _plain_stats(closes, n, 0.045)["z"], "z_his_original_rate")
+    assert a["model_rate"]["n_zlow"] == a["original_rate"]["n_zlow"] == 36
+    # falls of the index: start to end, and the largest decline from a running peak (explicit loop)
+    c = closes[:n]
+    peak, run_i, worst, i_pk, i_tr = c[0], 0, 0.0, 0, 0
+    for i, x in enumerate(c):
+        if x > peak:
+            peak, run_i = x, i
+        if (peak - x) / peak > worst:
+            worst, i_pk, i_tr = (peak - x) / peak, run_i, i
+    _close(a["fall_peak_to_trough_pct"], 100.0 * worst, "peak-to-trough fall")
+    _close(a["fall_start_to_end_pct"], -100.0 * (c[-1] / c[0] - 1.0), "start-to-end fall")
+    assert (a["date_peak"], a["date_trough"]) == (dates[i_pk].isoformat(), dates[i_tr].isoformat())
+    assert (a["S_first"], a["S_last"], a["S_peak"], a["S_trough"]) == (c[0], c[-1], c[i_pk], c[i_tr])
+    assert a["fall_peak_to_trough_pct"] == pytest.approx(34.2, abs=0.05)
+    assert a["fall_start_to_end_pct"] == pytest.approx(26.4, abs=0.05)
+    # the full 316-close window relative to the expiry (the extent of Figure S1)
+    expiry = datetime.date.fromisoformat(a["expiry_date"])
+    for blk, rate in (("model_rate", 0.04), ("original_rate", 0.045)):
+        mine, got = _plain_stats(closes, len(closes), rate), f[blk]
+        for k in ("qskew", "bowley_quartile", "lag1_autocorr", "n_eff_ar1", "q05", "q50", "q95", "q25", "q75"):
+            _close(got[k], mine[k], f"full.{blk}.{k}")
+        low = np.flatnonzero(mine["z"] < -1.0)
+        assert got["n_zlow"] == low.size == 67 and got["n_zlow_after_expiry"] == int((low >= n).sum()) == 67
+        assert got["all_zlow_after_expiry"] is bool((low >= n).all()) is True
+    days_past = (dates[-1] - expiry).days
+    assert f["days_past_expiry"] == days_past == 133 and f["n"] == len(dates) == 316 and f["n_after_expiry"] == 95
+    _close(f["months_past_expiry_exact"], days_past / (365.25 / 12.0), "months past expiry")
+    assert f["months_past_expiry"] == round(days_past / (365.25 / 12.0), 1) == 4.4
+    assert (f["start"], f["end"]) == ("2001-08-07", "2002-11-01")
+
+
+def test_aligned_standard_lag1_acf_and_effective_n_are_recomputed_with_plain_numpy():
+    """The Box-Jenkins lag-1 autocorrelation of the aligned closes at 4.0% and the effective sample size built on it,
+    from the snapshot closes with this test's own numpy code (no function of the extract is imported or called).  The
+    stored values of data/realised_aligned.json enter only in the two comparisons at the end."""
+    closes, _ = _w3_closes_and_dates()                       # the snapshot npz, plain numpy
+    n, rate = 221, 0.04
+    x = closes[:n] * np.exp(-rate * np.arange(n) / 252.0)    # discounted levels, trading-day index / 252
+    d = x - x.mean()                                         # ONE mean, over the whole aligned sample
+    rho = float(np.sum(d[:-1] * d[1:]) / np.sum(d * d))      # sum (z_t - zbar)(z_t+1 - zbar) / sum (z_t - zbar)^2
+    n_eff = float(n * (1.0 - rho) / (1.0 + rho))             # AR(1) effective sample size
+    z = d / x.std(ddof=1)                                    # an affine map of the levels leaves rho unchanged
+    dz = z - z.mean()
+    assert abs(float(np.sum(dz[:-1] * dz[1:]) / np.sum(dz * dz)) - rho) <= 1e-12
+    assert (f"{rho:.2f}", f"{n_eff:.1f}") == ("0.94", "6.6")   # as the two macros show them
+    with open(D.data_paths("realised_aligned")[1], "r", encoding="utf-8") as fh:
+        stored = json.load(fh)["aligned"]["model_rate"]
+    # tolerance: 1e-12 absolute, as agreed for the standard-estimator fields (independent code, own operation order)
+    np.testing.assert_allclose(stored["lag1_acf_standard"], rho, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(stored["n_eff_acf"], n_eff, rtol=0, atol=1e-12)
+
+
+def test_aligned_skew_at_4p5_reproduces_the_committed_aligned_block(aligned_bundle, meta):
+    a, ref = aligned_bundle[1]["aligned"], meta["aligned"]
+    assert abs(a["original_rate"]["qskew"] - ref["qskew"]) <= 1e-12                    # the extract asserts this too
+    assert a["original_rate"]["qskew"] == pytest.approx(-0.2725, abs=5e-5)
+    for k in ("bowley_quartile", "lag1_autocorr", "n_eff_ar1"):
+        assert a["original_rate"][k] == pytest.approx(ref[k], abs=1e-12), k
+        assert a["model_rate"][k] == pytest.approx(ref[k + "_r04"], abs=1e-12), k
+    assert a["model_rate"]["qskew"] == pytest.approx(ref["qskew_r04"], abs=1e-12)
+    assert a["model_rate"]["qskew"] == pytest.approx(-0.2889, abs=5e-5)
+    # the three headline numbers of Figure 5, as displayed
+    assert (round(a["model_rate"]["qskew"], 2), round(a["original_rate"]["qskew"], 2)) == (-0.29, -0.27)
+    assert round(a["model_rate"]["bowley_quartile"], 2) == -0.02 and round(a["model_rate"]["lag1_autocorr"], 2) == 0.97
+    # the extract's own parity record
+    chk = aligned_bundle[1]["checks"]
+    assert chk["parity_max_abs_diff"] <= chk["tol"] == 1e-12 and chk["aligned_qskew_4p5_vs_realised_json"] <= 1e-12
+    assert chk["n_equals_221"] is True and chk["expiry_same_under_both_day_counts"] is True
+
+
+def test_aligned_kde_matches_a_plain_numpy_gaussian_kernel_sum(aligned_bundle):
+    arrays, meta = aligned_bundle
+    z = arrays["z_his"]
+    n = z.size
+    h = n ** -0.2                                                    # the Scott factor of a 1-D sample
+    xs = z / np.sqrt(1.0 + h ** 2)                                   # data pre-shrunk by (1 + h^2)^(-1/2)
+    g = np.linspace(-4.2, 4.2, 841)
+    dens = np.exp(-0.5 * ((g[:, None] - xs[None, :]) / h) ** 2).sum(axis=1) / (n * h * np.sqrt(2.0 * np.pi))
+    # scipy evaluates the same sum on whitened coordinates: a few ulp apart, hence rtol 1e-11 here (not 1e-14)
+    np.testing.assert_allclose(arrays["kde"], dens, rtol=1e-11, atol=1e-15)
+    assert np.array_equal(arrays["kde_z"], g)
+    k = meta["aligned"]["kde"]
+    assert k["bandwidth"] == pytest.approx(h, abs=1e-15) and k["n_grid"] == 841 and (k["grid_lo"], k["grid_hi"]) == (-4.2, 4.2)
+    assert k["pre_shrink"] == pytest.approx(1.0 / np.sqrt(1.0 + h ** 2), abs=1e-15) and k["rate"] == 0.04
+    assert k["peak"] == float(arrays["kde"].max()) and k["mode"] == float(g[int(np.argmax(arrays["kde"]))])
+    assert np.trapezoid(arrays["kde"], g) == pytest.approx(k["integral"], abs=1e-15)
+    assert k["integral"] == pytest.approx(1.0, abs=1e-6)
+    assert k["sd"] == pytest.approx(1.0, abs=5e-3) and k["skew"] < 0.0
+    assert not np.array_equal(arrays["kde"], D.load_data("realised")[0]["kde"])        # not the 316-close curve
+
+
+def test_committed_aligned_data_matches_a_fresh_extract(aligned_bundle, assert_arrays_close, assert_tree_close):
+    npz, js = D.data_paths("realised_aligned")
+    if not (os.path.isfile(npz) and os.path.isfile(js)):
+        pytest.skip("data/realised_aligned.* not written yet (run python -m paper_figures.extract.realised)")
+    arrays, meta = aligned_bundle
+    got_arrays, got_meta = D.load_data("realised_aligned")
+    assert set(got_arrays) == set(arrays) == {"kde_z", "kde", "z_his", "z_his_original_rate", "closes", "dates", "i_day"}
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_arrays_close(got_arrays, arrays)                # float arrays rtol 1e-14 / atol 1e-15, others exact
+    assert_tree_close(got_meta, json.loads(D._json_text(meta)))
+
+
+def test_aligned_json_records_its_sources_and_definitions(aligned_bundle):
+    meta = aligned_bundle[1]
+    assert meta["key"] == "realised_aligned"
+    assert set(meta["sources"]) == {"w3_data_npz", "w3_stats_json", "w3_compute_py", "w3_render_py", "w3_notes_md"}
+    for name, rec in meta["sources"].items():
+        assert not os.path.isabs(rec["path"]) and "\\" not in rec["path"] and "/provenance/snapshots/realised_W3/" in rec["path"]
+        assert re.fullmatch(r"[0-9a-f]{64}", rec["sha256"]) and D.sha256(os.path.join(M.W0, rec["path"])) == rec["sha256"], name
+    assert M.W0 not in json.dumps(meta) and os.path.expanduser("~") not in json.dumps(meta)
+    for key in ("aligned", "expiry", "level", "model_rate", "original_rate", "qskew", "bowley_quartile", "kde", "full"):
+        assert meta["definitions"][key].strip(), key
+    assert "5/50/95" in meta["definitions"]["qskew"] and "ddof=1" in meta["definitions"]["level"]
+    assert "Qualitative only" in meta["notes"]["scope"] and "not a forecast validation" in meta["notes"]["scope"]
+    assert "NOT verified" in meta["notes"]["expiry_metadata"]        # the maturity file could not be read: said so
+
+
 def _moment_skew(x, w):
     w = w / np.trapezoid(w, x)
     m = np.trapezoid(x * w, x)
@@ -423,16 +647,15 @@ def test_moment_skew_full_quoted_trained_raw_and_the_extrapolation_flag(arrays, 
 
 
 # -------------------------------------------------------------------- data on disk ----
-def test_committed_data_matches_a_fresh_extract(bundle):
+def test_committed_data_matches_a_fresh_extract(bundle, assert_arrays_close, assert_tree_close):
     npz, js = D.data_paths("realised")
     if not (os.path.isfile(npz) and os.path.isfile(js)):
         pytest.skip("data/realised.* not written yet (run python -m paper_figures.extract.realised)")
     arrays, meta = bundle
     got_arrays, got_meta = D.load_data("realised")
-    assert set(got_arrays) == set(arrays)
-    for name, value in arrays.items():
-        assert np.array_equal(got_arrays[name], value), name
-    assert got_meta == json.loads(D._json_text(meta))
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_arrays_close(got_arrays, arrays)                # float arrays rtol 1e-14 / atol 1e-15, others exact
+    assert_tree_close(got_meta, json.loads(D._json_text(meta)))
 
 
 # ---------------------------------------------------------------------- the registry ----
@@ -447,19 +670,44 @@ def _format(value, fmt):
     if fmt in ("sci1", "sci2"):                           # LaTeX scientific notation is make_numbers' job
         assert np.isfinite(value) and value != 0
         return f"{value:.{int(fmt[-1])}e}"
+    if fmt == "date":                                     # caption text: an ISO date string -> "7 Aug 2001"
+        d = datetime.date.fromisoformat(value)
+        return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
     return fmt.format(value)
 
 
-def test_registry_entries_are_well_formed_and_resolve(bundle):
-    _, meta = bundle
+def _metas(bundle, aligned_bundle):
+    """The data files the registry reads, keyed like the entries' `key` (default: realised)."""
+    return {"realised": bundle[1], "realised_aligned": aligned_bundle[1]}
+
+
+def _entry_value(e, metas):
+    return _resolve(metas[e.get("key", "realised")], e["path"])
+
+
+def test_registry_entries_are_well_formed_and_resolve(bundle, aligned_bundle):
+    metas = _metas(bundle, aligned_bundle)
     macros = [e["macro"] for e in N.ENTRIES]
     assert len(macros) == len(set(macros)) > 80
     for e in N.ENTRIES:
-        assert set(e) == {"macro", "path", "fmt", "desc"} and e["desc"]
+        assert {"macro", "path", "fmt", "desc"} <= set(e) <= {"macro", "path", "fmt", "desc", "key", "kind"}
+        assert e["desc"] and e["desc"].isascii() and e.get("key", "realised") in metas
         assert re.fullmatch(r"PF[A-Za-z]+", e["macro"]), e["macro"]
-        value = _resolve(meta, e["path"])
+        value = _entry_value(e, metas)
         assert not isinstance(value, (list, dict, bool)), e["path"]
         assert _format(value, e["fmt"]), e["macro"]
+        if e.get("kind") == "text":
+            assert e["fmt"] == "date"
+
+
+def test_registry_keeps_the_151_entries_that_read_realised_json_and_adds_20_for_the_aligned_data():
+    own = [e for e in N.ENTRIES if "key" not in e]
+    aligned = [e for e in N.ENTRIES if e.get("key") == "realised_aligned"]
+    # 20 = the 18 macros of the aligned window and Figure S1 + the two standard-estimator macros, PFRealisedMainLagOneAcf
+    # and PFRealisedMainNEffAcf (the Box-Jenkins lag-1 autocorrelation and the effective sample size built on it)
+    assert (len(own), len(aligned), len(N.ENTRIES)) == (151, 20, 171)
+    assert {"PFRealisedMainLagOneAcf", "PFRealisedMainNEffAcf"} <= {e["macro"] for e in aligned}
+    assert N.ENTRIES[:151] == own                                     # the older entries are untouched, in front
 
 
 def test_registry_has_the_r2_macros_with_the_agreed_paths(bundle):
@@ -489,9 +737,72 @@ def test_registry_has_the_r2_macros_with_the_agreed_paths(bundle):
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", meta["aligned"]["expiry_date"])
 
 
-def test_registry_headline_values(bundle):
-    _, meta = bundle
-    got = {e["macro"]: _format(_resolve(meta, e["path"]), e["fmt"]) for e in N.ENTRIES}
+def test_registry_has_the_main_and_extended_figure_macros_with_the_agreed_paths(bundle, aligned_bundle):
+    by = {e["macro"]: e for e in N.ENTRIES}
+    scalar = {
+        # main Figure 5: closes up to the longest expiry (4.0% = Model, 4.5% = Orig)
+        "PFRealisedMainN": ("aligned.n", "{:d}"), "PFRealisedMainExpiryDays": ("aligned.expiry_days_365_25", "{:d}"),
+        "PFRealisedMainQskewModel": ("aligned.model_rate.qskew", "{:.2f}"),
+        "PFRealisedMainQskewOrig": ("aligned.original_rate.qskew", "{:.2f}"),
+        "PFRealisedMainQuartileModel": ("aligned.model_rate.bowley_quartile", "{:.2f}"),
+        "PFRealisedMainQuartileOrig": ("aligned.original_rate.bowley_quartile", "{:.2f}"),
+        "PFRealisedMainLagOne": ("aligned.model_rate.lag1_autocorr", "{:.2f}"),
+        "PFRealisedMainNEff": ("aligned.model_rate.n_eff_ar1", "{:.1f}"),
+        "PFRealisedMainFallPct": ("aligned.fall_peak_to_trough_pct", "{:.0f}"),
+        "PFRealisedMainEndFallPct": ("aligned.fall_start_to_end_pct", "{:.0f}"),
+        "PFRealisedMainZlowN": ("aligned.model_rate.n_zlow", "{:d}"),
+        # Figure S1: the full 316-close window
+        "PFRealisedExtQskewOrig": ("full.original_rate.qskew", "{:.2f}"),
+        "PFRealisedExtQskewModel": ("full.model_rate.qskew", "{:.2f}"),
+        "PFRealisedExtQuartileOrig": ("full.original_rate.bowley_quartile", "{:.2f}"),
+        "PFRealisedExtLagOne": ("full.original_rate.lag1_autocorr", "{:.2f}"),
+        "PFRealisedExtMonthsPast": ("full.months_past_expiry", "{:.1f}"),
+    }
+    for macro, (path, fmt) in scalar.items():
+        assert by[macro]["key"] == "realised_aligned" and (by[macro]["path"], by[macro]["fmt"]) == (path, fmt), macro
+        assert "kind" not in by[macro]
+    for macro, path in (("PFRealisedMainStart", "aligned.start"), ("PFRealisedMainExpiry", "aligned.expiry_date")):
+        assert by[macro]["key"] == "realised_aligned" and by[macro]["path"] == path
+        assert (by[macro]["fmt"], by[macro]["kind"]) == ("date", "text")        # caption text, like PFXRealisedStart
+    assert len(scalar) + 2 == 18
+    # integer macros are integers, dates are ISO strings
+    metas = _metas(bundle, aligned_bundle)
+    for macro in ("PFRealisedMainN", "PFRealisedMainExpiryDays", "PFRealisedMainZlowN"):
+        assert isinstance(_entry_value(by[macro], metas), int), macro
+    for macro in ("PFRealisedMainStart", "PFRealisedMainExpiry"):
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", _entry_value(by[macro], metas)), macro
+    # the implied-density ranges are NOT repeated: the older macros give them (two decimals, window-independent)
+    for macro, path in (("PFRealisedQskewImpliedLo", "derived.qskew_clipped_lo"), ("PFRealisedQskewImpliedHi", "derived.qskew_clipped_hi"),
+                        ("PFRealisedQuartileBowleyImpliedLo", "derived.bowley_quartile_clipped_lo"),
+                        ("PFRealisedQuartileBowleyImpliedHi", "derived.bowley_quartile_clipped_hi")):
+        assert (by[macro]["path"], by[macro]["fmt"]) == (path, "{:.2f}") and "key" not in by[macro]
+
+
+def test_make_numbers_resolves_the_aligned_entries_against_realised_aligned_json():
+    macros = {m["macro"]: m for m in MN.make()}
+    _, js = D.data_paths("realised_aligned")
+    with open(js, "r", encoding="utf-8") as fh:
+        meta = json.load(fh)
+    n_aligned = 0
+    for e in N.ENTRIES:
+        if e.get("key") == "realised_aligned":
+            m = macros[e["macro"]]
+            assert m["source"] == "realised_aligned" and m["path"] == e["path"] and m["value"] == _resolve(meta, e["path"])
+            assert m["kind"] == e.get("kind", "math")
+            n_aligned += 1
+    assert n_aligned == 20     # 18 + the two standard-estimator macros (PFRealisedMainLagOneAcf, PFRealisedMainNEffAcf)
+    shown = {k: macros[k]["plain"] for k in ("PFRealisedMainN", "PFRealisedMainStart", "PFRealisedMainExpiry",
+                                              "PFRealisedMainQskewModel", "PFRealisedMainQskewOrig")}
+    assert shown == {"PFRealisedMainN": "221", "PFRealisedMainStart": "7 Aug 2001", "PFRealisedMainExpiry": "21 Jun 2002",
+                     "PFRealisedMainQskewModel": "−0.29", "PFRealisedMainQskewOrig": "−0.27"}
+    # nothing that was there before changed: the older realised macros still resolve against realised.json
+    assert macros["PFRealisedAlignedQskew"]["source"] == "realised" and macros["PFRealisedAlignedQskew"]["plain"] == "−0.27"
+    assert macros["PFRealisedN"]["plain"] == "316" and macros["PFRealisedQskew"]["plain"] == "−0.55"
+
+
+def test_registry_headline_values(bundle, aligned_bundle):
+    metas = _metas(bundle, aligned_bundle)
+    got = {e["macro"]: _format(_entry_value(e, metas), e["fmt"]) for e in N.ENTRIES}
     want = {
         "PFRealisedN": "316", "PFRealisedQskew": "-0.55", "PFRealisedQskewTab": "-0.553",
         "PFRealisedQskewImpliedLo": "-0.17", "PFRealisedQskewImpliedHi": "-0.15",
@@ -511,16 +822,25 @@ def test_registry_headline_values(bundle):
         "PFRealisedQskewRFour": "-0.56", "PFRealisedMomFullA": "-0.77", "PFRealisedMomFullE": "-0.42",
         "PFRealisedMomQuotedB": "-0.10", "PFRealisedMomQuotedE": "-0.08", "PFRealisedMomRawA": "0.82",
         "PFRealisedMomRawB": "-0.21", "PFRealisedMomRawE": "-0.38",
+        # R3: MAIN Figure 5 (aligned window; Model = 4.0%, Orig = 4.5%) and Figure S1 (the full 316-close window)
+        "PFRealisedMainN": "221", "PFRealisedMainStart": "7 Aug 2001", "PFRealisedMainExpiry": "21 Jun 2002",
+        "PFRealisedMainExpiryDays": "318", "PFRealisedMainQskewModel": "-0.29", "PFRealisedMainQskewOrig": "-0.27",
+        "PFRealisedMainQuartileModel": "-0.02", "PFRealisedMainQuartileOrig": "-0.02", "PFRealisedMainLagOne": "0.97",
+        "PFRealisedMainNEff": "3.6", "PFRealisedMainFallPct": "34", "PFRealisedMainEndFallPct": "26",
+        "PFRealisedMainZlowN": "36", "PFRealisedExtQskewOrig": "-0.55", "PFRealisedExtQskewModel": "-0.56",
+        "PFRealisedExtQuartileOrig": "-0.48", "PFRealisedExtLagOne": "0.99", "PFRealisedExtMonthsPast": "4.4",
     }
     for macro, text in want.items():
         assert got[macro] == text, macro
     # the registry also works against the file that is actually on disk
-    npz, js = D.data_paths("realised")
-    if os.path.isfile(js):
-        with open(js, "r", encoding="utf-8") as fh:
-            on_disk = json.load(fh)
-        for e in N.ENTRIES:
-            assert _format(_resolve(on_disk, e["path"]), e["fmt"]) == got[e["macro"]], e["macro"]
+    for data_key in ("realised", "realised_aligned"):
+        npz, js = D.data_paths(data_key)
+        if os.path.isfile(js):
+            with open(js, "r", encoding="utf-8") as fh:
+                on_disk = json.load(fh)
+            for e in N.ENTRIES:
+                if e.get("key", "realised") == data_key:
+                    assert _format(_resolve(on_disk, e["path"]), e["fmt"]) == got[e["macro"]], e["macro"]
 
 
 # ---------------------------------------------------------------------- the figure ----
@@ -624,9 +944,9 @@ def test_legend_covers_no_data(figure, arrays):
     assert ax.get_ylim()[1] >= ymax                       # no curve is cut by the top
 
 
-def test_saved_files_have_the_manifest_size_and_are_deterministic(bundle, tmp_path):
-    first = R.render(*bundle, out_root=tmp_path / "a")
-    second = R.render(*bundle, out_root=tmp_path / "b")
+def test_saved_files_have_the_manifest_size_and_are_deterministic(main_bundle, tmp_path):
+    first = R.render(*main_bundle, out_root=tmp_path / "a")
+    second = R.render(*main_bundle, out_root=tmp_path / "b")
     assert [os.path.basename(p) for p in first] == ["F5_realised.pdf", "F5_realised.png"]
     assert Image.open(first[1]).size == (round(3.4 * 600), round(2.6 * 600))
     for a, b in zip(first, second):
@@ -640,6 +960,199 @@ def test_delivered_figure_files_exist_with_the_right_size():
     assert Image.open(png).size == (2040, 1560)
     w, h = S._pdf_page_size_in(pdf)
     assert (w, h) == pytest.approx((3.4, 2.6), abs=0.01)
+
+
+# ------------------------------------------------------- R3: MAIN Figure 5 (aligned) and Figure S1 (full window) ----
+def test_main_figure_draws_the_aligned_kde_over_the_unchanged_implied_curves(main_figure, main_bundle,
+                                                                             aligned_bundle, bundle):
+    fig, ax, info = main_figure
+    arrays_main, _ = main_bundle
+    al_arrays, al_meta = aligned_bundle
+    full_arrays, full_meta = bundle
+    y = info["line_realised"].get_ydata()
+    assert np.array_equal(np.isnan(y), al_arrays["kde"] < R.KDE_DRAW_MIN)
+    assert np.array_equal(y[~np.isnan(y)], al_arrays["kde"][al_arrays["kde"] >= R.KDE_DRAW_MIN])
+    assert np.nanmax(y) == pytest.approx(al_meta["aligned"]["kde"]["peak"], rel=1e-12)
+    assert abs(np.nanmax(y) - full_meta["realised"]["kde"]["peak"]) > 0.05          # not the full-window curve
+    # everything else in the drawn arrays is data/realised.npz as it is
+    assert set(arrays_main) == set(full_arrays)
+    for name in set(full_arrays) - {"kde"}:
+        assert np.array_equal(arrays_main[name], full_arrays[name]), name
+    assert np.array_equal(arrays_main["kde"], al_arrays["kde"])
+    # layout: no title, no text on the canvas, the same one-column legend, nothing covered
+    assert ax.get_title() == "" and len(fig.texts) == 0 and len(ax.texts) == 0
+    labels = [t.get_text() for t in info["legend"].get_texts()]
+    assert labels == ["Realised DAX", *[S.tau_label(t) for t in TAUS], S.LABELS["gauss"]]
+    assert info["clearance_pt"] >= R.MIN_CLEARANCE_PT and R.texts_too_close_to_edge(fig, ax, info["legend"]) == []
+    assert fig.get_size_inches() == pytest.approx((3.4, 2.6)) and len(fig.axes) == 1
+    assert ax.get_xlabel() == "Standardised level $z$" and ax.get_ylabel() == "Density"
+
+
+def test_main_and_extended_figures_differ_only_in_the_realised_curve(main_figure, figure):
+    _, ax_m, info_m = main_figure
+    _, ax_s, info_s = figure                              # realised.* as it is: the drawing of Figure S1
+    others_m = [ln for ln in ax_m.lines if ln is not info_m["line_realised"]]
+    others_s = [ln for ln in ax_s.lines if ln is not info_s["line_realised"]]
+    assert len(others_m) == len(others_s) > 5
+    for a, b in zip(others_m, others_s):
+        assert np.array_equal(a.get_xydata(), b.get_xydata(), equal_nan=True)
+        assert (a.get_linestyle(), a.get_linewidth(), a.get_label()) == (b.get_linestyle(), b.get_linewidth(), b.get_label())
+    assert not np.array_equal(info_m["line_realised"].get_ydata(), info_s["line_realised"].get_ydata(), equal_nan=True)
+    assert [t.get_text() for t in info_m["legend"].get_texts()] == [t.get_text() for t in info_s["legend"].get_texts()]
+    assert info_m["line_realised"].get_label() == info_s["line_realised"].get_label() == "Realised DAX"
+
+
+def test_main_arrays_rejects_a_kde_on_another_grid(bundle, aligned_bundle):
+    bad = dict(aligned_bundle[0])
+    bad["kde_z"] = bad["kde_z"] + 1e-6
+    with pytest.raises(ValueError, match="grid"):
+        R.main_arrays(bundle[0], bad)
+
+
+def test_load_main_reads_realised_and_the_aligned_kde_from_data(main_bundle, assert_arrays_close, assert_tree_close):
+    if not os.path.isfile(D.data_paths("realised_aligned")[0]):
+        pytest.skip("data/realised_aligned.npz not written yet (run python -m paper_figures.extract.realised)")
+    arrays, meta = R.load_main()
+    want, want_meta = main_bundle
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_arrays_close(arrays, want)
+    assert_tree_close(meta, json.loads(D._json_text(want_meta)))
+
+
+def test_figure_s1_input_is_realised_npz_exactly_and_that_file_is_unchanged(bundle, tmp_path, assert_arrays_close):
+    npz, _ = D.data_paths("realised")
+    assert D.sha256(npz) == REALISED_NPZ_SHA256                    # the committed 316-close arrays, byte for byte
+    arrays, meta = D.load_data("realised")
+    fresh, _ = bundle
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_arrays_close(arrays, fresh)                     # the sha256 above is the exact check of the stored bytes
+    assert arrays["realised_closes"].size == arrays["z_his"].size == 316 and meta["realised"]["n"] == 316
+    assert meta["realised"]["discount_rate"] == 0.045                # discounted at 4.5%, as committed
+    # Figure S1 draws exactly that file: the default render and a render of the stored arrays are byte-identical
+    stem = M.figure("realised_extended")["out_stem"]
+    default = R.render_extended(out_root=tmp_path / "default")
+    explicit = R.render_extended(arrays, meta, out_root=tmp_path / "explicit")
+    assert [os.path.basename(p) for p in default] == [stem + ".pdf", stem + ".png"]
+    for a, b in zip(default, explicit):
+        assert D.sha256(a) == D.sha256(b)
+    fig, ax, info = R.build_figure(arrays, meta)                   # ... and its black line is the stored KDE
+    try:
+        y = info["line_realised"].get_ydata()
+        assert np.array_equal(np.isnan(y), arrays["kde"] < R.KDE_DRAW_MIN)
+        assert np.array_equal(y[~np.isnan(y)], arrays["kde"][arrays["kde"] >= R.KDE_DRAW_MIN])
+    finally:
+        plt.close(fig)
+
+
+def test_figure_s1_files_have_the_manifest_size_and_are_deterministic(bundle, main_bundle, tmp_path):
+    stem = "F5S_realised_extended_window"
+    first = R.render_extended(*bundle, out_root=tmp_path / "a")
+    second = R.render_extended(*bundle, out_root=tmp_path / "b")
+    assert [os.path.basename(p) for p in first] == [stem + ".pdf", stem + ".png"]
+    assert Image.open(first[1]).size == (round(3.4 * 600), round(2.6 * 600))
+    assert S._pdf_page_size_in(first[0]) == pytest.approx((3.4, 2.6), abs=0.01)
+    for a, b in zip(first, second):
+        assert D.sha256(a) == D.sha256(b)
+    main = R.render(*main_bundle, out_root=tmp_path / "m")
+    assert D.sha256(main[1]) != D.sha256(first[1]) and D.sha256(main[0]) != D.sha256(first[0])   # a different figure
+
+
+def test_delivered_figure_s1_files_exist_with_the_right_size():
+    stem = "F5S_realised_extended_window"
+    pdf, png = os.path.join(M.OUT_PDF, stem + ".pdf"), os.path.join(M.OUT_PNG, stem + ".png")
+    if not (os.path.isfile(pdf) and os.path.isfile(png)):
+        pytest.skip("out/pdf/F5S_realised_extended_window.pdf not written yet (run python -m paper_figures.render.realised)")
+    assert Image.open(png).size == (2040, 1560)
+    assert S._pdf_page_size_in(pdf) == pytest.approx((3.4, 2.6), abs=0.01)
+
+
+def test_delivered_figures_are_a_fresh_render_of_the_stored_data(tmp_path):
+    names = ("F5_realised", "F5S_realised_extended_window")
+    if not all(os.path.isfile(os.path.join(d, n + e)) for n in names for d, e in ((M.OUT_PDF, ".pdf"), (M.OUT_PNG, ".png"))):
+        pytest.skip("figures not rendered yet (run python -m paper_figures.render.realised)")
+    fresh = {"F5_realised": R.render(out_root=tmp_path), "F5S_realised_extended_window": R.render_extended(out_root=tmp_path)}
+    for stem, (pdf, png) in fresh.items():
+        assert D.sha256(pdf) == D.sha256(os.path.join(M.OUT_PDF, stem + ".pdf")), stem
+        assert D.sha256(png) == D.sha256(os.path.join(M.OUT_PNG, stem + ".png")), stem
+
+
+# ---------------------------------- R3: the inputs sit inside the package; S1 is listed apart from the sequence ----
+def _provenance():
+    with open(P.PROVENANCE_JSON, "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def test_every_extract_input_lives_inside_the_package_and_is_the_w3_snapshot_copy(meta):
+    rec = {f["name"]: f for f in _provenance()["realised_W3"]["files"]}
+    want = {"w3_data_npz": "pubfig_realised_data.npz", "w3_stats_json": "pubfig_realised_stats.json",
+            "w3_compute_py": "pubfig_realised_compute.py", "w3_render_py": "pubfig_realised_render.py",
+            "w3_notes_md": "PUBFIG_REALISED.md"}
+    for key, name in want.items():
+        path = meta["sources"][key]["path"]
+        assert path == rec[name]["copy_rel"] and "/provenance/snapshots/realised_W3/" in path
+        assert meta["sources"][key]["sha256"] == rec[name]["sha256"]       # unchanged by the move
+        assert os.path.abspath(X.SOURCE_FILES[key]) == os.path.join(M.W0, *path.split("/"))
+    for name, p in X.SOURCE_FILES.items():                                 # nothing outside paper_figures/
+        assert os.path.commonpath([os.path.abspath(p), M.PF]) == M.PF, name
+    assert os.path.commonpath([M.FT_W3, M.PF]) == M.PF and os.path.commonpath([M.W0_CACHES, M.PF]) == M.PF
+
+
+def test_realised_w3_snapshot_is_byte_identical_to_the_recorded_git_blobs():
+    rec = _provenance()["realised_W3"]
+    names = ["pubfig_realised_data.npz", "pubfig_realised_stats.json", "pubfig_realised_compute.py",
+             "pubfig_realised_render.py", "PUBFIG_REALISED.md"]
+    assert [f["name"] for f in rec["files"]] == names and rec["source_status_short"] == ""
+    for f in rec["files"]:
+        path = os.path.join(M.PF, f["copy"])
+        with open(path, "rb") as fh:
+            data = fh.read()
+        assert len(data) == f["size"] > 0 and hashlib.sha256(data).hexdigest() == f["sha256"]
+        blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()    # the git blob id, recomputed here
+        assert blob == f["head_blob"] == f["copy_blob"] and f["blob_equal"] is True
+        assert f["copy_rel"] == f"Synthetic_Data_Tensorflow_Advanced/paper_figures/{f['copy']}"
+        assert not os.path.isabs(f["source_rel"]) and f["source_rel"].endswith("/forward_test/" + f["name"])
+        assert os.path.join(M.FT_W3, f["name"]) == os.path.join(M.PF, f["copy"])
+    assert rec["historical_source_paths"] == {f["source_rel"]: f["copy_rel"] for f in rec["files"]}
+    assert len(rec["source_head"]) == 40 and rec["source_branch"]
+
+
+def test_w0_caches_have_archive_copies_with_the_recorded_hashes():
+    caches = _provenance()["w0_caches"]
+    assert [os.path.basename(c["path"]) for c in caches] == ["fig1_data.npz", "fig2_data.npz", "fig3_data.npz"]
+    for c in caches:
+        name = os.path.basename(c["path"])
+        assert c["path"].endswith("/pub3/" + name)                         # the original path is kept
+        assert c["archive_path"] == f"Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/{name}"
+        path = os.path.join(M.W0, *c["archive_path"].split("/"))
+        assert os.path.normpath(path) == os.path.normpath(os.path.join(M.W0_CACHES, name))
+        assert os.path.getsize(path) == c["size"] and D.sha256(path) == c["sha256"]
+
+
+def test_regenerated_data_json_changed_only_in_the_recorded_path_strings():
+    rec = _provenance()["data_json_path_changes"]["files"]
+    assert set(rec) == {"realised", "dax_rawfd", "extraction_check"}
+    for key, r in rec.items():
+        npz, js = D.data_paths(key)
+        assert D.sha256(npz) == r["npz_sha256_unchanged"], key              # the arrays did not change
+        with open(js, "r", encoding="utf-8") as fh:
+            meta = json.load(fh)
+        assert r["path_strings"] and all(dotted.endswith(".path") for dotted in r["path_strings"])
+        for dotted, change in r["path_strings"].items():
+            assert _resolve(meta, dotted) == change["new"] != change["old"], (key, dotted)
+    assert rec["realised"]["npz_sha256_unchanged"] == REALISED_NPZ_SHA256
+    assert len(rec["realised"]["path_strings"]) == 5 and len(rec["dax_rawfd"]["path_strings"]) == 1
+    assert len(rec["extraction_check"]["path_strings"]) == 2
+
+
+def test_figure_s1_is_listed_apart_from_the_numbered_sequence():
+    assert [f["number"] for f in M.FIGURES] == ["1", "2", "3", "4", "5", "A1", "A2"] and len(M.FIGURES) == 7
+    (s1,) = M.SUPPLEMENTARY
+    assert (s1["key"], s1["number"], s1["placement"], s1["out_stem"]) == (
+        "realised_extended", "S1", "supplementary", "F5S_realised_extended_window")
+    assert set(s1) == {"key", "number", "placement", "out_stem", "width", "height_in", "short_title"}
+    assert s1["short_title"].isascii() and (s1["width"], s1["height_in"]) == ("single", 2.6)
+    assert s1["key"] not in {f["key"] for f in M.FIGURES} and s1["out_stem"] not in {f["out_stem"] for f in M.FIGURES}
+    assert M.size("realised_extended") == M.size("realised") == (3.4, 2.6) and M.figure("realised_extended")["number"] == "S1"
 
 
 # ------------------------------------------------------------------------- guards ----

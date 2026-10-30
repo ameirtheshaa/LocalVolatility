@@ -61,7 +61,7 @@ Outputs are in `presentation/figures/forward_density/pub3/`:
 **Does NOT establish.**
 1. That the NN beats FD on exact quotes. At s = 0 raw FD is about 6× more accurate (0.19% vs 1.08%), because the network's fitting error is the floor.
 2. Anything outside this regime: one smooth local-vol surface, i.i.d. Gaussian IV noise, and the DAX 7-Aug ladder.
-3. That the NN density is non-negative everywhere (see the τ = 0.123 lobe above). The exp_k ansatz fixes C(0) = S0 and unit mass, not convexity.
+3. That the NN density is non-negative everywhere (see the τ = 0.123 lobe above). The ansatz does not enforce convexity. The exp_k ansatz fixes the K = 0 call value and slope, and hence the left-boundary contribution to density normalization, by construction. Unit mass follows when the far-tail call slope vanishes, which the ansatz does not enforce on its own; it also does not enforce C(K) → 0 as K → ∞. On the finite numerical grid, 0.9995–0.9996 of the density mass is retained.
 4. The DAX mechanism. DAX raw FD fails for a different reason (Fig 1).
 
 **Proposed caption (appendix).**
@@ -128,7 +128,7 @@ Outputs are in `presentation/figures/forward_density/pub3/`:
 - Unclipped retained mass on [100, 15000] is 0.9995–0.9996 (worst **0.9995**), recomputed by trapezoid.
 - f_NN < 0 on **0%** of in-domain points and **9–13%** of extrapolated points, with min f ≈ −2×10⁻⁶. These are reported separately.
 
-**Establishes.** The autodiff chain (nested tape, K↔k̃ Jacobian, e^{rT}) is implemented correctly: two independent readings of the same network agree, with the error exponents theory predicts.
+**Establishes.** The autodiff chain (nested tape, K↔k̃ Jacobian, e^{rT}) is implemented correctly: two readings of the same network agree, with the error exponents theory predicts.
 
 **Does NOT establish.** Anything about the calibration or the density. Both routes differentiate the same function.
 
@@ -157,7 +157,7 @@ These cover `presentation/journal_forward_density.tex` and `docs/DAX_ANALYSIS.md
 5. **New claims to add (strengthen), from Fig A1.** "On synthetic quotes with known truth and ≥ 0.1 vol pt of independent per-quote noise, calibration + autodiff recovers the density to a median 0.93–1.63% L¹, whereas direct differencing has a median error above 100%."
    - It must be accompanied by the counter-result: "on noise-free quotes direct differencing is more accurate (0.19% vs 1.08%)."
 6. **Any statement that the NN density is non-negative *by construction*. Weaken.**
-   - The exp_k ansatz fixes C(0) = S0 and unit mass, not convexity.
+   - The ansatz does not enforce convexity. The exp_k ansatz fixes the K = 0 call value and slope, and hence the left-boundary contribution to density normalization, by construction. Unit mass follows when the far-tail call slope vanishes, which the ansatz does not enforce on its own; it also does not enforce C(K) → 0 as K → ∞. On the finite numerical grid, 0.9995–0.9996 of the density mass is retained.
    - In-domain negativity is 0 on DAX 7 Aug, but a small deep-ITM lobe (≤ 0.5% of peak, mass ≤ 1.3×10⁻³) appears at the shortest synthetic maturity.
 
 ---

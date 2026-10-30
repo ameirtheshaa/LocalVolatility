@@ -18,6 +18,11 @@ from paper_figures import manifest as M              # noqa: E402
 from paper_figures import style as S                 # noqa: E402
 
 
+# archive: pure matplotlib / package-source tests.  test_save_strips_volatile_metadata sets and removes
+# SOURCE_DATE_EPOCH itself (monkeypatch), so it does not depend on the caller's environment.
+pytestmark = pytest.mark.archive
+
+
 @pytest.fixture(autouse=True)
 def _journal_style():
     S.use()
@@ -315,7 +320,8 @@ def test_split_line_segments_share_only_the_boundary_sample():
     assert not (xl > xm.min()).any() and not (xr < xm.max()).any()
     # y values travel with their x
     for l in lines:
-        np.testing.assert_array_equal(np.sin(np.asarray(l.get_xdata()) / 700.), l.get_ydata())
+        # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+        np.testing.assert_allclose(l.get_ydata(), np.sin(np.asarray(l.get_xdata()) / 700.), rtol=1e-14, atol=1e-15)
 
 
 def test_split_line_label_style_and_zorder():

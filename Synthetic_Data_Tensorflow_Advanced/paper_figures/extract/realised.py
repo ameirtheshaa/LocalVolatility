@@ -10,12 +10,17 @@ goodness-of-fit test.
 
 Inputs (read-only; their sha256 values go into meta["sources"]):
   * the merged W3 bundle  pubfig_realised_data.npz / pubfig_realised_stats.json  (and the W3
-    compute / render scripts and notes, read for definitions only);
+    compute / render scripts and notes, read for definitions only), read from the byte-identical
+    snapshot provenance/snapshots/realised_W3/ (manifest.FT_W3), so nothing outside paper_figures/
+    is needed;
   * the frozen W2 snapshot behind Figure 4: moments_quantiles_tails.csv and ivbs_arrays.npz.
 No TensorFlow, no model evaluation: everything here is post-processing of arrays.
 
-Outputs: paper_figures/data/realised.npz and realised.json (see data_io).  Run with
-``python -m paper_figures.extract.realised`` from Synthetic_Data_Tensorflow_Advanced.
+Outputs (see data_io): paper_figures/data/realised.npz and realised.json, the committed full 316-close
+window (the reference of Figure S1, also read for the implied curves of Figure 5); and
+data/realised_aligned.npz and realised_aligned.json, the closes up to the longest expiry (n = 221), the
+window of MAIN Figure 5 (build_aligned).  Run with ``python -m paper_figures.extract.realised`` from
+Synthetic_Data_Tensorflow_Advanced; one run writes both pairs.
 
 Definitions (also written to meta["definitions"]):
   * quantile skewness  (q95 + q05 - 2 q50) / (q95 - q05), the Figure 4 statistic (column
@@ -68,11 +73,11 @@ MOMENT_DEPENDENCE_THRESHOLD = 0.1        # |full - quoted| at or above this: the
 _W2_FT = os.path.join(M.SNAP_W2, "Synthetic_Data_Tensorflow_Advanced", "nn_boundary_deficit_results",
                       "forward_test")
 SOURCE_FILES = {
-    "w3_data_npz": os.path.join(M.FT, "pubfig_realised_data.npz"),
-    "w3_stats_json": os.path.join(M.FT, "pubfig_realised_stats.json"),
-    "w3_compute_py": os.path.join(M.FT, "pubfig_realised_compute.py"),       # how mu, sigma, g were built
-    "w3_render_py": os.path.join(M.FT, "pubfig_realised_render.py"),         # the KDE construction
-    "w3_notes_md": os.path.join(M.FT, "PUBFIG_REALISED.md"),                 # read for definitions only
+    "w3_data_npz": os.path.join(M.FT_W3, "pubfig_realised_data.npz"),
+    "w3_stats_json": os.path.join(M.FT_W3, "pubfig_realised_stats.json"),
+    "w3_compute_py": os.path.join(M.FT_W3, "pubfig_realised_compute.py"),    # how mu, sigma, g were built
+    "w3_render_py": os.path.join(M.FT_W3, "pubfig_realised_render.py"),      # the KDE construction
+    "w3_notes_md": os.path.join(M.FT_W3, "PUBFIG_REALISED.md"),              # read for definitions only
     "w2_moments_csv": os.path.join(_W2_FT, "data", "moments_quantiles_tails.csv"),
     "w2_ivbs_arrays_npz": os.path.join(_W2_FT, "data", "ivbs_arrays.npz"),
     "w2_ivbs_core_py": os.path.join(_W2_FT, "ivbs_core.py"),                 # definition of bowley_skew
@@ -600,6 +605,234 @@ def build():
     return arrays, meta
 
 
+# ================================================================ horizon-aligned window (Main Figure 5) ==
+ALIGNED_KEY = "realised_aligned"
+N_ALIGNED = 221                          # closes dated on or before the longest expiry (asserted)
+RATE_MODEL = M.R                         # 4.0%: the calibrated model's rate, the discount rate of Main Figure 5
+TOL_PARITY = 1e-12                       # aligned 4.5% values vs the `aligned` block of realised.json
+
+
+def lag1_acf_standard(z):
+    """The standard sample autocorrelation at lag 1 (Box-Jenkins form):
+    sum_{t=1}^{n-1} (z_t - zbar)(z_{t+1} - zbar) / sum_{t=1}^{n} (z_t - zbar)^2, zbar the mean over the WHOLE sample.
+
+    One mean and one sum of squares for the whole sample, unlike np.corrcoef(z[:-1], z[1:]) (window_stats'
+    lag1_autocorr), which centres and scales each shifted copy separately.  Unchanged by an affine map of z.
+    """
+    d = np.asarray(z, float)
+    d = d - d.mean()
+    return float(np.sum(d[:-1] * d[1:]) / np.sum(d * d))
+
+
+def _rate_stats(z, rate):
+    """window_stats(z) plus the discount rate, the extreme standardised levels and the z < -1 count."""
+    out = window_stats(z)
+    out.update(rate=float(rate), rate_pct=100.0 * float(rate), z_min=float(np.min(z)), z_max=float(np.max(z)),
+               n_zlow=int(np.sum(z < Z_LOW)))
+    return out
+
+
+def build_aligned(full_meta):
+    """Arrays and meta of the horizon-aligned realised window, ``(arrays, meta)`` for data_io.save_data.
+
+    This is the window of MAIN Figure 5: the closes dated on or before the longest option expiry, which
+    is the third Friday (21 Jun 2002) that start + round(0.871 * 365.25) days gives and that
+    start + round(0.871 * 365) days (ACT/365) gives as well; both are asserted.  The 316-close window
+    of realised.npz / realised.json is the reference of Figure S1 and is not touched here.
+
+    Procedure (the same as the committed full-window one, recomputed on the aligned prefix): level
+    S_i * exp(-r i / 252) with i the trading-day index counted from the first close of the full series,
+    standardised by the aligned sample's mean and sd (ddof = 1); np.quantile(method="linear");
+    kernel density estimate: scipy gaussian_kde with the Scott factor n^(-1/5), data pre-shrunk by
+    (1 + h^2)^(-1/2), on the same 841-point grid.  The discount rate is the model's 4.0%; the
+    committed 4.5% is kept for continuity.
+
+    `full_meta` is the meta that build() returned: the 4.5% aligned values and the full-window values
+    computed here must reproduce its `aligned` and `realised` blocks to 1e-12.  No disk writes.
+    """
+    src = {k: v for k, v in sources_block().items() if k.startswith("w3_")}
+    with np.load(SOURCE_FILES["w3_data_npz"], allow_pickle=False) as npz:
+        closes = np.asarray(npz["realised_closes"], float)
+        dates = [str(s) for s in npz["realised_dates"]]
+    with open(SOURCE_FILES["w3_stats_json"], "r", encoding="utf-8") as fh:
+        st = json.load(fh)
+    n_full = closes.size
+    rate_orig = float(st["realised"]["rate_primary"])
+    _need(n_full == N_REALISED == len(dates), "full realised window length")
+    _need(rate_orig == full_meta["realised"]["discount_rate"], "the committed discount rate differs from build()'s")
+
+    # ---- the longest expiry, from tau, under both day counts, and the third-Friday rule ----
+    tau_long = max(M.TAUS)
+    d_all = [datetime.date.fromisoformat(s) for s in dates]
+    days_365_25, days_act365 = int(round(tau_long * 365.25)), int(round(tau_long * 365.0))
+    expiry = d_all[0] + datetime.timedelta(days=days_365_25)
+    expiry_act365 = d_all[0] + datetime.timedelta(days=days_act365)
+    friday = third_friday(expiry.year, expiry.month)
+    _need(expiry == friday, f"start + round({tau_long} * 365.25) = {expiry} is not the third Friday ({friday})")
+    _need(expiry_act365 == expiry, f"start + round({tau_long} * 365) = {expiry_act365} differs from the "
+                                   f"365.25 rule's {expiry}")
+    n_al = sum(d <= expiry for d in d_all)
+    _need(all(d <= expiry for d in d_all[:n_al]) and all(d > expiry for d in d_all[n_al:]) and 0 < n_al < n_full,
+          "closes are not in date order around the expiry")
+    _need(n_al == N_ALIGNED, f"{n_al} closes are dated on or before {expiry}; expected {N_ALIGNED}")
+    c_al, i_al = closes[:n_al], np.arange(n_al)
+
+    # ---- standardised, discounted levels and their statistics, at 4.0% (main) and 4.5% (continuity) ----
+    z_main = standardise(c_al * np.exp(-RATE_MODEL * i_al / TRADING_DAYS))
+    z_orig = standardise(c_al * np.exp(-rate_orig * i_al / TRADING_DAYS))
+    s_main, s_orig = _rate_stats(z_main, RATE_MODEL), _rate_stats(z_orig, rate_orig)
+    # the standard (Box-Jenkins) lag-1 autocorrelation and the effective sample size built on it: aligned block only
+    for blk, z, rate in ((s_main, z_main, RATE_MODEL), (s_orig, z_orig, rate_orig)):
+        rho_acf = lag1_acf_standard(z)
+        blk.update(lag1_acf_standard=rho_acf, n_eff_acf=float(z.size * (1.0 - rho_acf) / (1.0 + rho_acf)))
+        lvl = lag1_acf_standard(c_al * np.exp(-rate * i_al / TRADING_DAYS))     # the standardisation must not matter
+        _need(abs(lvl - rho_acf) <= 1e-12, f"standard lag-1 autocorrelation at {100 * rate:g}% changes under the "
+                                           f"standardisation: {lvl!r} vs {rho_acf!r}")
+
+    # ---- kernel density estimate on the fixed plotting grid (as committed) ----
+    h = float(gaussian_kde(z_main).factor)
+    _need(abs(h - n_al ** -0.2) <= 1e-12, "Scott factor is not n^(-1/5)")
+    zk = np.linspace(*Z_GRID)
+    kde = kde_fixed(z_main, zk, h)
+    kde_mean, kde_sd, kde_skew = moments_on_grid(zk, kde)
+    kde_integral = float(_TRAPZ(kde, zk))
+    _need(abs(kde_integral - 1.0) <= 1e-6, f"aligned KDE integral over the window is {kde_integral}")
+
+    # ---- falls of the index within the aligned closes ----
+    dd_frac, i_pk, i_tr = max_drawdown(c_al)
+
+    # ---- the full 316-close window relative to the expiry (the extent of Figure S1) ----
+    zf_orig = standardise(closes * np.exp(-rate_orig * np.arange(n_full) / TRADING_DAYS))
+    zf_main = standardise(closes * np.exp(-RATE_MODEL * np.arange(n_full) / TRADING_DAYS))
+    f_orig, f_main = _rate_stats(zf_orig, rate_orig), _rate_stats(zf_main, RATE_MODEL)
+    low_o, low_m = np.flatnonzero(zf_orig < Z_LOW), np.flatnonzero(zf_main < Z_LOW)
+    days_past = (d_all[-1] - expiry).days
+    months_past = days_past / (365.25 / 12.0)
+
+    # ---- parity with the committed analysis: the 4.5% aligned values, the model-rate ones, the full window ----
+    fa, fr = full_meta["aligned"], full_meta["realised"]
+    keys_all = ("q05", "q50", "q95", "qskew", "q25", "q75", "bowley_quartile", "lag1_autocorr", "n_eff_ar1")
+    keys_r04 = ("qskew", "bowley_quartile", "lag1_autocorr", "n_eff_ar1")      # the only *_r04 keys build() stores
+    diffs = {}
+    for k in keys_all:
+        diffs[f"aligned_4.5pct_{k}"] = abs(s_orig[k] - fa[k])
+        diffs[f"full_4.5pct_{k}"] = abs(f_orig[k] - fr[k])
+    for k in keys_r04:
+        diffs[f"aligned_4.0pct_{k}"] = abs(s_main[k] - fa[k + "_r04"])
+        diffs[f"full_4.0pct_{k}"] = abs(f_main[k] - fr[k + "_r04"])
+    d_qskew_45 = abs(s_orig["qskew"] - fa["qskew"])
+    _need(d_qskew_45 <= TOL_PARITY,
+          f"aligned 5/50/95 skew at {100 * rate_orig:g}% is {s_orig['qskew']!r}, realised.json's aligned.qskew is "
+          f"{fa['qskew']!r} (|diff| {d_qskew_45:.2e} > {TOL_PARITY:g})")
+    worst = max(diffs.values())
+    _need(worst <= TOL_PARITY, f"aligned / full-window statistics differ from realised.json by up to {worst:.2e}: "
+                               f"{max(diffs, key=diffs.get)}")
+    for name, mine, theirs in (("n", n_al, fa["n"]), ("n_zlow_full", int(low_o.size), fa["n_zlow_full"]),
+                               ("n_zlow_after_expiry", int((low_o >= n_al).sum()), fa["n_zlow_after_expiry"]),
+                               ("days_past_expiry", days_past, fa["days_past_expiry"]),
+                               ("months_past_expiry", round(months_past, 1), fa["months_past_expiry"]),
+                               ("expiry_date", expiry.isoformat(), fa["expiry_date"]),
+                               ("end", dates[n_al - 1], fa["end"]),
+                               ("date_peak", dates[i_pk], fa["date_peak"]), ("date_trough", dates[i_tr], fa["date_trough"])):
+        _need(mine == theirs, f"{name}: {mine!r} != realised.json aligned.{name} {theirs!r}")
+    for name, mine, theirs in (("fall_peak_to_trough_pct", 100.0 * dd_frac, fa["fall_peak_to_trough_pct"]),
+                               ("fall_start_to_end_pct", float(-100.0 * (c_al[-1] / c_al[0] - 1.0)),
+                                fa["fall_end_to_start_pct_abs"])):
+        _need(abs(mine - theirs) <= TOL_PARITY, f"{name}: {mine!r} != realised.json {theirs!r}")
+
+    aligned = dict(
+        start=dates[0], end=dates[n_al - 1], n=int(n_al), window_years=n_al / TRADING_DAYS,
+        expiry_date=expiry.isoformat(), expiry_tau=tau_long,
+        expiry_days_365_25=days_365_25, expiry_days_act365=days_act365,
+        expiry_days_exact_365_25=tau_long * 365.25, expiry_days_exact_act365=tau_long * 365.0,
+        expiry_act365_date=expiry_act365.isoformat(), expiry_same_under_both_day_counts=bool(expiry_act365 == expiry),
+        expiry_third_friday=friday.isoformat(), expiry_is_third_friday=bool(expiry == friday),
+        expiry_weekday=expiry.strftime("%A"), expiry_is_trading_day=bool(expiry in d_all),
+        S_first=float(c_al[0]), S_last=float(c_al[-1]), S_peak=float(c_al[i_pk]), S_trough=float(c_al[i_tr]),
+        date_peak=dates[i_pk], date_trough=dates[i_tr],
+        fall_peak_to_trough_pct=100.0 * dd_frac,
+        fall_start_to_end_pct=float(-100.0 * (c_al[-1] / c_al[0] - 1.0)),
+        model_rate=s_main,                   # 4.0%: the statistics of Main Figure 5
+        original_rate=s_orig,                # 4.5%: the committed rate, for continuity (and Figure S1)
+        kde=dict(rate=RATE_MODEL, bandwidth=h, pre_shrink=float(1.0 / np.sqrt(1.0 + h ** 2)),
+                 grid_lo=Z_GRID[0], grid_hi=Z_GRID[1], n_grid=Z_GRID[2], integral=kde_integral,
+                 mean=kde_mean, sd=kde_sd, skew=kde_skew, mode=float(zk[int(np.argmax(kde))]),
+                 peak=float(kde.max())),
+        z_low_threshold=Z_LOW)
+    full = dict(
+        start=dates[0], end=dates[-1], n=int(n_full), window_years=n_full / TRADING_DAYS,
+        n_after_expiry=int(n_full - n_al), days_past_expiry=int(days_past),
+        months_past_expiry=round(months_past, 1), months_past_expiry_exact=months_past,
+        S_first=float(closes[0]), S_last=float(closes[-1]),
+        fall_start_to_end_pct=float(-100.0 * (closes[-1] / closes[0] - 1.0)),
+        original_rate=dict(f_orig, n_zlow_after_expiry=int((low_o >= n_al).sum()),
+                           all_zlow_after_expiry=bool((low_o >= n_al).all())),      # the committed 4.5% (Figure S1)
+        model_rate=dict(f_main, n_zlow_after_expiry=int((low_m >= n_al).sum()),
+                        all_zlow_after_expiry=bool((low_m >= n_al).all())),
+        z_low_threshold=Z_LOW)
+
+    definitions = dict(
+        aligned="closes dated on or before the longest expiry (n = 221): the date-ordered prefix of the 316 closes",
+        expiry="expiry_date = first close date + round(0.871 * 365.25) days = expiry_days_365_25; it must be the "
+               "third Friday of its month (computed from the calendar) and must equal first close date + "
+               "round(0.871 * 365) days (expiry_days_act365, the ACT/365 count) or the extract fails",
+        level="S_i * exp(-r * i / 252), i = 0..n-1 the trading-day index counted from the first close of the full "
+              "series; z = (level - mean)/sd, the mean and the ddof=1 standard deviation taken over the sample of "
+              "the block that holds the numbers: the 221 aligned closes for the `aligned` block, z_his and "
+              "z_his_original_rate; the 316 closes of the full window for the `full` block",
+        model_rate="r = 0.04, the calibrated model's rate: the statistics and the density estimate of Main Figure 5",
+        original_rate="r = 0.045, the rate of the committed 316-close analysis (Figure S1); aligned.original_rate."
+                      "qskew reproduces the `aligned.qskew` of realised.json to 1e-12 (asserted)",
+        qskew="(q95 + q05 - 2*q50)/(q95 - q05) from the 5/50/95% quantiles, np.quantile(method='linear'): the "
+              "statistic of Figure 4 and of the implied curves of Figure 5",
+        bowley_quartile="the same formula with the 25/50/75% quantiles (a robustness value, never called "
+                        "'Bowley' for the 5/50/95 one)",
+        lag1_autocorr="np.corrcoef(z[:-1], z[1:])[0, 1]", n_eff_ar1="n (1 - rho)/(1 + rho), AR(1) approximation",
+        lag1_acf_standard="standard sample autocorrelation at lag 1 (Box-Jenkins form) of the standardised levels z of "
+                          "that rate: sum_{t=1}^{n-1} (z_t - zbar)(z_{t+1} - zbar) / sum_{t=1}^{n} (z_t - zbar)^2, "
+                          "zbar the mean of z over the whole aligned sample (n = 221); one mean and one denominator "
+                          "for the whole sample, unlike lag1_autocorr (np.corrcoef of z[:-1] and z[1:]); unchanged "
+                          "by the affine standardisation (asserted on the un-standardised levels to 1e-12)",
+        n_eff_acf="n (1 - rho)/(1 + rho) with n = 221 and rho = lag1_acf_standard (AR(1) approximation); n_eff_ar1 is "
+                  "the same formula with rho = lag1_autocorr",
+        kde="scipy gaussian_kde on z at the model rate, kernel s.d. h = Scott factor n^(-1/5) (n = 221), data "
+            "pre-shrunk by (1 + h^2)^(-1/2), on linspace(-4.2, 4.2, 841): the construction of the committed "
+            "realised.npz KDE, applied to the aligned sample",
+        fall_peak_to_trough_pct="largest decline from a running peak within the aligned closes, % of the peak",
+        fall_start_to_end_pct="100 * (1 - last aligned close / first close)",
+        months_past_expiry="(last close of the FULL window - expiry) in days / (365.25/12), one decimal "
+                           "(months_past_expiry_exact is unrounded)",
+        n_zlow="number of standardised levels below -1 in that window's own standardisation",
+        full="the 316-close window of Figure S1 (committed): the same statistics, recomputed here and asserted "
+             "equal to realised.json's `realised` block to 1e-12")
+    notes = dict(
+        scope="Qualitative only (shared sign of the asymmetry); not a forecast validation or a goodness-of-fit "
+              "test. Realised: physical measure P, ONE serially dependent path (lag-1 autocorrelation about 0.97), "
+              "a multi-time occupation distribution of index levels. Implied: risk-neutral measure Q, "
+              "single-maturity terminal densities.",
+        expiry_metadata="NOT verified against the quote files: the CSVs that hold the maturity dates are 0-byte "
+                        "Dropbox placeholders in the main checkout and absent from this worktree. The expiry is "
+                        "derived from tau = 0.871 and the third-Friday rule (both day counts agree on 21 Jun 2002; "
+                        "the other expiries are also third Fridays). Confirm against the source: if it differs, "
+                        "n changes.",
+        day_count="the 365.25 rule used here does not reproduce tau = 0.373 or 0.603, which ACT/365 does; the "
+                  "longest expiry is the same under both",
+        rates="main Figure 5: 4.0% (model rate); Figure S1 and the committed analysis: 4.5%")
+    arrays = dict(kde_z=zk, kde=kde, z_his=z_main, z_his_original_rate=z_orig,
+                  closes=c_al, dates=np.array(dates[:n_al]), i_day=i_al)
+    checks = dict(
+        parity_max_abs_diff=worst, aligned_qskew_4p5_vs_realised_json=d_qskew_45, tol=TOL_PARITY,
+        scott_factor_minus_n_pow_minus_0p2=abs(h - n_al ** -0.2), kde_integral_minus_one=abs(kde_integral - 1.0),
+        aligned_is_a_date_ordered_prefix=True, expiry_is_third_friday=True, expiry_same_under_both_day_counts=True,
+        n_equals_221=True, parity_items=sorted(diffs))
+    meta = dict(
+        key=ALIGNED_KEY, sources=src, definitions=definitions, notes=notes,
+        grid=dict(z_window=list(Z_GRID[:2]), n_z_window=Z_GRID[2], tail_probs=list(P_TAIL),
+                  quartile_probs=list(P_QUART)),
+        aligned=aligned, full=full, checks=checks)
+    return arrays, meta
+
+
 def main(data_dir=None):
     arrays, meta = build()
     npz_path, json_path = D.save_data(KEY, arrays, meta, data_dir=data_dir)
@@ -617,6 +850,15 @@ def main(data_dir=None):
           f"{a['months_past_expiry']} months past; z<-1: {a['n_zlow_after_expiry']}/{a['n_zlow_full']} after")
     print(f"moment skew extrapolation-dependent at every maturity: "
           f"{meta['moment_skew_extrapolation_dependent_all']}")
+    al_arrays, al_meta = build_aligned(meta)
+    al_npz, al_json = D.save_data(ALIGNED_KEY, al_arrays, al_meta, data_dir=data_dir)
+    m, o, f = (al_meta["aligned"]["model_rate"], al_meta["aligned"]["original_rate"], al_meta["full"])
+    print(f"wrote {al_npz}\nwrote {al_json}")
+    print(f"MAIN Figure 5 window {al_meta['aligned']['start']} .. {al_meta['aligned']['end']} "
+          f"(expiry {al_meta['aligned']['expiry_date']}, {al_meta['aligned']['expiry_days_365_25']} days under "
+          f"365.25 and {al_meta['aligned']['expiry_days_act365']} under ACT/365), n={al_meta['aligned']['n']}: "
+          f"5/50/95 skew {m['qskew']:+.4f} at {m['rate_pct']:g}%, {o['qskew']:+.4f} at {o['rate_pct']:g}%; "
+          f"quartile {m['bowley_quartile']:+.4f}; lag-1 {m['lag1_autocorr']:.4f}")
     return npz_path, json_path
 
 

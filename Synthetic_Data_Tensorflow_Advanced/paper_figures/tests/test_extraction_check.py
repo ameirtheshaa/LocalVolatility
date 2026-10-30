@@ -25,6 +25,12 @@ from paper_figures.extract import extraction_check as X             # noqa: E402
 from paper_figures.pfnumbers import extraction_check as N           # noqa: E402
 from paper_figures.render import extraction_check as R              # noqa: E402
 
+
+# Archive split: the data tests (data/extraction_check.* only) and the render tests carry
+# @pytest.mark.archive.  Every test that calls the extract (load_cache, analyse, fit_loglog_slope,
+# atm_quote_spacing), reads its source or hashes repository files stays unmarked: extraction_check
+# is not an archive command.
+
 KEY = "extraction_check"
 
 
@@ -82,11 +88,14 @@ def test_slopes_refit_with_numpy_equal_the_cached_ones(saved, cache):
         assert np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean()) ** 2) \
             == pytest.approx(want, abs=1e-12)
     _, meta = saved
-    assert meta["slopes"]["round"]["slope"] == s_round and meta["slopes"]["trunc"]["slope"] == s_trunc
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose([meta["slopes"]["round"]["slope"], meta["slopes"]["trunc"]["slope"]],
+                               [s_round, s_trunc], rtol=1e-14, atol=1e-15)
     assert (f"{s_round:.2f}", f"{s_trunc:+.2f}") == ("-1.97", "+1.90")
     assert meta["slopes"]["round"]["abs_diff"] <= 1e-9 and meta["slopes"]["trunc"]["abs_diff"] <= 1e-9
 
 
+@pytest.mark.archive
 def test_h_star_is_the_minimiser_of_the_mean(saved):
     arrays, meta = saved
     hs, mean = arrays["hs"], arrays["overall_mean"]
@@ -96,6 +105,7 @@ def test_h_star_is_the_minimiser_of_the_mean(saved):
     assert (meta["h_min"], meta["h_max"], meta["n_h"]) == (0.1, 800.0, 13)
 
 
+@pytest.mark.archive
 def test_mean_is_the_mean_over_maturities_and_band_is_min_max(saved):
     arrays, meta = saved
     pt = arrays["per_tau"]
@@ -107,16 +117,17 @@ def test_mean_is_the_mean_over_maturities_and_band_is_min_max(saved):
     assert np.all(arrays["overall_max"] >= arrays["overall_mean"])
 
 
-def test_saved_numbers_equal_the_recomputation_from_the_pinned_cache(saved, cache):
+def test_saved_numbers_equal_the_recomputation_from_the_pinned_cache(saved, cache, assert_arrays_close):
     z, stats = cache
     new_arrays, info = X.analyse(z, stats)
     arrays, meta = saved
-    for k, v in new_arrays.items():
-        assert np.array_equal(arrays[k], v), k
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_arrays_close({k: arrays[k] for k in new_arrays}, new_arrays)
     for k, v in info.items():
         _same(meta[k], v, k)
 
 
+@pytest.mark.archive
 def test_mass_and_negativity_table(saved):
     _, meta = saved
     d = meta["diagnostics"]
@@ -162,12 +173,15 @@ def test_atm_spacing_equals_h_star(saved):
     Kq = f1_arrays["Kq"]
     fwd = M.S0 * np.exp(M.R * M.REP_TAU)
     j = int(np.searchsorted(Kq, fwd, side="right")) - 1
-    assert Kq[j] <= fwd < Kq[j + 1] and Kq[j + 1] - Kq[j] == meta["atm_spacing"]
+    assert Kq[j] <= fwd < Kq[j + 1]
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(Kq[j + 1] - Kq[j], meta["atm_spacing"], rtol=1e-14, atol=1e-15)
     assert (atm["K_below"], atm["K_above"]) == (Kq[j], Kq[j + 1]) == (5800.0, 5850.0)
     assert atm["tau"] == M.REP_TAU and atm["forward"] == pytest.approx(f1_meta["forward_rep"], abs=1e-9)
     assert atm["gaps_nearby"] == [50.0, 50.0, 50.0] and atm["n_quotes"] == Kq.size == f1_meta["rep"]["n_quotes"]
-    # ... and from the pinned pub3 cache that Figure 1 reads
-    with np.load(os.path.join(M.PUB3, "fig2_data.npz")) as z:
+    # ... and from the pinned cache that Figure 1 reads (its byte-identical copy in provenance/w0_caches)
+    assert os.path.dirname(X.FIG2_DATA) == M.W0_CACHES
+    with np.load(X.FIG2_DATA) as z:
         assert np.array_equal(z["Kq_2"], Kq)
     assert X.atm_quote_spacing(Kq)["spacing"] == 50.0
     assert "fig2_data" in meta["sources"] and "atm_spacing" in " ".join(meta["derived"])
@@ -189,6 +203,7 @@ def test_atm_spacing_is_computed_from_the_ladder_not_assumed():
 
 
 # ------------------------------------------------------------ numbers registry ----
+@pytest.mark.archive
 def test_numbers_registry_resolves_against_the_saved_meta(saved):
     _, meta = saved
     macros = [e["macro"] for e in N.ENTRIES]
@@ -220,6 +235,7 @@ def figure(saved):
     plt.close(fig)
 
 
+@pytest.mark.archive
 def test_axes_labels_texts_and_legend(figure):
     (ax,) = figure.axes
     assert ax.get_xscale() == "log" and ax.get_yscale() == "log"
@@ -237,6 +253,7 @@ def test_axes_labels_texts_and_legend(figure):
     assert "h^{*}" not in shown and "Minimum" not in shown and "optim" not in shown.lower()
 
 
+@pytest.mark.archive
 def test_mean_band_reference_lines_and_h_star_marker(figure, saved):
     arrays, meta = saved
     (ax,) = figure.axes
@@ -307,11 +324,13 @@ def _legend_hits(fig, ax, pad_px=2.0):
     return hits
 
 
+@pytest.mark.archive
 def test_the_legend_overlaps_nothing(figure):
     (ax,) = figure.axes
     assert _legend_hits(figure, ax) == []
 
 
+@pytest.mark.archive
 def test_only_role_colours_and_no_open_markers(figure):
     keys = ("color", "mec", "mfc", "facecolor", "edgecolor")
     allowed = {"#000000", "#ffffff"}
@@ -339,6 +358,7 @@ def test_only_role_colours_and_no_open_markers(figure):
     assert used <= allowed, sorted(used - allowed)
 
 
+@pytest.mark.archive
 def test_render_writes_pdf_and_png_at_the_manifest_size(tmp_path):
     pdf, png = R.render(out_root=tmp_path)
     assert os.path.basename(pdf) == "A2_extraction_check.pdf" and os.path.getsize(pdf) > 3000
@@ -350,6 +370,7 @@ def test_render_writes_pdf_and_png_at_the_manifest_size(tmp_path):
     assert open(png, "rb").read() == open(png2, "rb").read()
 
 
+@pytest.mark.archive
 def test_render_module_does_not_load_tensorflow():
     code = ("import sys; sys.path.insert(0, %r); import paper_figures.render.extraction_check as r; "
             "sys.exit(7 if 'tensorflow' in sys.modules else 0)" % M.ADV)

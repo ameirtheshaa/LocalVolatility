@@ -8,6 +8,12 @@ for tables.
 Headline statistic: the 5/50/95% QUANTILE skewness (Figure 4's statistic).  Moment skewness is
 supporting-table material only.  "Implied" always means the plotted, clipped and renormalised
 density; "Raw" the unclipped autodiff density.
+
+Two realised windows.  MAIN Figure 5 uses the closes up to the longest expiry (n = 221, data/realised_aligned.json,
+discounted at the model's 4.0%); Figure S1 uses the committed full 316-close window (data/realised.json, 4.5%).
+The "PFRealisedMain*" and "PFRealisedExt*" entries at the end read realised_aligned.json through their own
+``key``; suffix Model = the 4.0% model rate, Orig = the 4.5% rate of the original (committed) analysis.  The
+older "PFRealisedAligned*" entries (4.5%, unsuffixed; RFour = 4.0%) read the `aligned` block of realised.json.
 """
 
 _WORDS = ("One", "Two", "Three", "Four", "Five")        # index 0..4 into per_tau
@@ -168,3 +174,60 @@ for _j, _l in enumerate("ABCDE"):
         _e(f"PFRealisedMomRaw{_l}", f"per_tau.{_j}.skew_moment_raw", "{:.2f}",
            "moment skewness of the raw (unclipped, mass-normalised) density, full support"),
     ]
+
+# ------------------------------------------------- R3: MAIN Figure 5 (aligned window) and Figure S1 (full window)
+# Every entry below reads data/realised_aligned.json (its own `key`), not data/realised.json.  Model = 4.0%
+# (main Figure 5), Orig = 4.5% (the original analysis; Figure S1).  Implied-density ranges are NOT repeated
+# here: the 5/50/95% range is PFRealisedQskewImpliedLo / Hi and the quartile range
+# PFRealisedQuartileBowleyImpliedLo / Hi (two decimals; they do not depend on the realised window).
+# MainLagOne / MainNEff use the pairwise Pearson lag-1 correlation (np.corrcoef of z[:-1] and z[1:]); the "Acf" macros
+# use the standard sample autocorrelation (Box-Jenkins form: one mean, one sum of squares), which is smaller here.
+_AL = "realised_aligned"
+
+
+def _a(macro, path, fmt, desc, **kw):
+    return dict(macro=macro, key=_AL, path=path, fmt=fmt, desc=desc, **kw)
+
+
+ENTRIES += [
+    # ---- main Figure 5: closes up to the longest expiry, discounted at the model's 4.0%
+    _a("PFRealisedMainN", "aligned.n", "{:d}", "closes dated on or before the longest expiry (main Figure 5)"),
+    _a("PFRealisedMainStart", "aligned.start", "date", "first close of the aligned window", kind="text"),
+    _a("PFRealisedMainExpiry", "aligned.expiry_date", "date",
+       "longest expiry (tau = 0.871), the last day of the aligned window", kind="text"),
+    _a("PFRealisedMainExpiryDays", "aligned.expiry_days_365_25", "{:d}",
+       "days from the first close to the longest expiry (the ACT/365 count gives the same)"),
+    _a("PFRealisedMainQskewModel", "aligned.model_rate.qskew", "{:.2f}",
+       "5/50/95% quantile skewness of the aligned closes, discounted at the model's 4.0%"),
+    _a("PFRealisedMainQskewOrig", "aligned.original_rate.qskew", "{:.2f}",
+       "the same at the original analysis' 4.5% (continuity with Figure S1)"),
+    _a("PFRealisedMainQuartileModel", "aligned.model_rate.bowley_quartile", "{:.2f}",
+       "25/50/75% quartile skewness of the aligned closes, 4.0% discount"),
+    _a("PFRealisedMainQuartileOrig", "aligned.original_rate.bowley_quartile", "{:.2f}",
+       "the same at 4.5%"),
+    _a("PFRealisedMainLagOne", "aligned.model_rate.lag1_autocorr", "{:.2f}",
+       "lag-1 autocorrelation of the standardised aligned closes, 4.0% discount"),
+    _a("PFRealisedMainNEff", "aligned.model_rate.n_eff_ar1", "{:.1f}",
+       "AR(1) effective sample size of the aligned closes, 4.0% discount"),
+    _a("PFRealisedMainLagOneAcf", "aligned.model_rate.lag1_acf_standard", "{:.2f}",
+       "standard (Box-Jenkins) lag-1 sample autocorrelation of the aligned closes, 4.0% discount"),
+    _a("PFRealisedMainNEffAcf", "aligned.model_rate.n_eff_acf", "{:.1f}",
+       "AR(1) effective sample size n(1-rho)/(1+rho) with the standard lag-1 autocorrelation, 4.0% discount"),
+    _a("PFRealisedMainFallPct", "aligned.fall_peak_to_trough_pct", "{:.0f}",
+       "largest peak-to-trough fall within the aligned closes, percent of the peak"),
+    _a("PFRealisedMainEndFallPct", "aligned.fall_start_to_end_pct", "{:.0f}",
+       "fall from the first to the last aligned close, percent"),
+    _a("PFRealisedMainZlowN", "aligned.model_rate.n_zlow", "{:d}",
+       "aligned closes more than one s.d. below the aligned mean (aligned standardisation, 4.0%)"),
+    # ---- Figure S1: the committed full 316-close window, original 4.5% unless stated
+    _a("PFRealisedExtQskewOrig", "full.original_rate.qskew", "{:.2f}",
+       "5/50/95% quantile skewness of the full 316-close window, original 4.5% discount (Figure S1)"),
+    _a("PFRealisedExtQskewModel", "full.model_rate.qskew", "{:.2f}",
+       "the same discounted at the model's 4.0%"),
+    _a("PFRealisedExtQuartileOrig", "full.original_rate.bowley_quartile", "{:.2f}",
+       "25/50/75% quartile skewness of the full window, 4.5% discount"),
+    _a("PFRealisedExtLagOne", "full.original_rate.lag1_autocorr", "{:.2f}",
+       "lag-1 autocorrelation of the standardised full-window closes, 4.5% discount"),
+    _a("PFRealisedExtMonthsPast", "full.months_past_expiry", "{:.1f}",
+       "months from the longest expiry to the last close of the full window"),
+]

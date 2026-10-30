@@ -552,23 +552,23 @@
       "sha256": "00d0dcb9c1c347ae50463bac89558f67d2060ba5172d6b2db3122b0f95df34ff"
     },
     "w3_compute_py": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
       "sha256": "e8a4c4e8a8a23b697e7c700f3bff66e45cbe47f0b79a582050e7cd4164c51bfe"
     },
     "w3_data_npz": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
       "sha256": "24475732da16a6feab408d9b8cc072259769177c5647832cdcec45dd3308150b"
     },
     "w3_notes_md": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
       "sha256": "b7b7d6c61fcc861211f5946f047dc2922f81b73b18bf8f5ccf177dd2f87378ab"
     },
     "w3_render_py": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
       "sha256": "686377878554e5ee2991a773f9968f035f805028a3798fb580b464071fb36965"
     },
     "w3_stats_json": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
       "sha256": "2085ee42565753be9947c184faf2c52c657c57be56cc4066ff1cee683ab83385"
     }
   }

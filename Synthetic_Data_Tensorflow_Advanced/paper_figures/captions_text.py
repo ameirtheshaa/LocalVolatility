@@ -1,6 +1,6 @@
 """Read ``captions.tex`` and render the final captions as plain text.
 
-The seven captions are ``\\newcommand{\\PFcapXxx}{...}`` bodies written with the ``\\PF...`` number
+The eight captions (the seven of the figure set and the supplementary Figure S1) are ``\\newcommand{\\PFcapXxx}{...}`` bodies written with the ``\\PF...`` number
 macros of ``out/paper_numbers.tex``, ``\\ref{fig:...}`` cross-references and a small, closed set of
 LaTeX constructs.  This module expands them exactly as LaTeX would -- macro values from
 ``out/paper_numbers.json``, ``\\ref`` to the paper number of the figure, ``~`` to a space, ``--`` to an
@@ -8,6 +8,10 @@ en dash, math to Unicode -- and REFUSES (ValueError) anything it does not know, 
 leave a stray backslash, brace or dollar sign in FIGURES.md or in the word counts.
 
 Used by tests/test_numbers_captions.py and by make_figures_md.py.
+
+``table5.tex`` (Table 5, the values behind Figures 5 and S1) is read by the same expander: ``read_table`` splits its
+``tabular`` into rows of cells and ``table_rows`` resolves every cell, so FIGURES.md shows exactly the table of the booklet
+and the deck.
 """
 import json
 import os
@@ -21,7 +25,8 @@ else:
 CAPTIONS_TEX = os.path.join(M.PF, "captions.tex")
 NUMBERS_JSON = os.path.join(M.PF, "out", "paper_numbers.json")
 
-# figure key -> (caption macro, label, number macro)
+# figure key -> (caption macro, label, number macro); the supplementary figure S1 (manifest.SUPPLEMENTARY) has no
+# number macro (None): its number is read from the manifest
 CAPTION_MACROS = {
     "dax_rawfd": ("PFcapDax", "fig:dax", "PFnumDax"),
     "selfconsistency": ("PFcapSelf", "fig:self", "PFnumSelf"),
@@ -30,8 +35,14 @@ CAPTION_MACROS = {
     "realised": ("PFcapReal", "fig:real", "PFnumReal"),
     "synth_benchmark": ("PFcapSynth", "fig:synth", "PFnumSynth"),
     "extraction_check": ("PFcapExt", "fig:ext", "PFnumExt"),
+    "realised_extended": ("PFcapRealExt", "fig:realext", None),
 }
 LABELS = {label: key for key, (_, label, _) in CAPTION_MACROS.items()}
+
+# Tables that the captions point to (not figures): label -> paper number.  Table 5 holds the values behind Figures 5 and S1
+# (table5.tex); booklet.tex numbers it with \setcounter{table}{4}, the deck prints its number in the backup frame.
+TABLE_LABELS = {"tab:real": "5"}
+TABLE_TEX = os.path.join(M.PF, "table5.tex")
 
 _GREEK = {"tau": "\u03c4", "Delta": "\u0394", "epsilon": "\u03b5", "varepsilon": "\u03b5", "sigma": "\u03c3",
           "mu": "\u03bc", "alpha": "\u03b1", "partial": "\u2202", "times": "\u00d7", "pm": "\u00b1",
@@ -151,9 +162,13 @@ def expand(body, numbers=None, markdown=False):
     # \ref first (needs the label), then number macros (longest names first is automatic: letters)
     def ref(mm):
         label = mm.group(1)
+        if label in TABLE_LABELS:
+            return TABLE_LABELS[label]
         if label not in LABELS:
-            raise ValueError(f"unknown label {label!r} (allowed: {sorted(LABELS)})")
-        return nums[CAPTION_MACROS[LABELS[label]][2]]["plain"]
+            raise ValueError(f"unknown label {label!r} (allowed: {sorted(LABELS) + sorted(TABLE_LABELS)})")
+        key = LABELS[label]
+        number_macro = CAPTION_MACROS[key][2]
+        return nums[number_macro]["plain"] if number_macro else M.figure(key)["number"]
 
     s = re.sub(r"\\ref\{([^{}]*)\}", ref, s)
     s = re.sub(r"\\(PF[A-Za-z]+)(?![A-Za-z])", macro, s)
@@ -179,7 +194,7 @@ def expand(body, numbers=None, markdown=False):
 
 
 def captions_text(numbers=None, path=None, markdown=False):
-    """{figure key: plain-text caption} for the seven figures."""
+    """{figure key: plain-text caption} for the seven figures and the supplementary Figure S1."""
     raw = read_captions(path)
     nums = load_numbers() if numbers is None else numbers
     out = {}
@@ -194,3 +209,69 @@ def word_counts(text):
     """(whitespace tokens, tokens that contain a letter or digit)."""
     toks = text.split()
     return len(toks), sum(1 for t in toks if re.search(r"[A-Za-z0-9]", t))
+
+
+# ----------------------------------------------------------------------------------- table ----
+def _strip_comments(src):
+    """The source without its comment lines and trailing comments (a literal percent sign is written \\%)."""
+    return re.sub(r"(?<!\\)%[^\n]*", "", src)
+
+
+def read_table_macros(path=None):
+    """{macro name: body tex} for every ``\\newcommand{\\PFtab...}{...}`` of table5.tex (the table and its caption)."""
+    with open(path or TABLE_TEX, "r", encoding="utf-8") as fh:
+        src = _strip_comments(fh.read())
+    out = {}
+    for m in re.finditer(r"\\newcommand\{\\(PFtab[A-Za-z]+)\}\{", src):
+        end = _match_brace(src, m.end() - 1)
+        if m.group(1) in out:
+            raise ValueError(f"table macro {m.group(1)} defined twice")
+        out[m.group(1)] = src[m.end():end]
+    return out
+
+
+def _braced_args(s, i, n):
+    """The n brace groups that start at s[i] (after optional white space) and the index after the last one."""
+    args = []
+    for _ in range(n):
+        while s[i].isspace():
+            i += 1
+        if s[i] != "{":
+            raise ValueError(f"expected a brace group at {s[i:i + 30]!r}")
+        j = _match_brace(s, i)
+        args.append(s[i + 1:j])
+        i = j + 1
+    return args, i
+
+
+def table_rows(numbers=None, path=None, markdown=False):
+    """The rows of Table 5 (the ``tabular`` of ``\\PFtabReal``) as lists of resolved plain-text cells, every row padded to the
+    same number of cells.  A ``\\multicolumn`` title is the first cell of its row (the others are empty); the rules are dropped.
+    Every cell goes through expand(), so a macro that is undefined, a command that is not in the closed vocabulary or a stray
+    brace is an error (ValueError), exactly as in a caption."""
+    nums = load_numbers() if numbers is None else numbers
+    body = read_table_macros(path)["PFtabReal"]
+    start = body.index("\\begin{tabular}") + len("\\begin{tabular}")
+    _, start = _braced_args(body, start, 1)                                  # skip the column specification
+    inner = re.sub(r"\\(?:toprule|midrule|bottomrule)\b", "", body[start:body.index("\\end{tabular}")])
+    rows = []
+    for raw in inner.split("\\\\"):
+        raw = raw.strip()
+        if not raw:
+            continue
+        if raw.startswith("\\multicolumn"):
+            (span, _, text), end = _braced_args(raw, len("\\multicolumn"), 3)
+            if raw[end:].strip():
+                raise ValueError(f"text after a multicolumn cell: {raw[end:][:30]!r}")
+            cells = [text] + [""] * (int(span) - 1)
+        else:
+            cells = [c.strip() for c in raw.split("&")]
+        rows.append([expand(c, nums, markdown=markdown) if c else "" for c in cells])
+    width = max(len(r) for r in rows)
+    return [r + [""] * (width - len(r)) for r in rows]
+
+
+def table_caption(numbers=None, path=None, markdown=False):
+    """The caption of Table 5 (``\\PFtabRealCaption``) as plain text."""
+    nums = load_numbers() if numbers is None else numbers
+    return expand(read_table_macros(path)["PFtabRealCaption"], nums, markdown=markdown)

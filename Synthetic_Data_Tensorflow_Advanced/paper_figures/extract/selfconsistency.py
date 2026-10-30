@@ -1,4 +1,4 @@
-"""Stage 1 of Main Figure 2 (key "selfconsistency"): price-curvature density vs simulated law.
+"""Stage 1 of Main Figure 2 (key "selfconsistency"): NN density vs simulated law.
 
 The figure asks whether the density read from the curvature of the learned call-price surface
 (route A) agrees with the terminal distribution of the learned local-volatility model, obtained

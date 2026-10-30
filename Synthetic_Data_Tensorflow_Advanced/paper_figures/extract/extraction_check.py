@@ -5,8 +5,9 @@ This validates the extraction of d2C_NN/dK2 only -- not the calibration, not the
 
 What this module does
 ---------------------
-* reads the pinned pub3 caches ``fig3_data.npz`` / ``fig3_stats.json`` (no TensorFlow, no network
-  evaluation: the sweep itself was produced by ``d2surface.h_sweep`` and is cached);
+* reads the pinned pub3 caches ``fig3_data.npz`` (byte-identical copy in provenance/w0_caches/, manifest.
+  W0_CACHES) and ``fig3_stats.json`` (repository, manifest.PUB3); no TensorFlow, no network
+  evaluation: the sweep itself was produced by ``d2surface.h_sweep`` and is cached;
 * refits the two log-log slopes with plain numpy, exactly as ``d2surface.fit_slope`` does (a
   degree-1 polynomial fit of log(error) on log(h) over h in [0.1, 1] and over h in [200, h_max],
   applied to the mean-over-maturities error), and asserts both against the cached values (1e-9);
@@ -36,11 +37,11 @@ if _ADV not in sys.path:                     # also allow ``python extract/extra
 from paper_figures import data_io, manifest as M, prov      # noqa: E402
 
 KEY = "extraction_check"
-FIG3_DATA = os.path.join(M.PUB3, "fig3_data.npz")
-FIG3_STATS = os.path.join(M.PUB3, "fig3_stats.json")
+FIG3_DATA = os.path.join(M.W0_CACHES, "fig3_data.npz")      # byte-identical copy of pub3/fig3_data.npz
+FIG3_STATS = os.path.join(M.PUB3, "fig3_stats.json")        # repository read (no copy in the package)
 FIG3_SCRIPT = os.path.join(M.ADV, "density_validation", "fig3_extraction.py")
 D2SURFACE_PY = os.path.join(M.FT, "d2surface.py")
-FIG2_DATA = os.path.join(M.PUB3, "fig2_data.npz")       # the DAX quote ladders of Figure 1 (Kq_<i>)
+FIG2_DATA = os.path.join(M.W0_CACHES, "fig2_data.npz")  # the DAX quote ladders of Figure 1 (Kq_<i>); copy of pub3/
 
 # the two asymptotic branches of the sweep: float32 round-off at small h, O(h^2) truncation at large h
 ROUND_WINDOW = (0.1, 1.0)

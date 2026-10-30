@@ -8,7 +8,9 @@ Sources, in this order of the output:
 * for each figure in paper order, the ENTRIES of ``pfnumbers/<key>.py`` (frozen per-figure registries)
   followed by the integrator-level entries of ``caption_extras.EXTRAS`` for that key.
 
-Each entry is a dot-path into the meta of ``data/<key>.json`` (integer components index lists).  Every
+Each entry is a dot-path into the meta of ``data/<key>.json`` (integer components index lists); a registry
+entry may carry its own ``key`` to read another data file (pfnumbers/realised.py reads realised_aligned.json
+that way), and then the macro's ``source`` is that data key.  Every
 macro is ``\\newcommand{\\PFxxx}{\\ensuremath{...}}`` so that a negative value gets a true minus; "sciN"
 values are typeset ``a\\times10^{b}`` (0 prints as 0), thousands commas ``{,}`` so that "40,000" gets no
 math spacing.  Text macros (the quote date, figure numbers, the realised-window dates) are plain text.
@@ -212,7 +214,7 @@ def collect_entries(pf_dir=None):
     keys = registry_keys(pf)
     for key in keys:
         for e in _load_registry(os.path.join(pf, "pfnumbers", key + ".py"), key):
-            out.append(dict(e, key=key, origin="registry"))
+            out.append({"key": key, **e, "origin": "registry"})     # an entry's own "key" names another data file
         for e in X.EXTRAS:
             if e["key"] == key:
                 out.append(dict(e, origin="extra"))

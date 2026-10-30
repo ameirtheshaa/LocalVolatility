@@ -156,12 +156,12 @@
     "lowest_quote": 4800.0,
     "margin": 250.0,
     "tau": 0.2,
-    "text": "At \u03c4 = 0.2, 0.8F_T = 4639, which is 161 points below the lowest quoted strike K = 4800, within the predefined 250-point support margin."
+    "text": "At \u03c4 = 0.2, 0.8F_T = 4639, which is 161 points below the lowest quoted strike K = 4800, within the adopted 250-point support margin."
   },
   "headline": {
     "Q_bs_pct": 4.729136933222869,
     "Q_rec_pct": 7.712924355989781,
-    "excluded_reason": "nearest-quote |IV error| = 4.12 vol points exceeds the predefined 3",
+    "excluded_reason": "nearest-quote |IV error| = 4.12 vol points exceeds the 3-vol-point tolerance",
     "excluded_tau_ratio": 21.19060142789598,
     "qskew_recovered_negative_bs_positive_at_every_tau": true,
     "ratio_falls_with_maturity_over_accepted": true,

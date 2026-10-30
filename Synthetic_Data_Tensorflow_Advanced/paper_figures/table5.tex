@@ -1,0 +1,48 @@
+% table5.tex -- Table 5: the values behind Figure 5 and Figure S1 (the realised DAX path and the five implied densities).
+% ONE source for three readers: booklet.tex (page 3, under Figure 5) and the deck (backup frame after S1) \input it inside their
+% own float / frame, which choose the font size and print the number; make_figures_md.py resolves the same cells to Markdown
+% (captions_text.table_rows), so the generated figure manifest shows exactly this table.
+% Every entry is a PF macro of out/paper_numbers.tex.  Every skewness row is labelled 'quantile (5/50/95)' or 'quartile (25/50/75)':
+% the two statistics are never mixed in one row.  A row that names two quantities gives their values in the order named.  Cells use
+% PF macros, plain words, $...$ for symbols, \% and ~ only (the Markdown reader refuses anything else).  Input after
+% out/paper_numbers.tex; needs booktabs and the labels fig:real and fig:realext.
+% Column headers (cold read 3): each realised block opens with 'statistic | value | second value' (the second value of a row is the quantity named
+% second in its label); the implied block opens with its maturity row, which is its header (make_figures_md.py takes the first row of a block as the
+% Markdown header when every column of it is filled).  The estimator note ('standard estimator', 'pairwise Pearson') is the last sentence of the
+% caption, so that the booklet, the deck and the generated manifest all show it directly above the table.
+\newcommand{\PFtabRealCaption}{Values behind Figures~\ref{fig:real} and~\ref{fig:realext}. Skewness is that of the standardised
+  variable: quantile (5/50/95) is $(q_{95}+q_{05}-2q_{50})/(q_{95}-q_{05})$, quartile (25/50/75) is
+  $(q_{75}+q_{25}-2q_{50})/(q_{75}-q_{25})$. $P$: physical measure; $Q$: risk-neutral measure. Implied: the plotted (clipped,
+  renormalised) NN densities of \PFQuoteDate. Standard estimator: sample autocorrelation with the sample mean and the
+  full-sum denominator (Box--Jenkins form); pairwise Pearson: correlation of consecutive standardised closes.}
+
+\newcommand{\PFtabReal}{%
+\begin{tabular}{@{}l*{5}{r}@{}}
+\toprule
+\multicolumn{6}{@{}l}{\emph{Realised path ($P$), Figure~\ref{fig:real}: aligned window, to the longest expiry, discounted at \PFRealisedModelRatePct\%}}\\
+statistic & value & second value\\
+closes & \PFRealisedMainN\\
+first close, last close & \PFRealisedMainStart & \PFRealisedMainExpiry\\
+quantile (5/50/95) skewness & \PFRealisedMainQskewModel\\
+quartile (25/50/75) skewness & \PFRealisedMainQuartileModel\\
+lag-1 autocorrelation: pairwise Pearson, standard estimator & \PFRealisedMainLagOne & \PFRealisedMainLagOneAcf\\
+AR(1) effective $n$: pairwise Pearson, standard estimator & \PFRealisedMainNEff & \PFRealisedMainNEffAcf\\
+fall: peak to trough, start to end & \PFRealisedMainFallPct\% & \PFRealisedMainEndFallPct\%\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Implied ($Q$), Figures~\ref{fig:real} and~\ref{fig:realext}: the five NN densities}}\\
+maturity $\tau$ (years) & \PFTauA & \PFTauB & \PFTauC & \PFTauD & \PFTauE\\
+quantile (5/50/95) skewness & \PFRealisedQskewImpliedOne & \PFRealisedQskewImpliedTwo & \PFRealisedQskewImpliedThree & \PFRealisedQskewImpliedFour & \PFRealisedQskewImpliedFive\\
+quartile (25/50/75) skewness & \PFXRealisedQuartileImpliedOne & \PFXRealisedQuartileImpliedTwo & \PFXRealisedQuartileImpliedThree & \PFXRealisedQuartileImpliedFour & \PFXRealisedQuartileImpliedFive\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Realised path ($P$), Figure~\ref{fig:realext}: full window, discounted at \PFRealisedRatePct\% unless stated}}\\
+statistic & value & second value\\
+closes & \PFRealisedN\\
+first close, last close & \PFXRealisedStart & \PFXRealisedEnd\\
+months after the longest expiry & \PFRealisedExtMonthsPast\\
+quantile (5/50/95) skewness, \PFRealisedRatePct\% & \PFRealisedExtQskewOrig\\
+quantile (5/50/95) skewness, \PFRealisedModelRatePct\% & \PFRealisedExtQskewModel\\
+quartile (25/50/75) skewness, \PFRealisedRatePct\% & \PFRealisedExtQuartileOrig\\
+lag-1 autocorrelation, pairwise Pearson, \PFRealisedRatePct\% & \PFRealisedExtLagOne\\
+quantile (5/50/95) skewness, aligned window of Figure~\ref{fig:real}, \PFRealisedRatePct\% & \PFRealisedMainQskewOrig\\
+\bottomrule
+\end{tabular}}

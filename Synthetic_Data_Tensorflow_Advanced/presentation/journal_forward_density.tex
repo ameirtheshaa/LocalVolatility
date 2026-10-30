@@ -2,16 +2,19 @@
 % DAX option quotes.  Theme copied from journal_dec10_onward.tex (NTU Beamer); that deck is not modified.
 % Structure: title; the question; the mechanism; ONE frame per main figure in paper order (F1 fig:dax,
 %   F2 fig:self, F3 fig:ivs, F4 fig:bsb, F5 fig:real); the claim, in two frames ("The claim" and "What
-%   it says, and what it is not"); two appendix frames (A1 fig:synth, A2 fig:ext).  No overlays
-%   anywhere, so the figure numbers 1-5, A1-A2 cannot skip.
-% Figures: ../paper_figures/out/pdf/{F1..F5,A1,A2}_*.pdf, built by  python -m paper_figures.build_all
+%   it says, and what it is not"); two appendix frames (A1 fig:synth, A2 fig:ext); two backup frames
+%   after A2 (S1 fig:realext, the sensitivity of Figure 5 to the realised window; then Table 5, tab:real,
+%   the values behind Figure 5 and S1).  No overlays anywhere, so the figure numbers 1-5, A1-A2 cannot
+%   skip; S1 and Table 5 have their own counters and the main counters are not touched.
+% Figures: ../paper_figures/out/pdf/{F1..F5,A1,A2,F5S}_*.pdf, built by  python -m paper_figures.build_all
 %   (run from Synthetic_Data_Tensorflow_Advanced).  figures/ stays on the graphics path for
 %   ntu_logo.jpg only; the old files under figures/forward_density/ are development artifacts that
 %   this deck no longer reads.
 % Numbers and captions: ../paper_figures/out/paper_numbers.tex (the \PF... macros) and
-%   ../paper_figures/captions.tex (\PFcapDax ... \PFcapExt, the seven FINAL captions, up to 210 words
-%   each, used verbatim and in full: no deck-only caption).  Per frame, the caption font (\scriptsize
+%   ../paper_figures/captions.tex (\PFcapDax ... \PFcapExt and \PFcapRealExt, the eight FINAL captions, up to
+%   225 words each, used verbatim and in full: no deck-only caption).  Per frame, the caption font (\scriptsize
 %   where it fits, else \tiny) and the figure width are chosen so that figure and full caption fit.
+%   Table 5 (the backup frame after S1) is ../paper_figures/table5.tex, the same source as the booklet's.
 % Build: cd presentation && SOURCE_DATE_EPOCH=0 TZ=UTC LC_ALL=C pdflatex journal_forward_density.tex
 %   (run it twice, so the \ref numbers resolve; the PDF is deterministic: no dates, trailer ID or
 %   PTEX info entries).
@@ -39,6 +42,7 @@
 \graphicspath{{../paper_figures/out/pdf/}{figures/}}
 \input{../paper_figures/out/paper_numbers.tex}
 \input{../paper_figures/captions.tex}
+\input{../paper_figures/table5.tex}
 
 \definecolor{ntunavy}{RGB}{0,32,91}
 \definecolor{ntudarkblue}{RGB}{0,20,60}
@@ -68,13 +72,20 @@
 \newcommand{\red}[1]{{\color{ntured}#1}}
 
 % Figure numbers.  Own counters (not the Beamer/LaTeX figure counter): main figures 1-5 count in
-% pfig, appendix figures A1-A2 in pfigA.  \refstepcounter before \label makes \ref{fig:...} resolve
+% pfig, appendix figures A1-A2 in pfigA, the supplementary Figure S1 in pfigS (a backup frame that steps
+% only pfigS, with its own \label{fig:realext} and the non-stepping \figcap), and Table 5 in pTab (preset to 4, so that
+% the backup frame that steps it prints 5, the paper's table number; its \label{tab:real} is what the Figure 5 and S1
+% captions refer to).  \refstepcounter before \label makes \ref{fig:...} resolve
 % to the number printed in the caption; there are no overlays, so no frame is typeset twice and the
-% numbering cannot skip.  Labels used: fig:dax fig:self fig:ivs fig:bsb fig:real fig:synth fig:ext.
+% numbering cannot skip.  Labels used: fig:dax fig:self fig:ivs fig:bsb fig:real fig:synth fig:ext fig:realext tab:real.
 % The optional argument is the caption font (\scriptsize or \tiny), chosen per frame.
 \newcounter{pfig}
 \newcounter{pfigA}
+\newcounter{pfigS}
+\newcounter{pTab}
+\setcounter{pTab}{4}
 \renewcommand{\thepfigA}{A\arabic{pfigA}}
+\renewcommand{\thepfigS}{S\arabic{pfigS}}
 \newcommand{\pfigcap}[3][\tiny]{\refstepcounter{pfig}\label{#2}\figcap[#1]{Figure~\thepfig.}{#3}}
 \newcommand{\pfigcapA}[3][\tiny]{\refstepcounter{pfigA}\label{#2}\figcap[#1]{Figure~\thepfigA.}{#3}}
 
@@ -203,9 +214,12 @@
             \tilde\varphi=\exp\!\big(-\tilde k\,\mathrm{softplus}(a+\tilde k H)\big),
             \qquad a=y+\log\!\big(1-e^{-y}\big),\quad y=K_{\max}/S_0,
           \]
-          $H$ the raw output. This makes $C(T,0)=S_0$ and unit mass hold \gold{by
-          construction}, not as a fitted property --- the boundary is not something the
-          optimiser can trade away.
+          $H$ the raw output. The $\exp_k$ ansatz fixes the $K=0$ call value and slope,
+          and hence the left-boundary contribution to density normalization, \gold{by
+          construction}. Unit mass follows when the far-tail call slope vanishes, which the
+          ansatz does not enforce on its own; it also does not enforce $C(K)\to0$ as
+          $K\to\infty$. On the finite numerical grid, 0.9995--0.9996 of the density mass is
+          retained.
     \item \gold{Close the loop.} Training is self-consistent: the same network supplies the
           Dupire local volatility
           $\sigma^2_{\mathrm{loc}}=2(\partial_TC+rK\partial_KC)/(K^2\partial^2_KC)$, and the
@@ -298,9 +312,10 @@
           volatility, and at $\tau=\PFXBsbFootTau$ it rests on extrapolation; first differences of
           the quotes alone show the excess at the intermediate maturities; no right-tail claim
           (Figure~\ref{fig:bsb}).
-    \item It shares negative asymmetry with the realised path, as a shape comparison only: the
-          realised window runs \PFRealisedMonthsPast\ months past the longest expiry
-          (Figure~\ref{fig:real}).
+    \item It shares negative asymmetry with the realised path, as a shape comparison only: the main
+          comparison uses the \PFRealisedMainN\ closes to the longest expiry
+          (Figure~\ref{fig:real}); the full window (Figure~\ref{fig:realext}) runs
+          \PFRealisedExtMonthsPast\ months beyond it.
     \item Outside the quoted strikes the NN density is extrapolated, and far below the quotes the
           network's implied distribution function is slightly negative (down to \PFIvsArbQminA): a
           static-arbitrage violation (Figures~\ref{fig:dax}, \ref{fig:ivs}).
@@ -328,6 +343,38 @@
       \pfigcapA[\scriptsize]{fig:ext}{\PFcapExt}
     \end{column}
   \end{columns}
+\end{frame}
+
+% ============================================================
+% Backup (after A2): S1, the sensitivity of Figure 5 to the realised window (single column, full
+% caption beside the figure).  Its own counter; the main and appendix counters are not touched.
+% ============================================================
+\begin{frame}{Backup: sensitivity to the realised window}
+  \begin{columns}[c]
+    \begin{column}{0.33\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{F5S_realised_extended_window.pdf}%
+    \end{column}
+    \begin{column}{0.64\linewidth}
+      \refstepcounter{pfigS}\label{fig:realext}%
+      \figcap[\scriptsize]{Figure~\thepfigS.}{\PFcapRealExt}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% Backup (after S1): Table 5, the values behind Figure 5 and S1: the same table as the booklet's (table5.tex), in a small font
+% (scaled to 0.92 of the line width, about 6 pt), with its caption above it.  Its own counter pTab (preset to 4, so the
+% number printed is 5); \label{tab:real} is what the Figure 5 and S1 captions point to.
+% ============================================================
+\begin{frame}{Backup: values for Figure 5 and S1}
+  \centering
+  \refstepcounter{pTab}\label{tab:real}%
+  \figcap[\tiny]{Table~\thepTab.}{\PFtabRealCaption}
+  \vspace{0.8ex}
+  % rows at 0.88 of the line pitch: with the column headers and the estimator note added after the third cold read the table
+  % no longer fits the frame at the natural pitch
+  {\scriptsize\renewcommand{\arraystretch}{0.88}\resizebox{0.92\linewidth}{!}{\PFtabReal}\par}
 \end{frame}
 
 \end{document}

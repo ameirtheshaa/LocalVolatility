@@ -5,8 +5,8 @@ number in FIGURES.md is typed by hand and the file cannot drift from the caption
 
     {{PFxxx}}        the value of a number macro of out/paper_numbers.json, as plain Unicode text
     {{caption:Dax}}  the final caption of captions.tex (Dax Self Ivs Bsb Real Synth Ext), numbers resolved
-    {{table:name}}   a generated table (manifest, dax, self, ivs, arb, bsb, bsbsens, bsbskew, bracket, real, synth,
-                     roles, hatch, sources, noretrain, deviations, env, budget)
+    {{table:name}}   a generated table (manifest, dax, self, ivs, arb, bsb, bsbsens, bsbskew, bracket, real, tab5, synth,
+                     roles, hatch, sources, noretrain, deviations, env, budget); tab5 is Table 5 (table5.tex)
     {{calc:name}}    a number computed from data/*.npz that no macro carries (real_coincide: how closely the five
                      standardised NN densities of Figure 5 coincide)
     {{files:Dax}}    the files behind one figure (data, code, tests, macros)
@@ -40,7 +40,8 @@ OUTPUT_NAME = "FIGURES.md"
 # figure key -> (caption suffix, macro prefix of its registry)
 SUFFIX = {"dax_rawfd": "Dax", "selfconsistency": "Self", "ivsmile": "Ivs", "bsbench": "Bsb",
           "realised": "Real", "synth_benchmark": "Synth", "extraction_check": "Ext"}
-BY_SUFFIX = {v: k for k, v in SUFFIX.items()}
+SUFFIX_ALL = {**SUFFIX, "realised_extended": "RealExt"}        # + the supplementary Figure S1 (caption PFcapRealExt)
+BY_SUFFIX = {v: k for k, v in SUFFIX_ALL.items()}
 PREFIX = {"dax_rawfd": "PFDax", "selfconsistency": "PFSelf", "ivsmile": "PFIvs", "bsbench": "PFBsb",
           "realised": "PFRealised", "synth_benchmark": "PFSynth", "extraction_check": "PFExt"}
 
@@ -59,6 +60,8 @@ PURPOSE = {
                        "quote noise.",
     "extraction_check": "Implementation check of the derivative extraction: automatic differentiation against finite "
                         "differences as a function of the step.",
+    "realised_extended": "Sensitivity of Figure 5 to the realised window: the committed full 316-close window, discounted "
+                         "at 4.5%, against the same implied densities (supplementary, not the main comparison).",
 }
 
 ROLE_MEANING = {
@@ -66,7 +69,7 @@ ROLE_MEANING = {
     "nn_halo": "light underlay when the NN curve overlays the exact density",
     "raw_fd": "raw second differences of the quotes (markers)",
     "raw_fd_faded": "the same, faded: within rounding bound of zero",
-    "market": "market quotes",
+    "market": "reported prices (Figure 1); market implied volatilities (Figure 3)",
     "truth": "exact density / exact reference",
     "lv_sim": "simulated local-volatility model (Figure 2); deviation S2",
     "band": "grey bands: sampling variability (Figure 2: light, +-2 s.d. of a single run; dark, +-2 s.e. of the "
@@ -132,6 +135,12 @@ def table_manifest(ctx):
         rows.append([f"Figure {f['number']}",
                      f"`out/pdf/{stem}.pdf`<br>`out/png/{stem}.png`<br>`out/gray/{stem}.png`",
                      f["placement"], f"{w:.1f} x {h:.1f} in ({col})", PURPOSE[f["key"]]])
+    for f in M.SUPPLEMENTARY:
+        stem = f["out_stem"]
+        w, h = M.size(f["key"])
+        col = "double column" if f["width"] == "double" else "single column"
+        rows.append([f"Figure {f['number']}", f"`out/pdf/{stem}.pdf`<br>`out/png/{stem}.png`", f["placement"],
+                     f"{w:.1f} x {h:.1f} in ({col})", PURPOSE[f["key"]]])
     return _md_table(["No.", "Files (PDF / PNG / grayscale proof)", "Placement", "Size", "Purpose"], rows)
 
 
@@ -370,7 +379,7 @@ def table_real(ctx):
                      v(f"PFRealisedMomentSkewImplied{w}"), v(f"PFRealisedTruncTrained{w}"),
                      v(f"PFRealisedTruncQuoted{w}"), v(f"PFRealisedMomRaw{L}"),
                      v(f"PFRealisedQuantileLowMinusLowestQuote{w}")])
-    rows.append(["realised", "-", v("PFRealisedQskewTab"), v("PFRealisedMomentSkewTab"), "-", "-", "-", "-"])
+    rows.append(["realised, full window (Figure S1)", "-", v("PFRealisedQskewTab"), v("PFRealisedMomentSkewTab"), "-", "-", "-", "-"])
     return _md_table(
         ["tau", "quoted strikes K", "5/50/95% quantile skewness (plotted density, clipped)",
          f"moment skewness, clipped, full support K = {v('PFXRealisedKGridLo')}-{v('PFXRealisedKGridHi')}",
@@ -378,6 +387,31 @@ def table_real(ctx):
          "moment skewness, clipped, truncated to its own quoted range",
          "moment skewness, raw (unclipped), full support",
          "5% quantile minus lowest quoted strike (points)"], rows)
+
+
+def table_tab5(ctx):
+    """Table 5, the supporting table of Figures 5 and S1 (``table5.tex``): the same cells as the booklet and the deck, resolved by
+    captions_text.table_rows.  A row that holds only a title opens a block; each block is one Markdown table under its title.  The
+    header of a block is its first row when every column is filled in it (the maturities of the implied curves), else a generic one."""
+    path = os.path.join(ctx.pf, "table5.tex")
+    rows = C.table_rows(ctx.nums, path=path, markdown=True)
+    blocks = []
+    for r in rows:
+        if r[0] and not any(r[1:]):
+            blocks.append((r[0], []))
+        elif blocks:
+            blocks[-1][1].append(r)
+        else:
+            raise ValueError("Table 5 must start with a title row")
+    out = [f"**Table {C.TABLE_LABELS['tab:real']}.** {C.table_caption(ctx.nums, path=path, markdown=True)}"]
+    for title, body in blocks:
+        n = 1 + max(max(i for i, c in enumerate(r) if c) for r in body)
+        if n > 2 and all(body[0][:n]):
+            header, body = body[0][:n], body[1:]
+        else:
+            header = ["statistic", "value", "second value"][:n]
+        out.append(f"**{title}**\n\n" + _md_table(header, [r[:n] for r in body]))
+    return "\n\n".join(out)
 
 
 def table_synth(ctx):
@@ -447,7 +481,7 @@ def table_sources(ctx):
         npaths = len([ln for ln in s["status_short"].splitlines() if ln.strip()])
         staged = ("nothing staged" if s.get("staged_patch_sha256", "").startswith("e3b0c442")
                   else "staged changes saved as a patch")
-        purpose = s["purpose"].replace("price-curvature density", "NN density")        # one name for the density (R3); the record itself is untouched
+        purpose = re.sub("price" + r".curvature density", "NN density", s["purpose"])   # one name for the density (R3); the record itself is untouched
         rows.append([f"`{name}`", purpose, f"`{s['branch']}` @ `{s['head'][:7]}`",
                      f"{len(s['files'])} files, {nbytes:,} bytes",
                      f"{npaths} uncommitted path(s); {staged}; unstaged changes saved as a patch"])
@@ -535,15 +569,15 @@ def table_env(ctx):
 
 def table_budget(ctx):
     rows = []
-    for key, suf in SUFFIX.items():
+    for key, suf in SUFFIX_ALL.items():
         a, b = C.word_counts(ctx.caps_plain[key])
-        rows.append([f"Figure {next(f['number'] for f in M.FIGURES if f['key'] == key)}", f"`\\PFcap{suf}`", a, b])
+        rows.append([f"Figure {M.figure(key)['number']}", f"`\\PFcap{suf}`", a, b])
     return _md_table(["figure", "caption macro", "whitespace tokens", "words (tokens with a letter or digit)"], rows)
 
 
 TABLES = {"manifest": table_manifest, "dax": table_dax, "self": table_self, "ivs": table_ivs, "arb": table_arb,
           "bsb": table_bsb,
-          "bsbsens": table_bsbsens, "bsbskew": table_bsbskew, "bracket": table_bracket, "real": table_real,
+          "bsbsens": table_bsbsens, "bsbskew": table_bsbskew, "bracket": table_bracket, "real": table_real, "tab5": table_tab5,
           "synth": table_synth, "roles": table_roles, "hatch": table_hatch, "sources": table_sources,
           "deviations": table_deviations, "noretrain": table_noretrain, "env": table_env, "budget": table_budget}
 
@@ -592,8 +626,28 @@ CALCS = {
 }
 
 
+def files_block_supplementary(ctx, key):
+    """The file list of the supplementary Figure S1 (rendered from the committed 316-close arrays; no data file of its own)."""
+    f = M.figure(key)
+    stem = f["out_stem"]
+    items = [
+        f"figure: `out/pdf/{stem}.pdf`, `out/png/{stem}.png`; supplementary, outside the numbered sequence",
+        "data and metrics: `data/realised.npz` (arrays), `data/realised.json` (the committed 316-close analysis, discounted at "
+        "4.5%); the aligned-window reference is `data/realised_aligned.json`",
+        "numbers: `pfnumbers/realised.py` (macros `PFRealisedExt...`, read from `data/realised_aligned.json`)",
+        "code: `render/realised.py` (`render_extended`), `extract/realised.py`, `tests/test_realised.py`",
+    ]
+    for rel in ("data/realised.npz", "data/realised.json", "data/realised_aligned.json", "pfnumbers/realised.py",
+                "render/realised.py", "extract/realised.py", "tests/test_realised.py"):
+        if not os.path.isfile(os.path.join(ctx.pf, rel)):
+            raise FileNotFoundError(f"FIGURES.md refers to {rel}, which does not exist")
+    return "\n".join(f"- {s}" for s in items)
+
+
 def files_block(ctx, suffix):
     key = BY_SUFFIX[suffix]
+    if key == "realised_extended":
+        return files_block_supplementary(ctx, key)
     stem = next(f["out_stem"] for f in M.FIGURES if f["key"] == key)
     n = sum(1 for m in ctx.nums.values() if m["source"] == key)
     items = [

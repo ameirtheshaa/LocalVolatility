@@ -21,6 +21,10 @@ from paper_figures.render import ivsmile as R
 from paper_figures.vendor import ivbs_core as C
 
 
+# archive: every test reads only files inside paper_figures/ (the frozen W2 snapshot, data/, out/)
+pytestmark = pytest.mark.archive
+
+
 @pytest.fixture(scope="module")
 def computed():
     return X.compute()
@@ -481,7 +485,7 @@ def test_two_legends_split_by_row_no_shared_glyph_and_no_overlap(drawn):
     assert len(fig.legends) == 2 and all(ax.get_legend() is None for ax in fig.axes)
     leg_top, leg_bot = fig.legends
     assert [t.get_text() for t in leg_top.get_texts()] == ["market (implied vol)",
-                                                           "calls reconstructed from NN density"]
+                                                           "implied volatility from density-reconstructed calls"]
     assert [t.get_text() for t in leg_bot.get_texts()] == [
         r"reconstructed $-$ NN", r"NN $-$ market",
         "price below discounted intrinsic value (no implied vol)"]
@@ -531,13 +535,12 @@ def test_saves_with_the_exact_page_size(computed, tmp_path):
 
 
 # ------------------------------------------------------------------ data + registry ----
-def test_saved_data_is_current(computed):
+def test_saved_data_is_current(computed, assert_arrays_close, assert_tree_close):
     arrays, meta = computed
     disk_arrays, disk_meta = D.load_data("ivsmile")
-    assert set(disk_arrays) == set(arrays)
-    for name, v in arrays.items():
-        np.testing.assert_array_equal(disk_arrays[name], v, err_msg=name)
-    assert disk_meta == json.loads(D._json_text(meta))
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_arrays_close(disk_arrays, arrays)                        # float arrays rtol 1e-14 / atol 1e-15, others exact
+    assert_tree_close(disk_meta, json.loads(D._json_text(meta)))    # floats the same; strings, ints, booleans exact
 
 
 def test_numbers_registry_resolves_and_formats(computed):

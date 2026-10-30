@@ -10,6 +10,7 @@ Round 2: panel (a) draws the 16-run mean with two bands (light +-2 s.d., dark +-
 mean, Welch t, ladder margin, pooled ratio, clipping effect on the route-A CDF) are recomputed here
 from the npz arrays and from the raw snapshot columns by independent code.
 """
+import collections
 import csv
 import json
 import os
@@ -27,8 +28,11 @@ import matplotlib.pyplot as plt                      # noqa: E402
 from matplotlib.collections import PolyCollection     # noqa: E402
 from matplotlib.legend import Legend                  # noqa: E402
 from matplotlib.colors import to_rgb, to_rgba        # noqa: E402
-from matplotlib.patches import Rectangle             # noqa: E402
+from matplotlib.lines import Line2D                  # noqa: E402
+from matplotlib.offsetbox import DrawingArea, OffsetBox   # noqa: E402
+from matplotlib.patches import Patch, Rectangle      # noqa: E402
 from matplotlib.text import Text                     # noqa: E402
+from matplotlib.transforms import Bbox              # noqa: E402
 from scipy import stats as sps                       # noqa: E402
 
 from paper_figures import data_io as D               # noqa: E402
@@ -39,6 +43,10 @@ from paper_figures import style as S                 # noqa: E402
 from paper_figures.extract import selfconsistency as X   # noqa: E402
 from paper_figures.pfnumbers import selfconsistency as N  # noqa: E402
 from paper_figures.render import selfconsistency as R     # noqa: E402
+
+
+# archive: every test reads only files inside paper_figures/ (the frozen W1/W2 snapshots, data/)
+pytestmark = pytest.mark.archive
 
 TAUS = M.TAUS
 N_ABOVE_Q95 = [15, 7, 4, 1, 3]            # runs above the reference 95th percentile, of 16
@@ -236,7 +244,9 @@ def test_pooled_over_scaled_q95_and_ladder_margin(arrays, meta):
     got = [t["pooled_over_scaled_q95"] for t in meta["derived"]["per_tau"]]
     np.testing.assert_allclose(got, ratio, rtol=1e-14, atol=0)
     agg = meta["derived"]["aggregate"]
-    assert (agg["pooled_over_scaled_q95_min"], agg["pooled_over_scaled_q95_max"]) == (ratio.min(), ratio.max())
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose((agg["pooled_over_scaled_q95_min"], agg["pooled_over_scaled_q95_max"]),
+                               (ratio.min(), ratio.max()), rtol=1e-14, atol=1e-15)
     assert [round(r, 2) for r in ratio] == [3.25, 2.43, 1.39, 1.22, 1.43]
     assert (f"{ratio.min():.1f}", f"{ratio.max():.1f}") == ("1.2", "3.2")
     lad = meta["ladder"]
@@ -300,7 +310,8 @@ def test_panel_a_curves_are_the_csv_columns_inside_the_window(arrays, meta, csv_
     assert 2300 < xlim[0] < 2340 and 8040 < xlim[1] < 8070                # the original plot window
     K = arrays["a_K"]
     assert K.size == meta["panel_a"]["n_points"] == 2296
-    assert np.all(np.diff(K) == 2.5)
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(np.diff(K), 2.5, rtol=1e-14, atol=1e-15)
     assert K[0] <= xlim[0] and K[-1] >= xlim[1] and K[0] > xlim[0] - 2.5 - 1e-9
     assert K[-1] < xlim[1] + 2.5 + 1e-9
     sel = np.isin(c["K"], K)
@@ -454,7 +465,7 @@ def test_no_claim_of_agreement_within_noise_in_the_data_or_the_figure(meta, figu
 
 
 # ------------------------------------------------------------------ determinism ----
-def test_extract_is_deterministic_and_committed_data_is_current(tmp_path):
+def test_extract_is_deterministic_and_committed_data_is_current(tmp_path, assert_arrays_close, assert_tree_close):
     a = X.run(tmp_path / "a")
     b = X.run(tmp_path / "b")
     for pa, pb in zip(a, b):
@@ -464,10 +475,9 @@ def test_extract_is_deterministic_and_committed_data_is_current(tmp_path):
         pytest.skip("data/selfconsistency.{npz,json} not generated yet")
     arr_c, meta_c = D.load_data(X.KEY)
     arr_f, meta_f = D.load_data(X.KEY, tmp_path / "a")
-    assert meta_c == meta_f
-    assert sorted(arr_c) == sorted(arr_f)
-    for name in arr_f:
-        np.testing.assert_array_equal(arr_c[name], arr_f[name], err_msg=name)
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_tree_close(meta_c, meta_f)                      # the two sha256 equalities above stay exact
+    assert_arrays_close(arr_c, arr_f)                      # float arrays rtol 1e-14 / atol 1e-15, others exact
 
 
 # ------------------------------------------------------------------------ render ----
@@ -522,6 +532,36 @@ LABEL_SD = r"Sampling variability, single run ($\pm2$ s.d.)"
 LABEL_RESID = r"NN $-$ simulation mean"
 LABEL_SE = r"$\pm2$ s.e. of the 16-run mean"
 LABEL_SD_STRIP = r"$\pm2$ s.d., single run"
+LABEL_OUTSIDE = "outside trained range"
+
+_LegendRow = collections.namedtuple("_LegendRow", "area artists text box")
+
+
+def _legend_rows(leg, renderer):
+    """The rows of a legend in order: (handle DrawingArea, its artists, label Text, display box around all three).
+
+    A legend is a tree of offset boxes (a packer per column and per row, a DrawingArea per handle); it is read
+    through the public get_children().  Call after a draw, so that the boxes have been placed."""
+    areas = []
+
+    def walk(box):
+        for child in box.get_children():
+            if isinstance(child, DrawingArea):
+                areas.append(child)
+            elif isinstance(child, OffsetBox):
+                walk(child)
+
+    for child in leg.get_children():
+        if isinstance(child, OffsetBox):
+            walk(child)
+    assert len(areas) == len(leg.get_texts())
+    rows = []
+    for area, text in zip(areas, leg.get_texts()):
+        arts = list(area.get_children())
+        box = Bbox.union([area.get_window_extent(renderer), text.get_window_extent(renderer)]
+                         + [a.get_window_extent(renderer) for a in arts])
+        rows.append(_LegendRow(area, arts, text, box))
+    return rows
 
 
 def _legends(ax):
@@ -577,7 +617,7 @@ def test_figure_structure_matches_the_specification(figure_dirs):
     # ---- main (a): NN solid, 16-run mean dashed, light band, shading; no dark band
     assert main.get_ylabel() == r"Density $f(K)$ ($\times 10^{-4}$)"
     assert [t.get_text() for t in main.get_legend().get_texts()] == [
-        "NN density (price curvature)", LABEL_SIM, LABEL_SD]
+        "NN density (price curvature)", LABEL_SIM, LABEL_SD, LABEL_OUTSIDE]
     assert S.tau_label(0.373) in [t.get_text() for t in main.texts]
     assert main.get_xlim() == pytest.approx(tuple(meta["panel_a"]["xlim"]))
     assert main.get_ylim()[0] == 0.0
@@ -688,6 +728,34 @@ def test_figure_structure_matches_the_specification(figure_dirs):
     plt.close(fig)
 
 
+def test_the_shading_has_a_legend_entry_with_a_swatch_of_its_own_colour(figure_dirs):
+    """The very light block left of the trained strike range used to be unlabelled, and it looked like the swatch of
+    the light band (+-2 s.d.).  The main legend now labels it with a patch of its own colour; the two swatches differ."""
+    fig, meta = R.make_figure(figure_dirs[0])
+    main, strip, b = _main_strip_b(fig)
+    leg = main.get_legend()
+    assert [t.get_text() for t in leg.get_texts()][3] == LABEL_OUTSIDE == R.LABEL_OUTSIDE == "outside trained range"
+    h_nn, h_sim, h_band, h_shade = leg.legend_handles
+    shade_rgb, band_rgb = to_rgb(S.ROLE["shade"]["facecolor"]), to_rgb(S.ROLE["band"]["facecolor"])
+    # the shading in the plot: one block per axes (main and strip), the colour of the role, from the left edge of the
+    # window to the start of the trained range
+    blocks = [p for ax in (main, strip) for p in ax.patches if tuple(p.get_facecolor()[:3]) == shade_rgb]
+    assert len(blocks) == 2 and all(p.get_zorder() == 0 for p in blocks)
+    for p in blocks:
+        assert p.get_x() <= main.get_xlim()[0] and abs(p.get_x() + p.get_width() - M.TRAINED_RANGE[0]) < 1e-9
+    # the legend swatch is a patch of exactly that colour, without an outline: "a patch matching the shading"
+    assert isinstance(h_shade, Patch) and tuple(h_shade.get_facecolor()[:3]) == shade_rgb
+    assert to_rgba(h_shade.get_edgecolor())[3] == 0.0
+    # it is not the swatch of the light band: another colour, a visible step lighter; and it is visible on the page
+    assert isinstance(h_band, Patch) and tuple(h_band.get_facecolor()[:3]) == band_rgb != shade_rgb
+    assert _luma(shade_rgb) - _luma(band_rgb) > 0.05 and 1.0 - _luma(shade_rgb) > 0.04
+    # the four glyphs of the main legend all differ: solid blue line, black dashed line, band patch, shade patch
+    sigs = [("Line2D", h.get_linestyle(), tuple(to_rgb(h.get_color()))) if isinstance(h, Line2D)
+            else ("Patch", tuple(h.get_facecolor()[:3])) for h in leg.legend_handles]
+    assert len(set(sigs)) == 4, sigs
+    plt.close(fig)
+
+
 def test_legends_and_labels_overlap_neither_curves_nor_the_shaded_block(figure_dirs):
     fig, meta = R.make_figure(figure_dirs[0])
     fig.canvas.draw()
@@ -710,6 +778,19 @@ def test_legends_and_labels_overlap_neither_curves_nor_the_shaded_block(figure_d
     tau_box = next(t for t in main.texts if t.get_text() == S.tau_label(0.373)).get_window_extent(rend)
     assert tau_box.x0 < ax_box.x0 + 0.2 * ax_box.width and tau_box.y1 > ax_box.y0 + 0.8 * ax_box.height   # upper left
     assert not tau_box.overlaps(leg)
+    # the four rows (the swatch of the shading last) do not overlap each other, and every row, the swatch of the
+    # shading included, stands on the white page right of the shaded block -- not on the shading, whose colour it is
+    rows = _legend_rows(main.get_legend(), rend)
+    assert [r.text.get_text() for r in rows][3] == LABEL_OUTSIDE and len(rows) == 4
+    for upper_row, lower_row in zip(rows[:-1], rows[1:]):
+        assert not upper_row.box.overlaps(lower_row.box) and upper_row.box.y0 >= lower_row.box.y1 - 0.5
+    block_right = main.transData.transform((M.TRAINED_RANGE[0], 0))[0]
+    assert all(r.box.x0 > block_right for r in rows)
+    # the fourth row made the legend taller, so the y range was raised: the legend still clears the highest point of
+    # the curves and the band beneath it by at least 3 pt (it had 2.5 pt with three rows)
+    under = main.transData.transform(np.column_stack([K, np.maximum(1e4 * arr["a_gA"], mean + 2 * sd)]))
+    under = under[(under[:, 0] >= leg.x0) & (under[:, 0] <= leg.x1)]
+    assert under.size and (leg.y0 - under[:, 1].max()) * 72.0 / fig.dpi >= 3.0
     # ---- strip: the two compact legends lie inside the axes, in the left half, clear of both bands, the
     #      difference line, the ticks and each other
     upper, lower = _strip_legends(strip)

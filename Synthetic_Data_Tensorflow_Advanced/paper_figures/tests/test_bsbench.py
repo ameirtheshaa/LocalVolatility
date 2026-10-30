@@ -1,17 +1,23 @@
 """Main Figure 4 (bsbench): the digital-price primary value and its cross-checks, the analytic
 Black-Scholes value, the acceptance tests (only tau = 0.123 may fail), the quantile skewness, the
 figure structure, saved data and the numbers registry."""
+import collections
 import copy
 import json
 import os
 import re
+import shutil
+import subprocess
 
 import matplotlib.colors as mcolors
 import numpy as np
 import pytest
+from matplotlib import image as mimage
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.offsetbox import DrawingArea, OffsetBox
+from matplotlib.patches import FancyArrowPatch, Patch
 from matplotlib.text import Annotation, Text
+from matplotlib.transforms import Bbox
 from scipy import ndimage as ndi
 from scipy.stats import norm
 
@@ -28,8 +34,13 @@ from paper_figures.render import bsbench as R
 from paper_figures.render import ivsmile as RI
 from paper_figures.vendor import ivbs_core as C
 
+
+# archive: every test reads only files inside paper_figures/ (the frozen W1/W2 snapshots, data/, out/)
+# and calls only the archive-runnable extracts (ivsmile, bsbench)
+pytestmark = pytest.mark.archive
+
 FOOTNOTE = ("At " + chr(0x03C4) + " = 0.2, 0.8F_T = 4639, which is 161 points below the lowest quoted strike "
-            "K = 4800, within the predefined 250-point support margin.")
+            "K = 4800, within the adopted 250-point support margin.")
 
 
 @pytest.fixture(scope="module")
@@ -345,7 +356,9 @@ def test_quote_based_quantile_skewness_is_recomputed_and_honest_about_what_is_de
         Kq, Pq = cache[f"quotes_K_{i}"], cache[f"quotes_P_{i}"]
         Q, mid, cross, nonmono = _quote_skew_by_hand(Kq, Pq, T)
         qq = row["quote_qskew"]
-        assert qq["n_nonmonotone"] == nonmono and qq["K_mid_low"] == mid[0] and abs(qq["Q_low_pct"] - 100 * Q[0]) < 1e-12
+        assert qq["n_nonmonotone"] == nonmono and abs(qq["Q_low_pct"] - 100 * Q[0]) < 1e-12
+        # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+        np.testing.assert_allclose(qq["K_mid_low"], mid[0], rtol=1e-14, atol=1e-15)
         defined = all(v is not None for v in cross.values())
         assert qq["defined"] is defined
         if defined:
@@ -354,7 +367,8 @@ def test_quote_based_quantile_skewness_is_recomputed_and_honest_about_what_is_de
             assert abs(qq["skew"] - _skew(q05, q50, q95)) < 1e-12
             assert abs(qq["lo"] - min(corners)) < 1e-12 and abs(qq["hi"] - max(corners)) < 1e-12
             assert qq["lo"] <= qq["skew"] <= qq["hi"]
-            assert abs(qq["q05"] - q05) < 1e-9 and qq["q05_interval"] == list(i05) and qq["skew_ub"] is None
+            assert abs(qq["q05"] - q05) < 1e-9 and qq["skew_ub"] is None
+            np.testing.assert_allclose(qq["q05_interval"], list(i05), rtol=1e-14, atol=1e-15)       # tolerance as above
         else:
             assert qq["skew"] is None and qq["lo"] is None and qq["hi"] is None
             assert cross[0.05] is None and Q[0] >= 0.05                    # the 5% level is below the lowest midpoint
@@ -423,7 +437,9 @@ def test_quote_skew_is_negative_at_every_accepted_maturity_with_upper_bounds_whe
             (a, b), j = cross[p][1], mid.index(cross[p][1][1])
             assert Kq.min() < a < b < Kq.max() and mid[j - 1] == a              # inside the quoted strikes
             assert Q[j - 1] < p <= Q[j]                                          # a genuine bracket of the level
-        assert row["q50_interval"] == list(cross[0.5][1]) and row["q95_interval"] == list(cross[0.95][1])
+        # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+        np.testing.assert_allclose(row["q50_interval"], list(cross[0.5][1]), rtol=1e-14, atol=1e-15)
+        np.testing.assert_allclose(row["q95_interval"], list(cross[0.95][1]), rtol=1e-14, atol=1e-15)
         if cross[0.05] is None:                                                  # tau = 0.2, 0.871: undefined
             assert Q[0] > 0.05 and row["q05_bracketed"] is False and row["q05_upper_bounded"] is True
             assert row["defined"] is False and mid[0] == row["K_mid_low"]          # q05 < lowest midpoint
@@ -536,7 +552,9 @@ def test_tau_0p2_is_an_extrapolation(computed, cache):
     k_mid = 0.5 * (Kq[0] + Kq[1])
     q_quote = 1.0 + np.exp(M.R * 0.2) * (Pq[1] - Pq[0]) / (Kq[1] - Kq[0])
     low = row["quote_low_mid"]
-    assert low["K"] == k_mid == 4850.0 and abs(low["Q_quote_pct"] - 100 * q_quote) < 1e-12
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose([low["K"], k_mid], 4850.0, rtol=1e-14, atol=1e-15)
+    assert abs(low["Q_quote_pct"] - 100 * q_quote) < 1e-12
     h = 10.0
     q_nn = 1.0 + np.exp(M.R * 0.2) * (np.interp(k_mid + h, cache["K"], cache["C_nn"][1])
                                       - np.interp(k_mid - h, cache["K"], cache["C_nn"][1])) / (2 * h)
@@ -647,7 +665,10 @@ def test_quote_brackets_are_recomputed_by_hand_and_match_the_table(computed, cac
         nn = row["F_digital"]
         if hand["kind"] == "bracket":
             m_a, m_b, lo, hi = table[T]
-            assert qb["m_a"] == hand["m_a"] == m_a <= row["K_star"] <= m_b == hand["m_b"] == qb["m_b"]
+            # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+            np.testing.assert_allclose([qb["m_a"], qb["m_b"]], [hand["m_a"], hand["m_b"]], rtol=1e-14, atol=1e-15)
+            np.testing.assert_allclose([hand["m_a"], hand["m_b"]], [m_a, m_b], rtol=1e-14, atol=1e-15)
+            assert m_a <= row["K_star"] <= m_b
             assert abs(qb["Q_lo"] - hand["lo"]) < 1e-14 and abs(qb["Q_hi"] - hand["hi"]) < 1e-14
             assert (round(qb["Q_lo_pct"], 2), round(qb["Q_hi_pct"], 2)) == (lo, hi)
             assert qb["Q_lo"] <= qb["Q_hi"] and qb["Q_ub"] is None and qb["monotone"] is True
@@ -657,7 +678,8 @@ def test_quote_brackets_are_recomputed_by_hand_and_match_the_table(computed, cac
             assert abs(qb["nn_outside_pp"] - 100 * max(hand["lo"] - nn, nn - hand["hi"], 0.0)) < 1e-9
             assert qb["quotes_exceed_bs"] == bool(hand["lo"] > row["Q_bs"])
         else:                                              # tau = 0.2: 0.8 F lies below the first midpoint
-            assert T == 0.2 and qb["m_b"] == hand["m_b"] == 4850.0 and qb["m_a"] is None
+            assert T == 0.2 and qb["m_a"] is None
+            np.testing.assert_allclose([qb["m_b"], hand["m_b"]], 4850.0, rtol=1e-14, atol=1e-15)    # tolerance as above
             assert qb["Q_lo"] is None and qb["Q_hi"] is None and abs(qb["Q_ub"] - hand["ub"]) < 1e-14
             assert round(qb["Q_ub_pct"], 2) == 7.01 and qb["nn_inside"] is True        # NN: 3.54% < 7.01%
             assert qb["quotes_exceed_bs"] is None and qb["nn_outside_pp"] == 0.0
@@ -762,7 +784,8 @@ def test_panel_a_curves_are_the_raw_density_times_k(computed, cache):
     win = (K >= 3600.0) & (K <= 10000.0)
     F = M.S0 * np.exp(M.R * 0.373)
     assert pa["n_points"] == win.sum() == arrays["a_x"].size
-    np.testing.assert_array_equal(arrays["a_g_rec"], cache["f"][i][win] * K[win])        # raw, unclipped
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(arrays["a_g_rec"], cache["f"][i][win] * K[win], rtol=1e-14, atol=1e-15)   # raw, unclipped
     np.testing.assert_allclose(arrays["a_g_bs"], C.lognormal_pdf(K[win], F, pa["sigma_atm"], 0.373) * K[win],
                                rtol=1e-12)
     assert abs(pa["x_lo"] - np.log(3600.0 / F)) < 1e-12 and abs(pa["x_hi"] - np.log(10000.0 / F)) < 1e-12
@@ -784,13 +807,16 @@ def test_grid_size_ratio_labels_and_legends(drawn, computed):
     assert ax_b.get_xlabel() == r"Maturity $\tau$ (years)" and ax_b.get_ylabel() == r"$Q(S_T<0.8F_T)$ (%)"
     assert ax_a.get_title() == "" == ax_b.get_title() and fig.legends == []
     # R3 wording: "NN density", the wing entry (the floor of the smallest NN shortfall in it), "NN (digital
-    # identity)" and the quote-bracket entry; no legend entry or label still says "Recovered"
+    # identity)" and the quote-bracket entry; no legend entry or label still says "Recovered".  The last entry
+    # of panel (b) is the upper-bound glyph (the arrow at tau = 0.2); it comes last because the long "excluded"
+    # label, put under the bracket entry, would end beside the cap of the tau = 0.603 bracket (see the ink test).
     assert [t.get_text() for t in ax_a.get_legend().get_texts()] == [
         "NN density", S.LABELS["bs"], r"quoted strikes, NN $\geq$ 33% below market"]
     assert S.LABELS["nn_density"] == "NN density" and meta["panel_a"]["shortfall_pct_floor"] == 33
     assert [t.get_text() for t in ax_b.get_legend().get_texts()] == [
         "NN (digital identity)", S.LABELS["bs"], "quote first differences (bracket)",
-        "excluded (fails fit tolerance)"]
+        "excluded (open; grey bracket)", "upper bound only"]
+    assert R.UPPER_BOUND_LABEL == "upper bound only"
     assert not any("recovered" in t.get_text().lower() for t in fig.findobj(Text))
     texts_a = [t.get_text() for t in ax_a.texts]
     assert S.tau_label(0.373) in texts_a and r"$0.8F_T$" in texts_a and "(a)" in texts_a
@@ -835,9 +861,10 @@ def test_the_misfit_wing_is_a_light_hatched_span_behind_the_curves(drawn, comput
     spans = [p for p in ax_a.patches if p.get_hatch()]
     assert len(spans) == 1
     sp = spans[0]
-    # an unfilled, unoutlined vertical span from x_s = log(7200 / F) to the right edge of the plot, full height
+    # an unfilled, unoutlined vertical span from x_s = log(7200 / F) to the right edge of the plot, from the bottom of
+    # the panel up to a little below the legend box (test_the_wing_stops_below_the_legend_...: not to the top)
     assert abs(sp.get_x() - pa["x_dotted_from"]) < 1e-12 and abs(sp.get_x() + sp.get_width() - pa["x_hi"]) < 1e-12
-    assert sp.get_y() == 0.0 and sp.get_height() == 1.0 and ax_a.get_xlim()[1] == pa["x_hi"]
+    assert sp.get_y() == 0.0 and 0.5 < sp.get_height() < 1.0 and ax_a.get_xlim()[1] == pa["x_hi"]
     assert sp.get_fill() is False and sp.get_linewidth() == 0
     assert _hex(sp.get_edgecolor()) == _hex(S.ROLE["zero"]["color"])                 # light grey
     # backslashes: a different pattern from figure 3's (a different meaning), thin strokes
@@ -939,22 +966,266 @@ def _polyline_samples(ln, n=40):
     return np.vstack([a + t * (b - a) for a, b in zip(pts[:-1], pts[1:])])
 
 
+_LegendRow = collections.namedtuple("_LegendRow", "area artists text box")
+ROW_CLEAR_PT = 1.0                  # panel (b): a curve or bracket glyph keeps at least this far from every legend row
+
+
+def _legend_rows(leg, renderer):
+    """The rows of a legend in order: (handle DrawingArea, its artists, label Text, display box around all three).
+
+    A legend is a tree of offset boxes (a packer per column and per row, a DrawingArea per handle); it is read
+    through the public get_children().  Call after a draw, so that the boxes have been placed."""
+    areas = []
+
+    def walk(box):
+        for child in box.get_children():
+            if isinstance(child, DrawingArea):
+                areas.append(child)
+            elif isinstance(child, OffsetBox):
+                walk(child)
+
+    for child in leg.get_children():
+        if isinstance(child, OffsetBox):
+            walk(child)
+    assert len(areas) == len(leg.get_texts())
+    rows = []
+    for area, text in zip(areas, leg.get_texts()):
+        arts = list(area.get_children())
+        box = Bbox.union([area.get_window_extent(renderer), text.get_window_extent(renderer)]
+                         + [a.get_window_extent(renderer) for a in arts])
+        rows.append(_LegendRow(area, arts, text, box))
+    return rows
+
+
+def _clearance_pt(points, boxes, dpi):
+    """Smallest distance (points) from the display `points` to the display `boxes`; -1 if one lies inside a box."""
+    best = np.inf
+    for b in boxes:
+        dx = np.maximum(np.maximum(b.x0 - points[:, 0], points[:, 0] - b.x1), 0.0)
+        dy = np.maximum(np.maximum(b.y0 - points[:, 1], points[:, 1] - b.y1), 0.0)
+        d = np.hypot(dx, dy)
+        if (d == 0.0).any():
+            return -1.0
+        best = min(best, float(d.min()))
+    return best * 72.0 / dpi
+
+
 def test_legends_overlap_neither_curves_nor_labels(drawn):
     fig = drawn
     renderer = fig.canvas.get_renderer()
     for ax in fig.axes:
-        lb = ax.get_legend().get_window_extent(renderer)
+        leg = ax.get_legend()
+        lb = leg.get_window_extent(renderer)
         assert ax.bbox.x0 - 0.5 <= lb.x0 and lb.x1 <= ax.bbox.x1 + 0.5       # the legend sits inside its panel
         assert ax.bbox.y0 - 0.5 <= lb.y0 and lb.y1 <= ax.bbox.y1 + 0.5
+        # Panel (a)'s legend has an opaque frame, so its whole box hides whatever lies behind it: no curve may run
+        # through the box.  Panel (b)'s legend has no frame: only its rows (handle box, glyph, label) are drawn, not
+        # the empty corner right of the shorter labels, so no curve or bracket glyph may come within ROW_CLEAR_PT
+        # of a row -- all five, the upper-bound entry's cap and arrow included.  (Held to the whole box, five rows
+        # would need the y axis stretched to ~30 percent only because the top of the tau = 0.603 bracket enters that
+        # empty corner; the ink test below holds the drawn legend to 2 pt of everything.)
+        rows = _legend_rows(leg, renderer)
+        assert [r.text.get_text() for r in rows] == [t.get_text() for t in leg.get_texts()]
+        assert leg.get_frame_on() == (ax is fig.axes[0])
         for ln in ax.lines:
             s = _polyline_samples(ln)
-            inside = (s[:, 0] > lb.x0) & (s[:, 0] < lb.x1) & (s[:, 1] > lb.y0) & (s[:, 1] < lb.y1)
-            assert not inside.any(), "a curve or a bracket glyph runs through the legend"
+            if leg.get_frame_on():
+                inside = (s[:, 0] > lb.x0) & (s[:, 0] < lb.x1) & (s[:, 1] > lb.y0) & (s[:, 1] < lb.y1)
+                assert not inside.any(), "a curve runs through the legend box"
+            else:
+                assert _clearance_pt(s, [r.box for r in rows], fig.dpi) >= ROW_CLEAR_PT, \
+                    "a curve or a bracket glyph touches a legend row"
         for t in ax.texts:                                    # labels, the dagger and the bracket arrow
             assert not lb.overlaps(t.get_window_extent(renderer)), t.get_text()
+        for upper, lower in zip(rows[:-1], rows[1:]):         # the rows do not overlap each other
+            assert not upper.box.overlaps(lower.box) and upper.box.y0 >= lower.box.y1 - 0.5
     ax_a = fig.axes[0]
     boxes = [t.get_window_extent(renderer) for t in ax_a.texts if not t.get_text().startswith("(")]
     assert not boxes[0].overlaps(boxes[1])                        # the 0.8 F label and the tau label
+
+
+def test_the_row_clearance_measure_sees_a_line_through_or_beside_a_legend_row(computed):
+    """NEGATIVE CONTROL for the row-wise overlap check: a line across the end of the long "excluded" label is
+    inside a row, and one half a point beside it is closer than ROW_CLEAR_PT; neither passes."""
+    arrays, meta = computed
+    fig = R.draw(arrays, meta)
+    try:
+        fig.canvas.draw()
+        rows = _legend_rows(fig.axes[1].get_legend(), fig.canvas.get_renderer())
+        boxes = [r.box for r in rows]
+        target = rows[3].box
+        y = 0.5 * (target.y0 + target.y1)
+        across = np.array([[target.x1 - 20.0, y], [target.x1 + 20.0, y]])
+        beside = np.array([[target.x1 + 0.5 * fig.dpi / 72.0, y]] * 2)
+        assert rows[3].text.get_text() == "excluded (open; grey bracket)"
+        assert _clearance_pt(across, boxes, fig.dpi) < 0.0
+        assert 0.0 <= _clearance_pt(beside, boxes, fig.dpi) < ROW_CLEAR_PT
+    finally:
+        R.plt.close(fig)
+
+
+def test_the_wing_stops_below_the_legend_so_no_hatch_edge_meets_the_box(drawn):
+    """Regression for the stray dashed line above the legend of panel (a).
+
+    The hatched wing used to run to the top of the panel behind the opaque legend box, whose top and right edges are
+    the panel's own edges (borderaxespad = 0), so the hatch was clipped at the same edges as the box.  A PDF viewer
+    composites the anti-aliased edge pixels, and at some magnifications the stroke ends showed through as a row of
+    dashes above the legend and a column of dots at its right.  Nothing is hatched behind the box now."""
+    fig, ax_a = drawn, drawn.axes[0]
+    renderer = fig.canvas.get_renderer()
+    sp = next(p for p in ax_a.patches if p.get_hatch())
+    lb = ax_a.get_legend().get_window_extent(renderer)
+    wb = sp.get_window_extent(renderer)
+    assert not wb.overlaps(lb) and wb.y1 < lb.y0                          # no hatch behind the box ...
+    assert abs((lb.y0 - wb.y1) * 72.0 / fig.dpi - R.WING_GAP_PT) < 0.01     # ... it stops WING_GAP_PT below it
+    assert 0.5 < R.WING_GAP_PT < 4.0                                      # (close enough to read as under the legend)
+    # the box still ends at the panel's top and right edges: the coincident edges of the old drawing
+    assert abs(lb.y1 - ax_a.bbox.y1) < 0.5 and abs(lb.x1 - ax_a.bbox.x1) < 0.5
+    # below the box the wing is the same hatch: from the bottom of the panel to its right edge
+    assert abs(wb.y0 - ax_a.bbox.y0) < 1e-6 and abs(wb.x1 - ax_a.bbox.x1) < 1e-6
+
+
+def test_the_old_wing_geometry_overlaps_the_box_and_shares_its_edges(computed, monkeypatch):
+    """NEGATIVE CONTROL: with the wing run to the top of the panel (the old drawing) the geometry check above
+    sees the hatch behind the box, ending at the same top and right edges."""
+    arrays, meta = computed
+    monkeypatch.setattr(R, "_wing_top", lambda ax, legend: 1.0)
+    fig = R.draw(arrays, meta)
+    try:
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        ax_a = fig.axes[0]
+        wb = next(p for p in ax_a.patches if p.get_hatch()).get_window_extent(renderer)
+        lb = ax_a.get_legend().get_window_extent(renderer)
+        assert wb.overlaps(lb) and abs(wb.y1 - lb.y1) < 0.5 and abs(wb.x1 - lb.x1) < 0.5
+    finally:
+        R.plt.close(fig)
+
+
+HAVE_POPPLER = shutil.which("pdftoppm") is not None
+SEAM_DPIS = (96, 110, 150, 220, 300)        # the old drawing showed hatch ends at 96, 220 and 300 dpi (poppler, pdfium)
+
+
+def _seam_ink(fig, meta, pdf, tmp_path):
+    """{dpi: (ink pixels in a band across the top edge of panel (a) over the wing's x range, ink pixels in a band
+    across its right edge beside the legend rows)} in the PDF rasterised by pdftoppm."""
+    fig.canvas.draw()
+    ax_a = fig.axes[0]
+    s = 1.0 / fig.dpi                                                      # display pixels -> inches
+    lb = ax_a.get_legend().get_window_extent(fig.canvas.get_renderer())
+    x_wing = ax_a.transData.transform((meta["panel_a"]["x_dotted_from"], 0.0))[0] * s
+    top, right = ax_a.bbox.y1 * s, ax_a.bbox.x1 * s
+    page_h = fig.get_size_inches()[1]
+    out = {}
+    for dpi in SEAM_DPIS:
+        stem = str(tmp_path / f"seam{dpi}")
+        subprocess.run(["pdftoppm", "-r", str(dpi), "-gray", "-png", "-singlefile", pdf, stem], check=True)
+        img = mimage.imread(stem + ".png")                                 # 0 black .. 1 white
+        y_top = int((page_h - top) * dpi)                                  # image row of the panel's top edge
+        band_top = img[y_top - 4:y_top + 2, int(x_wing * dpi):int(np.ceil(right * dpi)) + 2]
+        r0, r1 = int((page_h - lb.y1 * s) * dpi) + 3, int((page_h - lb.y0 * s) * dpi) - 3
+        band_right = img[r0:r1, int(right * dpi) - 1:int(np.ceil(right * dpi)) + 3]
+        out[dpi] = (int((band_top < 250 / 255.0).sum()), int((band_right < 250 / 255.0).sum()))
+    return out
+
+
+@pytest.mark.skipif(not HAVE_POPPLER, reason="pdftoppm (poppler) is not installed")
+def test_no_hatch_shows_around_the_legend_in_the_rasterised_pdf(computed, tmp_path):
+    arrays, meta = computed
+    fig = R.draw(arrays, meta)
+    try:
+        pdf, _ = S.save(fig, M.figure("bsbench")["out_stem"], out_root=tmp_path)
+        ink = _seam_ink(fig, meta, pdf, tmp_path)
+    finally:
+        R.plt.close(fig)
+    assert ink == {dpi: (0, 0) for dpi in SEAM_DPIS}, ink      # white above and right of the legend at every scale
+
+
+@pytest.mark.skipif(not HAVE_POPPLER, reason="pdftoppm (poppler) is not installed")
+def test_the_old_wing_geometry_shows_hatch_ends_around_the_legend_in_the_rasterised_pdf(computed, tmp_path, monkeypatch):
+    """NEGATIVE CONTROL for the raster check: the old drawing leaves ink above the legend at some scale."""
+    arrays, meta = computed
+    monkeypatch.setattr(R, "_wing_top", lambda ax, legend: 1.0)
+    fig = R.draw(arrays, meta)
+    try:
+        pdf, _ = S.save(fig, M.figure("bsbench")["out_stem"], out_root=tmp_path)
+        ink = _seam_ink(fig, meta, pdf, tmp_path)
+    finally:
+        R.plt.close(fig)
+    if not any(top or right for top, right in ink.values()):
+        pytest.skip("this poppler build shows no hatch ends around the legend: the control cannot show the artefact")
+    assert any(top > 0 for top, _ in ink.values()), ink        # the dashed line above the legend
+
+
+def test_the_upper_bound_legend_entry_is_the_cap_and_arrow_of_the_plot(drawn):
+    fig, ax_b = drawn, drawn.axes[1]
+    renderer = fig.canvas.get_renderer()
+    rows = _legend_rows(ax_b.get_legend(), renderer)
+    row = rows[4]
+    assert [r.text.get_text() for r in rows][4] == R.UPPER_BOUND_LABEL == "upper bound only"
+    cap, arrow = row.artists
+    assert isinstance(cap, Line2D) and isinstance(arrow, FancyArrowPatch)
+    # the cap is the plotted cap of the tau = 0.2 bound (a lone marker), black
+    plotted_cap = next(ln for ln in ax_b.lines if _is_cap(ln) and ln.get_linestyle() == "None")
+    for getter in ("get_marker", "get_markersize", "get_markeredgewidth", "get_linestyle"):
+        assert getattr(cap, getter)() == getattr(plotted_cap, getter)(), getter
+    assert _hex(cap.get_color()) == _hex(plotted_cap.get_color()) == "#000000"
+    # the arrow is the plotted arrow: the same style, head size, line width and colour
+    (plotted,) = [t for t in ax_b.texts if _is_arrow(t)]
+    pa = plotted.arrow_patch
+    assert type(arrow.get_arrowstyle()) is type(pa.get_arrowstyle()) and \
+        vars(arrow.get_arrowstyle()) == vars(pa.get_arrowstyle())
+    assert arrow.get_mutation_scale() == pa.get_mutation_scale() == R.UB_ARROW["mutation_scale"]
+    assert arrow.get_linewidth() == pa.get_linewidth() == R.BR_LW
+    assert (arrow.shrinkA, arrow.shrinkB) == (pa.shrinkA, pa.shrinkB) == (0.0, 0.0)
+    assert _hex(arrow.get_edgecolor()) == _hex(pa.get_edgecolor()) == _hex(arrow.get_facecolor()) == "#000000"
+    # it starts at the cap, on the cap's axis, and points down; cap and arrow stay inside the handle box
+    cx, cy = cap.get_transform().transform((cap.get_xdata()[0], cap.get_ydata()[0]))
+    ab, hb = arrow.get_window_extent(renderer), row.area.get_window_extent(renderer)
+    pt = 72.0 / fig.dpi
+    assert abs(0.5 * (ab.x0 + ab.x1) - cx) < 0.5 and abs(ab.y1 - cy) < 0.5
+    assert 4.0 < (ab.y1 - ab.y0) * pt <= R.UB_ARROW_PT                      # a visible arrow, never longer than the plotted one
+    assert ab.y0 >= hb.y0 - 0.5 and cy + 0.5 * R.BR_LW * fig.dpi / 72.0 <= hb.y1 + 0.5
+    # the plotted arrow is drawn from the cap at tau = 0.2 + BR_DX, downwards (the glyph is that arrow, shortened)
+    assert tuple(plotted.xyann) == (0.0, -R.UB_ARROW_PT) and plotted.xy[1] > ax_b.get_ylim()[0]
+
+
+def _glyph_sig(a):
+    """What a legend-handle artist looks like: line style, marker and colours, or arrow style and colour."""
+    if isinstance(a, Line2D):
+        return ("Line2D", a.get_linestyle(), a.get_marker(), _hex(a.get_color()), _hex(a.get_markerfacecolor()))
+    return (type(a).__name__, type(a.get_arrowstyle()).__name__, _hex(a.get_edgecolor()))
+
+
+def test_the_excluded_bracket_is_the_black_glyph_in_grey_and_is_not_inflated(drawn, computed):
+    """The grey bracket of the excluded tau = 0.123 is drawn by the same code as the black ones: a bar from the
+    lower to the upper end of the quoted bracket with a cap at each end, a little right of its maturity.  Its
+    quoted bracket is 0.09 percentage points tall -- under one pen width on the page -- so the two caps merge
+    into a short thick tick; the figure must not stretch it into a taller bar (that would misstate the bracket)."""
+    arrays, meta = computed
+    fig, ax_b = drawn, drawn.axes[1]
+    caps = {round(float(ln.get_xdata()[0]) - R.BR_DX, 6): ln for ln in ax_b.lines if _is_cap(ln)}
+    grey, bars, tick = caps[0.123], (caps[0.603], caps[0.871]), caps[0.373]
+
+    def style(ln):
+        return (ln.get_marker(), ln.get_markersize(), ln.get_markeredgewidth(), ln.get_linewidth(),
+                ln.get_linestyle(), ln.get_solid_capstyle(), ln.get_zorder())
+
+    assert style(grey) == style(bars[0]) == style(bars[1]) == style(tick)        # every property but the colour
+    assert _hex(grey.get_color()) == _hex(S.ROLE["zero"]["color"]) != "#000000"
+    assert all(_hex(b.get_color()) == "#000000" for b in bars)
+    xs, ys = grey.get_xdata(), grey.get_ydata()
+    q = meta["per_tau"][0]["quote_bracket"]
+    assert q["kind"] == "bracket" and q["degenerate"] is False
+    assert len(xs) == len(ys) == 2 and xs[0] == xs[1] and abs(xs[0] - (0.123 + R.BR_DX)) < 1e-12
+    assert abs(ys[0] - 100 * q["Q_lo"]) < 1e-9 and abs(ys[1] - 100 * q["Q_hi"]) < 1e-9 and ys[1] > ys[0]
+    ylo, yhi = ax_b.get_ylim()
+    pt_per_pp = ax_b.get_window_extent().height * 72.0 / fig.dpi / (yhi - ylo)
+    height_pt = (ys[1] - ys[0]) * pt_per_pp
+    assert abs(height_pt - 100 * (q["Q_hi"] - q["Q_lo"]) * pt_per_pp) < 1e-9       # the data height, not inflated
+    assert 0.0 < height_pt < R.BR_LW                                            # under one pen width: a thick tick
+    # the visible bars (tau = 0.603, 0.871) are several pen widths tall: the contrast the caption has to explain
+    assert all((b.get_ydata()[1] - b.get_ydata()[0]) * pt_per_pp > 5 * R.BR_LW for b in bars)
 
 
 def test_colours_only_from_the_roles(drawn):
@@ -1071,7 +1342,8 @@ def ink(computed):
         legend_b=_mask(arrays, meta, _only_b(lambda a: False, legend=True)),
         rest_wo_legend_b=_mask(arrays, meta, _all_but(legend_b=False)),
         legend_a=_mask(arrays, meta, _only_a_legend),
-        rest_wo_legend_a=_mask(arrays, meta, _all_but(legend_a=False, wing=False)))
+        rest_wo_legend_a=_mask(arrays, meta, _all_but(legend_a=False, wing=False)),
+        rest_wing_wo_legend_a=_mask(arrays, meta, _all_but(legend_a=False, wing=True)))
 
 
 def test_bracket_glyphs_sit_at_the_recomputed_values_just_right_of_the_markers(drawn, computed, cache):
@@ -1089,11 +1361,14 @@ def test_bracket_glyphs_sit_at_the_recomputed_values_just_right_of_the_markers(d
         ln = by_tau[round(T, 6)]
         assert _hex(ln.get_color()) == (grey if T == 0.123 else black)       # the excluded maturity: grey
         if hand["kind"] == "bracket":                                        # a bar with a cap at each end
-            assert list(ln.get_xdata()) == [T + R.BR_DX] * 2 and ln.get_linestyle() == "-"
+            # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+            np.testing.assert_allclose(ln.get_xdata(), [T + R.BR_DX] * 2, rtol=1e-14, atol=1e-15)
+            assert ln.get_linestyle() == "-"
             assert np.allclose(sorted(ln.get_ydata()), [100 * hand["lo"], 100 * hand["hi"]], atol=1e-9)
             ys = ln.get_ydata()
         else:                                                                # tau = 0.2: only a cap (+ an arrow)
-            assert list(ln.get_xdata()) == [T + R.BR_DX] and ln.get_linestyle() == "None"
+            np.testing.assert_allclose(ln.get_xdata(), [T + R.BR_DX], rtol=1e-14, atol=1e-15)           # tolerance as above
+            assert ln.get_linestyle() == "None"
             assert abs(ln.get_ydata()[0] - 100 * hand["ub"]) < 1e-9
             ys = ln.get_ydata()
         assert ylo < min(ys) and max(ys) < yhi
@@ -1102,7 +1377,8 @@ def test_bracket_glyphs_sit_at_the_recomputed_values_just_right_of_the_markers(d
     assert abs(y373[1] - y373[0]) < 1e-9
     # the arrow of the upper bound starts at its cap and points DOWN
     (arrow,) = [t for t in ax_b.texts if _is_arrow(t)]
-    assert arrow.xy[0] == 0.2 + R.BR_DX and abs(arrow.xy[1] - 100 * meta["per_tau"][1]["quote_bracket"]["Q_ub"]) < 1e-9
+    np.testing.assert_allclose(arrow.xy[0], 0.2 + R.BR_DX, rtol=1e-14, atol=1e-15)                   # tolerance as above
+    assert abs(arrow.xy[1] - 100 * meta["per_tau"][1]["quote_bracket"]["Q_ub"]) < 1e-9
     assert tuple(arrow.xyann) == (0.0, -R.UB_ARROW_PT) and arrow.arrowprops["arrowstyle"] == "<|-"
     assert _hex(arrow.arrow_patch.get_edgecolor()) == black
     # "slightly" right of the markers: a few points, measured on the page
@@ -1119,9 +1395,17 @@ def test_the_legend_glyph_of_the_brackets_is_a_vertical_bar_with_caps(drawn):
     assert _hex(glyph.get_color()) == "#000000" and glyph.get_markersize() == R.BR_CAP_PT
     # a taller handle box than a plain line's, so the bar is a visible bar
     assert ys[1] - ys[0] > 5.0
-    # the four handles are different glyphs: line with disc, dashed line with small disc, bar with caps, open disc
+    # the five handles are different glyphs: line with disc, dashed line with small disc, bar with caps, open disc
+    # and the cap of the upper bound (a lone marker: its arrow is the second artist of the same handle box)
     sig = [(h.get_linestyle(), h.get_marker(), _hex(h.get_color())) for h in leg.legend_handles]
-    assert len(set(sig)) == 4, sig
+    assert len(set(sig)) == 5, sig
+    # ... and as drawn -- every artist of every handle box, the arrow included -- the five rows all differ, and only
+    # the upper-bound row has an arrow
+    rows = _legend_rows(leg, drawn.canvas.get_renderer())
+    drawn_sig = [tuple(_glyph_sig(a) for a in r.artists) for r in rows]
+    assert len(set(drawn_sig)) == 5, drawn_sig
+    assert [any(isinstance(a, FancyArrowPatch) for a in r.artists) for r in rows] == [False] * 4 + [True]
+    assert [t.get_text() for t in leg.get_texts()][4] == "upper bound only"
 
 
 def test_the_dagger_touches_nothing_and_stays_right_of_its_marker(computed, ink, monkeypatch):
@@ -1157,18 +1441,22 @@ def test_brackets_do_not_hide_or_touch_any_marker(computed, ink, monkeypatch):
 
 
 def test_legend_ink_is_clear_of_everything_else(ink):
-    assert _gap_pt(ink["rest_wo_legend_b"], ink["legend_b"]) >= 2.0         # panel (b): brackets, lines, spine
+    # panel (b): brackets, lines, spine -- five rows now; with the upper-bound entry under the bracket entry instead
+    # of last, the closing parenthesis of the long "excluded" label comes within 1.8 pt of the cap of the
+    # tau = 0.603 bracket, which is why it is last
+    assert _gap_pt(ink["rest_wo_legend_b"], ink["legend_b"]) >= 2.0
     assert _gap_pt(ink["rest_wo_legend_a"], ink["legend_a"]) >= 2.0         # panel (a): curves and the 0.8 F label
+    # the hatched wing too: it stops below the legend box now, so the legend ink keeps 2 pt from the hatch as well
+    assert _gap_pt(ink["rest_wing_wo_legend_a"], ink["legend_a"]) >= 2.0
 
 
 # ------------------------------------------------------------------ data + registry ----
-def test_saved_data_is_current(computed):
+def test_saved_data_is_current(computed, assert_arrays_close, assert_tree_close):
     arrays, meta = computed
     disk_arrays, disk_meta = D.load_data("bsbench")
-    assert set(disk_arrays) == set(arrays)
-    for name, v in arrays.items():
-        np.testing.assert_array_equal(disk_arrays[name], v, err_msg=name)
-    assert disk_meta == json.loads(D._json_text(meta))
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    assert_arrays_close(disk_arrays, arrays)                        # float arrays rtol 1e-14 / atol 1e-15, others exact
+    assert_tree_close(disk_meta, json.loads(D._json_text(meta)))    # floats the same; strings, ints, booleans exact
     assert disk_meta["footnote"]["text"] == FOOTNOTE                    # the user's verbatim text, F_T included
 
 

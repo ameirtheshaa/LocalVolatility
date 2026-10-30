@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 
+import numpy as np
 import pytest
 
 from paper_figures import build_all as B
@@ -21,14 +22,20 @@ from paper_figures import make_figures_md as MF
 from paper_figures import make_numbers as N
 from paper_figures import manifest as M
 
+# Archive split: every test carries @pytest.mark.archive (it reads only files inside paper_figures/) except five that stay
+# repository-only: the two that read the deck, the derivation note and the density README (outside paper_figures/), the two that
+# call prov.check_model_dirs through build_all.preflight_models, and the --extract dry run that lists the excluded extracts.
+# The tests that start pdflatex / poppler or copy os.environ for SOURCE_DATE_EPOCH, TZ and LC_ALL are hermetic and marked.
+
 HAVE_LATEX = shutil.which("pdflatex") is not None
 HAVE_POPPLER = shutil.which("pdftoppm") is not None and shutil.which("pdftotext") is not None
 
 CAPTIONS_TEX = os.path.join(M.PF, "captions.tex")
 BOOKLET_TEX = os.path.join(M.PF, "booklet.tex")
+TABLE_TEX = os.path.join(M.PF, "table5.tex")
 TEMPLATE = os.path.join(M.PF, "FIGURES.template.md")
 FIGURES_MD = os.path.join(M.PF, "FIGURES.md")
-SUFFIXES = ["Dax", "Self", "Ivs", "Bsb", "Real", "Synth", "Ext"]
+SUFFIXES = ["Dax", "Self", "Ivs", "Bsb", "Real", "Synth", "Ext", "RealExt"]      # + the supplementary Figure S1
 KEYS = [f["key"] for f in M.FIGURES]
 MINUS = "\u2212"
 
@@ -77,6 +84,7 @@ def norm(s):
 
 
 # ====================================================================== number formatting ====
+@pytest.mark.archive
 def test_format_value_cases():
     f = N.format_value
     assert f(0, "sci1")[:2] == ("0", "0")                       # zero prints 0, not 0.0e+00
@@ -98,16 +106,19 @@ def test_format_value_cases():
 
 @pytest.mark.parametrize("value,fmt", [(None, "{:.2f}"), (float("nan"), "{:.2f}"), (float("inf"), "sci1"),
                                        ("x", "{:.2f}"), (True, "{:d}"), (1.5, "{:d}")])
+@pytest.mark.archive
 def test_format_value_rejects(value, fmt):
     with pytest.raises(ValueError):
         N.format_value(value, fmt)
 
 
+@pytest.mark.archive
 def test_percent_sign_is_rejected():
     with pytest.raises(ValueError, match="percent"):
         N.format_value(0.5, "{:.1%}")
 
 
+@pytest.mark.archive
 def test_directed_rounding_keeps_bounds_true():
     f = N.format_value
     v = 0.0022101654334372445
@@ -122,6 +133,7 @@ def test_directed_rounding_keeps_bounds_true():
     assert f(-0.5, "{:.0f}", bound="upper")[2] >= -0.5
 
 
+@pytest.mark.archive
 def test_plain_text_rendering():
     assert N.plain_text("-0.17") == MINUS + "0.17"
     assert N.plain_text("6.3\\times10^{-4}") == "6.3\u00d710\u207b\u2074"
@@ -137,6 +149,7 @@ def _entry(macro, path="a.b", fmt="{:.2f}", key="k", **kw):
 META = {"k": {"a": {"b": 1.234, "c": [10, 20, 30], "n": None, "t": "text", "nan": float("nan")}}}
 
 
+@pytest.mark.archive
 def test_build_macros_accepts_good_entries():
     ms, problems = N.build_macros([_entry("PFOk"), _entry("PFList", "a.c.2", "{:d}")], META)
     assert problems == [] and [m["macro"] for m in ms] == ["PFOk", "PFList"]
@@ -158,11 +171,13 @@ def test_build_macros_accepts_good_entries():
     ([_entry("PFPct", "a.b", "{:.1%}")], "percent"),
     ([_entry("PFBadKey", key="zz")], "unknown data key"),
 ])
+@pytest.mark.archive
 def test_build_macros_hard_failures(entries, needle):
     _, problems = N.build_macros(entries, META)
     assert problems and any(needle in p for p in problems), problems
 
 
+@pytest.mark.archive
 def test_bound_violation_is_a_hard_failure(monkeypatch):
     monkeypatch.setitem(X.BOUNDS, "PFTight", "upper")
     meta = {"k": {"a": {"b": 2.2102e-3}}}
@@ -172,12 +187,14 @@ def test_bound_violation_is_a_hard_failure(monkeypatch):
     assert ok == []
 
 
+@pytest.mark.archive
 def test_cli_fails_cleanly_on_missing_data(tmp_path, capsys):
     assert N.main(["--out-dir", str(tmp_path), "--data-dir", str(tmp_path)]) == 1
     assert "FAILED" in capsys.readouterr().err
     assert not (tmp_path / "paper_numbers.tex").exists()
 
 
+@pytest.mark.archive
 def test_cli_writes_both_files(tmp_path):
     assert N.main(["--out-dir", str(tmp_path)]) == 0
     assert (tmp_path / "paper_numbers.tex").read_text() == N.render_tex(N.make())
@@ -185,6 +202,7 @@ def test_cli_writes_both_files(tmp_path):
 
 
 # ============================================================================== registries ====
+@pytest.mark.archive
 def test_every_macro_is_defined_exactly_once_with_a_letters_only_name(macros):
     names = [m["macro"] for m in macros]
     assert len(names) == len(set(names))
@@ -194,6 +212,7 @@ def test_every_macro_is_defined_exactly_once_with_a_letters_only_name(macros):
     assert defined == names and len(defined) == len(set(defined))
 
 
+@pytest.mark.archive
 def test_macro_count_is_the_sum_of_the_parts(macros):
     entries = N.collect_entries()
     assert len(macros) == len(entries)
@@ -204,6 +223,7 @@ def test_macro_count_is_the_sum_of_the_parts(macros):
     assert N.registry_keys() == KEYS                                  # one registry per figure, paper order
 
 
+@pytest.mark.archive
 def test_registry_entries_are_well_formed():
     for key in KEYS:
         for e in N._load_registry(os.path.join(M.PF, "pfnumbers", key + ".py"), key):
@@ -211,6 +231,7 @@ def test_registry_entries_are_well_formed():
             assert re.fullmatch(r"PF[A-Za-z]+", e["macro"]), e
 
 
+@pytest.mark.archive
 def test_macro_values_round_trip_to_the_data_json(macros, metas):
     extras = {e["macro"]: e for e in N.collect_entries()}        # registry entries may carry a bound or an fn as well
     n_checked = 0
@@ -236,6 +257,7 @@ def test_macro_values_round_trip_to_the_data_json(macros, metas):
     assert n_checked > 500
 
 
+@pytest.mark.archive
 def test_displayed_values_are_correctly_rounded(macros):
     """Independent of format_value: nearest rounding to the stated precision, or a directed one for bounds."""
     for m in macros:
@@ -258,6 +280,7 @@ def test_displayed_values_are_correctly_rounded(macros):
             assert abs(err) <= 0.5 * unit * (1 + 1e-9), (m["macro"], shown, m["value"])
 
 
+@pytest.mark.archive
 def test_formatted_bodies_are_latex_safe(macros):
     for m in macros:
         body = m["formatted"]
@@ -267,6 +290,7 @@ def test_formatted_bodies_are_latex_safe(macros):
             assert re.fullmatch(r"[-+]?\d+(\.\d+)?", rest), (m["macro"], body)
 
 
+@pytest.mark.archive
 def test_every_numeric_macro_records_whether_it_is_a_true_bound(macros):
     n = 0
     for m in macros:
@@ -283,6 +307,7 @@ def test_every_numeric_macro_records_whether_it_is_a_true_bound(macros):
     assert n > 500
 
 
+@pytest.mark.archive
 def test_json_record_fields(macros):
     rec = json.loads(N.render_json(macros))
     assert set(rec) == {m["macro"] for m in macros}
@@ -292,6 +317,7 @@ def test_json_record_fields(macros):
         assert not (isinstance(r["value"], float) and math.isnan(r["value"])), name
 
 
+@pytest.mark.archive
 def test_general_macros_match_the_manifest(nums):
     v = lambda n: nums[n]["formatted"]                                # noqa: E731
     assert v("PFQuoteDate") == M.QUOTE_DATE == "7 August 2001" and nums["PFQuoteDate"]["kind"] == "text"
@@ -306,6 +332,7 @@ def test_general_macros_match_the_manifest(nums):
     assert v("PFKGridLo") == "100" and v("PFKGridHi") == "15000"
 
 
+@pytest.mark.archive
 def test_bound_macros_are_true_bounds(nums):
     assert {"PFSelfMaxGapPctThree", "PFIvsMaxDensNn", "PFIvsMaxDensNnRest", "PFIvsMaxCfCnn",
             "PFRealisedClipMassMax"} <= set(X.BOUNDS)
@@ -332,6 +359,7 @@ R2_LOWER = ("PFIvsArbQminA", "PFIvsArbQminAll", "PFBsbQskewQuoteRangeLoA", "PFBs
             "PFBsbBrLoA", "PFBsbBrLoC", "PFBsbBrLoD", "PFBsbBrLoE", "PFIvsShortRelMinC")
 
 
+@pytest.mark.archive
 def test_r2_directed_rounding_bounds_are_registered_and_verified(nums, metas):
     """The figure agents store *_bound fields already rounded outwards; make_numbers must verify the printed number."""
     for name in R2_UPPER:
@@ -352,7 +380,9 @@ def test_r2_directed_rounding_bounds_are_registered_and_verified(nums, metas):
     bq = [p["quote_bracket"] for p in metas["bsbench"]["per_tau"]]
     for i in (0, 2, 3, 4):
         assert bq[i]["Q_lo_pct_bound"] <= bq[i]["Q_lo_pct"] and bq[i]["Q_hi_pct_bound"] >= bq[i]["Q_hi_pct"], i
-    assert bq[1]["Q_ub_pct_bound"] >= bq[1]["Q_ub_pct"] == 100.0 * bq[1]["Q_ub"]
+    assert bq[1]["Q_ub_pct_bound"] >= bq[1]["Q_ub_pct"]
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(bq[1]["Q_ub_pct"], 100.0 * bq[1]["Q_ub"], rtol=1e-14, atol=1e-15)
     qs = metas["bsbench"]["quote_bracket_summary"]
     assert qs["rounding_halfwidth_max_bound"] >= qs["rounding_halfwidth_max"] == max(b["rounding_halfwidth"] for b in bq)
     assert qs["nn_outside_max_pp_bound"] >= max(qs["nn_outside_pp_by_inside_accepted_tau"]) == qs["nn_within_bracket_tol_pp"]
@@ -365,6 +395,7 @@ def test_r2_directed_rounding_bounds_are_registered_and_verified(nums, metas):
     assert nums["PFBsbArbBound"]["plain"] == "3.0\u00d710\u207b\u2074"
 
 
+@pytest.mark.archive
 def test_new_r2_caption_precision_macros(nums, metas):
     v = lambda n: nums[n]["plain"]                                                # noqa: E731
     assert v("PFXSelfMaxGapMeanPct") == "0.79" and nums["PFXSelfMaxGapMeanPct"]["bound"] == "upper"      # 0.7808 rounded UP
@@ -390,6 +421,7 @@ def test_new_r2_caption_precision_macros(nums, metas):
         ("\u22120.553", "\u22120.148", "\u22120.171")
 
 
+@pytest.mark.archive
 def test_new_r3_bracket_macros(nums, metas):
     """Two-decimal macros of the FIGURES.md prose on the model-free brackets (nearest rounding; no bound word uses them)."""
     v = lambda n: nums[n]["plain"]                                                # noqa: E731
@@ -404,6 +436,7 @@ def test_new_r3_bracket_macros(nums, metas):
     assert nums["PFBsbNnOutMaxPp"]["plain"] == "0.2" and float(v("PFXBsbNnOutD")) <= float(v("PFBsbNnOutMaxPp"))
 
 
+@pytest.mark.archive
 def test_float_noise_does_not_break_a_bound():
     """13.200000000000001 (an exact 13.2%) must print 13.2 as an upper bound, not 13.3."""
     plain, tex, shown = N.format_value(13.200000000000001, "{:.1f}", bound="upper")
@@ -412,6 +445,7 @@ def test_float_noise_does_not_break_a_bound():
     assert not N.is_upper_bound(13.2, 13.21) and not N.is_lower_bound(13.21, 13.2)
 
 
+@pytest.mark.archive
 def test_consistency_with_manifest_is_enforced(metas, monkeypatch):
     assert N.consistency_problems(metas) == []
     bad = json.loads(json.dumps(metas))
@@ -419,6 +453,7 @@ def test_consistency_with_manifest_is_enforced(metas, monkeypatch):
     assert any("S0" in p for p in N.consistency_problems(bad))
 
 
+@pytest.mark.archive
 def test_out_paper_numbers_are_up_to_date(macros):
     tex, js = os.path.join(M.PF, "out", N.TEX_NAME), os.path.join(M.PF, "out", N.JSON_NAME)
     if not (os.path.isfile(tex) and os.path.isfile(js)):
@@ -428,33 +463,39 @@ def test_out_paper_numbers_are_up_to_date(macros):
 
 
 # ================================================================================= captions ====
-def test_captions_define_exactly_the_seven_macros(src):
+@pytest.mark.archive
+def test_captions_define_exactly_the_eight_macros(src):
     raw = C.read_captions()
     assert sorted(raw) == sorted("PFcap" + s for s in SUFFIXES)
     assert [m for m, *_ in C.CAPTION_MACROS.values()] == ["PFcap" + s for s in SUFFIXES]
     assert re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", src) == ["PFcap" + s for s in SUFFIXES]
 
 
+@pytest.mark.archive
 def test_every_pf_macro_used_in_the_captions_is_defined(src, nums):
     used = set(re.findall(r"\\(PF[A-Za-z]+)", src)) - {"PF" + "cap" + s for s in SUFFIXES}
     assert used and not (used - set(nums)), sorted(used - set(nums))
 
 
+@pytest.mark.archive
 def test_no_unescaped_percent_sign(src):
     assert not re.search(r"(?<!\\)%", src)
     assert "\\%" in src
 
 
+@pytest.mark.archive
 def test_macros_are_never_followed_by_whitespace(src):
     """TeX swallows the space after a control word: every macro is followed by {}, punctuation or math."""
     assert not re.search(r"\\PF[A-Za-z]+\s", src)
     assert not re.search(r"\\PF[A-Za-z]+$", src, flags=re.M)
 
 
-def test_only_the_seven_figure_labels_are_referenced(src):
+@pytest.mark.archive
+def test_only_the_known_figure_labels_are_referenced(src):
     labels = set(re.findall(r"\\ref\{([^}]*)\}", src))
-    assert labels and labels <= set(C.LABELS) == {"fig:dax", "fig:self", "fig:ivs", "fig:bsb", "fig:real",
-                                                  "fig:synth", "fig:ext"}
+    assert set(C.LABELS) == {"fig:dax", "fig:self", "fig:ivs", "fig:bsb", "fig:real", "fig:synth", "fig:ext", "fig:realext"}
+    assert C.TABLE_LABELS == {"tab:real": "5"}                          # Table 5, the values behind Figures 5 and S1 (table5.tex)
+    assert labels and labels <= set(C.LABELS) | set(C.TABLE_LABELS) and "tab:real" in labels
     assert "\\label" not in src and "\\cite" not in src
     raw = C.read_captions()
     assert "\\ref{fig:synth}" in raw["PFcapDax"] and "\\ref{fig:ivs}" in raw["PFcapBsb"]
@@ -463,18 +504,20 @@ def test_only_the_seven_figure_labels_are_referenced(src):
 CAPTION_WORDS = (70, 225)                         # revision R3: was 70-140, 70-185, 70-190, 70-200, 70-210, 70-220
 
 
+@pytest.mark.archive
 def test_caption_word_budget_is_70_to_225(caps):
     lo, hi = CAPTION_WORDS
     for key, text in caps.items():
         tokens, words = C.word_counts(text)
         assert lo <= tokens <= hi and lo <= words <= hi, (key, tokens, words)
-    assert len(caps) == 7
+    assert len(caps) == 8                                  # the seven captions and the supplementary Figure S1
 
 
+@pytest.mark.archive
 def test_template_states_the_current_caption_budget():
     tpl = open(TEMPLATE, encoding="utf-8").read()
     assert "Each caption has 70 to 225 words." in tpl
-    assert tpl.count("**Left out of the caption for length (70-225 words).**") == 7
+    assert tpl.count("**Left out of the caption for length (70-225 words).**") == 7                    # Figure S1 has no such block
     for old in ("70-140", "70 to 140", "70-185", "70 to 185", "70-190", "70 to 190", "70-200", "70 to 200",
                 "70-210", "70 to 210", "70-220", "70 to 220"):
         assert old not in tpl, old
@@ -484,23 +527,26 @@ def test_template_states_the_current_caption_budget():
         assert old not in src, old
 
 
+@pytest.mark.archive
 def test_captions_have_no_bare_digits(src):
     s = re.sub(r"\\iffalse.*?\\fi", "", src, flags=re.S)
     s = re.sub(r"\\newcommand\{\\PFcap[A-Za-z]+\}", "", s)
     s = re.sub(r"\\ref\{[^}]*\}|\\PF[A-Za-z]+", "", s)
-    allowed = [r"\^\{?[+-]?2\}?", r"\^1", r"_\{?[12]\}?", r"4\\epsilon", r"5/50/95", r"95th", r"\\pm2",
-               r"N\(0,1\)", r"float32", r"lag-1", r"eq\.~4\.1", r"1\+e", r"1/\\sqrt"]
+    allowed = [r"\^\{?[+-]?2\}?", r"\^1", r"_\{?[012]\}?", r"4\\epsilon", r"5/50/95", r"95th", r"\\pm2",
+               r"N\(0,1\)", r"float32", r"lag-1", r"eq\.~4\.1", r"1\+e", r"1/\\sqrt", r"25/50/75"]
     for a in allowed:
         s = re.sub(a, "", s)
     assert re.findall(r"\d+", s) == []
 
 
+@pytest.mark.archive
 def test_captions_expand_to_clean_text(caps):
     for text in caps.values():
         assert not re.search(r"[\\{}$]", text)
         assert text == norm(text) and "~" not in text and "--" not in text
 
 
+@pytest.mark.archive
 def test_expand_refuses_unknown_constructs(nums):
     with pytest.raises(ValueError, match="undefined number macro"):
         C.expand(r"value \PFNoSuchMacro{} here", nums)
@@ -513,14 +559,21 @@ def test_expand_refuses_unknown_constructs(nums):
     assert C.expand(r"Figure~\ref{fig:synth}, $\tau=\PFTauC$ and 5\%", nums) == "Figure A1, \u03c4 = 0.373 and 5%"
 
 
+# correction pass v2: "adopted" replaces "predefined" (the margin was never committed, so "predefined" cannot be verified)
 VERBATIM_FOOTNOTE = ("At \u03c4 = 0.2, 0.8F_T = 4639, which is 161 points below the lowest quoted strike K = 4800, "
-                     "within the predefined 250-point support margin.")
+                     "within the adopted 250-point support margin.")
+# the canonical unit-mass sentence (correction pass v2): the exact text of the deck, FIGURES, the derivation note and the density README
+CANONICAL_UNIT_MASS = ("The exp_k ansatz fixes the K = 0 call value and slope, and hence the left-boundary contribution to density "
+                       "normalization, by construction. Unit mass follows when the far-tail call slope vanishes, which the ansatz does "
+                       "not enforce on its own; it also does not enforce C(K) \u2192 0 as K \u2192 \u221e. On the finite numerical grid, "
+                       "0.9995\u20130.9996 of the density mass is retained.")
 VERBATIM_IVS = ("At \u03c4 = 0.123, the network genuinely underprices several deep-in-the-money calls. Their "
                 "unusually large implied-volatility errors are amplified by the very low vega in this region; three "
                 "reconstructed prices fall slightly below discounted intrinsic value and therefore have no defined "
                 "implied volatility.")
 
 
+@pytest.mark.archive
 def test_verbatim_required_sentences(caps, src, metas):
     assert "\u2020" + VERBATIM_FOOTNOTE in caps["bsbench"]
     assert VERBATIM_FOOTNOTE.replace("\u03c4", "\u03c4") == metas["bsbench"]["footnote"]["text"]
@@ -533,7 +586,7 @@ def test_verbatim_required_sentences(caps, src, metas):
                 "volatility.") in flat
     assert "At $\\tau=\\PFTauA$, the network genuinely underprices" in flat
     assert "At $\\tau=\\PFXBsbFootTau$, $\\PFXBsbAlpha{}F_T=\\PFBsbKstarB$, which is \\PFBsbGapB{} points below the " \
-           "lowest quoted strike $K=\\PFBsbLowB$, within the predefined \\PFBsbMargin-point support margin." in flat
+           "lowest quoted strike $K=\\PFBsbLowB$, within the adopted \\PFBsbMargin-point support margin." in flat
     assert "$^\\dagger$At" in flat
     # the 'three' of the required sentence is the number of undefined implied volatilities
     assert metas["ivsmile"]["overall"]["n_undefined"] == 3 == metas["ivsmile"]["undefined"].get("n", 3)
@@ -568,6 +621,7 @@ def forbidden_hits(text):
     return hits
 
 
+@pytest.mark.archive
 def test_forbidden_phrase_checker_logic():
     assert forbidden_hits("The two curves agree within Monte Carlo noise.")
     assert forbidden_hits("A thinner right tail follows.")
@@ -594,6 +648,7 @@ def test_forbidden_phrase_checker_logic():
     assert len(FORBIDDEN) == len(set(FORBIDDEN)) == 16
 
 
+@pytest.mark.archive
 def test_captions_contain_no_forbidden_phrases(caps, src):
     for key, text in caps.items():
         assert forbidden_hits(text) == [], key
@@ -612,6 +667,7 @@ def _is_bound(nums, name, mode):
     return nums[name].get("bound") == mode or X.BOUNDS.get(name) == mode
 
 
+@pytest.mark.archive
 def test_bound_words_are_followed_by_bound_macros(src, nums):
     """'at most X' / 'up to X' / 'no more than X' / 'within X' only with a macro whose rounding is a true upper bound;
     'at least X' / 'down to X' (a negative minimum) / 'over X%' only with a true lower bound."""
@@ -626,6 +682,7 @@ def test_bound_words_are_followed_by_bound_macros(src, nums):
         assert _is_bound(nums, name, "lower"), name
 
 
+@pytest.mark.archive
 def test_bound_word_checker_logic(nums):
     assert re.findall(UPPER_WORDS, r"at most \PFXSelfMaxGapMeanPct\% and up to $\PFIvsMaxCfCnn$ within the bound") == \
         ["PFXSelfMaxGapMeanPct", "PFIvsMaxCfCnn"]
@@ -634,28 +691,34 @@ def test_bound_word_checker_logic(nums):
     assert not _is_bound(nums, "PFDaxNTau", "upper") and _is_bound(nums, "PFXSelfMaxGapMeanPct", "upper")
 
 
+@pytest.mark.archive
 def test_caption_facts_come_from_the_macros(caps, nums):
     """Revision R3 captions: every number below is the printed value of a macro (pinned here by wording)."""
+    re_s1 = caps["realised_extended"]
     d, sf, iv, bs, rl, sy, ex = (caps[k] for k in ("dax_rawfd", "selfconsistency", "ivsmile", "bsbench", "realised",
                                                    "synth_benchmark", "extraction_check"))
     # Figure 1: the maturity is named with its selection reason; the K range of the static-arbitrage statement is the one of THIS maturity
-    assert d.startswith("DAX calls, 7 August 2001, τ = 0.373 (widest quoted strike range and lowest price misfit of the five maturities). "
-                        "(a) The 62 prices and the NN price surface. (b) NN density e^(rτ)∂²C_NN/∂K² (automatic differentiation) "
-                        "against three-point second differences of the prices;")
-    assert "(automatic differentiation)" in d and "autodiff" not in d
-    assert "ε = 0.0005, half the 0.001 reporting step), which covers rounding only" in d
-    assert "largest 5.5× the NN peak; 2.7–6.9× across maturities" in d
-    assert "(30 of 60 here; 33 of 56 at τ = 0.123 to 6 of 31 at τ = 0.871)" in d
-    assert "Over all maturities 36 of 207 are negative, none beyond the bound: their sign is unresolved, not a negative probability." in d
-    assert "(8 collinear to rounding, K = 5850–6200)" in d
-    assert ("The NN density is one smooth estimate fitting them to 2.1 index points RMS. It is non-negative inside the quoted strikes "
-            "(outside: dotted, shaded), but far below them (K ≈ 540–1990) its implied distribution function dips slightly below zero, "
-            "a static-arbitrage violation (Figure 3).") in d
+    # second cold read: the notation (S₀, r, the forward, τ in years) and the source of the prices (undocumented) are in the first sentences
+    # cold read 3: T = τ and the forward F_T are defined once, Q next to the NN density; for the 225-token budget the misfit clause, the "0.001",
+    # "of the prices", "The" before 62 and "τ =" before 0.871 are gone (the lowest misfit is stated in the notes of FIGURES.md)
+    assert d.startswith("DAX calls, 7 August 2001; S₀ = 5752.51, r = 0.04; T = τ, the time to expiry in years; forward F_T = S₀e^(rT); "
+                        "τ = 0.373 (widest quoted strike range). (a) 62 reported prices (source not documented in the data), "
+                        "NN price surface. (b) NN density e^(rτ)∂²C_NN/∂K² (Q, the risk-neutral measure; automatic differentiation) against "
+                        "three-point second differences; faded markers lie within the rounding bound e^(rτ)4ε/(h₁h₂) of zero")
+    assert "automatic differentiation)" in d and "autodiff" not in d
+    assert "(h₁, h₂ adjacent strike spacings; ε = 0.0005, half the reporting step), covering rounding only" in d
+    assert "largest 5.5× the NN peak; 2.7–6.9× across maturities) between within-bound values" in d
+    assert "(30 of 60 here; 33 of 56 at τ = 0.123 to 6 of 31 at 0.871)" in d
+    assert "Over all maturities 36 of 207 are negative, none beyond the bound: unresolved in sign, not a negative probability." in d
+    assert "(8 collinear to rounding, K = 5850–6200), so curvature collects at the kinks and prices alone do not determine the density at this spacing." in d
+    assert ("The NN density, one smooth estimate fitting them to 2.1 index points RMS, is non-negative inside the quoted strikes "
+            "(outside: dotted, shaded); far below them (K ≈ 540–1990 at τ = 0.373; the same sign at every maturity) its implied "
+            "distribution function dips slightly below zero, a static-arbitrage violation (Figure 3).") in d
     assert d.endswith("Figure A1 tests accuracy under i.i.d. noise, not piecewise-linear prices.")
     # Figure 2: the model, both bands, the explicit conclusion, "suggests a small systematic difference"
-    assert sf.startswith("(a) τ = 0.373. Upper: NN density (clipped at zero, renormalised) against the terminal law simulated from the "
-                         "local-volatility network trained with it through the Dupire equation (mean of 16 runs of 40,000 antithetic "
-                         "Euler paths), both smoothed with the same Gaussian kernel.")
+    assert sf.startswith("(a) τ = 0.373. Upper: NN density (price-curvature density; clipped at zero, renormalised) against the terminal "
+                         "law simulated from the local-volatility network trained with it through the Dupire equation (16-run mean, "
+                         "40,000 antithetic Euler paths each), both smoothed with the same Gaussian kernel.")
     assert ("Light band: ±2 s.d. of a single run (empirical sampling variability, not a confidence interval). "
             "Shading: outside the trained range.") in sf                             # the user's required wording: "empirical sampling variability"
     assert "Lower: their difference (% of the peak) with ±2 s.e. of the 16-run mean (dark: Monte Carlo error of the plotted mean)." in sf
@@ -670,62 +733,83 @@ def test_caption_facts_come_from_the_macros(caps, nums):
             "difference at every maturity (pooled KS 1.6×10⁻³–3.5×10⁻³).") in sf
     assert sf.endswith("KS is not a direct measure of the Dupire-equation residual.")
     assert "indicates" not in sf and "indication" not in sf and "significan" not in sf          # never a significance claim from single runs
-    assert "price-curvature" not in sf and "recovered" not in sf and "scaled reference" not in sf and "1/√" not in sf
+    assert "recovered" not in sf and "scaled reference" not in sf and "1/√" not in sf
+    # correction pass v2: the one allowed use of "price-curvature" in a caption is the gloss at the first mention of the NN density
+    assert sf.count("price-curvature") == 1 and "NN density (price-curvature density; clipped at zero, renormalised)" in sf
     # Figure 3 ("reconstructed", pooled over all five maturities, the identity as an exact sentence)
     assert iv.startswith("(a)–(c) τ = 0.123, 0.373, 0.871. Top: market implied volatilities (dots) and those of calls reconstructed from "
-                         "the NN density (line). Bottom, in vol points: reconstructed minus NN (line), within float32 noise (at most "
-                         "6.3×10⁻⁴ index points in price), and NN minus market (crosses), in-sample (RMSE 1.77 vol points pooled over "
+                         "the NN density (line). Bottom (vol points): reconstructed minus NN (line), within float32 noise (at most "
+                         "6.3×10⁻⁴ index points), and NN minus market (crosses), in-sample (RMSE 1.77 vol points pooled over "
                          "all five maturities; 214 of 217 defined).")
+    # second cold read: the maturity of the K range is stated ("here below K ≈ 3400" did not say which panel; 540–1990 is the τ = 0.373 range of Figure 1)
     assert ("Hatching marks them. Such prices violate static no-arbitrage: at every maturity the network's implied distribution function "
-            "1+e^(rτ)∂C_NN/∂K is slightly negative below the quoted strikes (down to −3.0×10⁻⁴; here below K ≈ 3400), and the price minus "
+            "1+e^(rτ)∂C_NN/∂K is slightly negative below the quoted strikes (down to −3.0×10⁻⁴; below K ≈ 3400 at τ = 0.123 "
+            "(at τ = 0.373, K ≈ 540–1990; Figure 1)), and the price minus "
             "discounted intrinsic value is the discounted integral of that function up to the strike.") in iv
+    assert "here below" not in iv
     assert "deficit" not in iv                                         # the identity is stated exactly: price minus discounted intrinsic value
     assert ("(τ = 0.373: from K = 7200, x ≈ 0.21, NN prices 33–99% below the market, −1.1 to −3.9 vol points; "
             "τ = 0.871: from K = 8400, −0.9 to −2.4 vol points) is a calibration misfit inherited by the density, "
             "not an extraction error;") in iv
-    assert "at τ = 0.123 the far-upside error, on market prices of at most 0.24 index points, has the opposite sign." in iv
+    assert "at τ = 0.123 the far-upside error, on market prices up to 0.24 index points, has opposite sign." in iv      # cold read 3: two function words for the budget
     assert "tiny" not in iv and "8200" not in iv and "recovered" not in iv                  # the old "beyond K = 8200, at tiny prices"
     # Figure 4 (hatching, model-free brackets, "NN" naming, verbatim footnote)
     assert bs.startswith("(a) T = τ = 0.373: density of x = log(S_T/F_T), NN (unclipped) against Black–Scholes at the market "
                          "at-the-money-forward implied volatility (21.0%): heavier left tail below x ≈ −0.26; hatching: quoted strikes "
-                         "where the network prices calls 33–99% below the market (Figure 3).")
+                         "with NN call prices 33–99% below the market (Figure 3).")
     assert ("(b) Q(S_T < 0.8F_T): NN digital 1+e^(rτ)∂C_NN/∂K at K = 0.8F_T (central difference) against Black–Scholes N(−d₂); black bars: "
-            "model-free brackets from first differences of the quotes (at τ = 0.2 an upper bound; grey: the excluded τ = 0.123).") in bs
+            "model-free brackets from first differences of the quotes (at τ = 0.2 an upper bound).") in bs
     assert ("Among accepted maturities whose threshold lies inside the quotes, the excess is clearest at intermediate ones: "
             "7.7% against 4.7% (τ = 0.373) and 12.3% against 10.4% (τ = 0.603). The brackets alone show it; the NN lies within "
-            "0.2 percentage points of them.") in bs
+            "0.2 percentage points of them, just below the τ = 0.603 bracket.") in bs
     assert ("At τ = 0.871 (16.5% against 16.0%) the excess equals the effect of a 0.4-vol-point change in at-the-money volatility; "
             "at τ = 0.2† it rests on extrapolation (3.5% against 0.8%).") in bs
     assert "Open marker: τ = 0.123, excluded (nearest-quote implied-volatility error 4.12 vol points, above the 3-vol-point tolerance)." in bs
-    assert "predefined 3" not in bs and "predefined tolerance" not in bs
+    assert "predefined" not in bs and bs.endswith("within the adopted 250-point support margin.")
     assert ("Quantile skewness of S_T (5/50/95%, τ ≥ 0.2): NN −0.17 to −0.15, Black–Scholes +0.07 to +0.17; first differences of the "
             "quotes confirm the negative sign at every accepted maturity.") in bs
     assert bs.count("T = τ") == 1 and "S_τ" not in bs and "F_τ" not in bs         # "T = tau" is stated once
     assert "dotted" not in bs and "recovered" not in bs and "Recovered" not in bs
     # Figure 5 (the lead question, "NN densities", tau = 0.123 shown for completeness)
-    assert rl.startswith("Do the realised DAX path (P) and the option-implied densities (Q) share the sign of their asymmetry? A shape "
-                         "comparison only, not a forecast or goodness-of-fit test. Realised DAX: kernel density estimate of 316 daily closes "
-                         "(7 Aug 2001 to 1 Nov 2002, discounted at 4.5%, standardised), the occupation distribution (levels visited) of one "
-                         "path under the physical measure P. Implied: the five risk-neutral (Q) terminal NN densities of 7 August 2001, "
-                         "light to dark with maturity (they nearly coincide; τ = 0.123, excluded from Figure 4, is shown for completeness), "
-                         "each standardised by its own mean and s.d.")
+    # (correction pass v2: the horizon-aligned window at the model rate; the same 5/50/95% statistic for both curves; the quartile form
+    #  is named but no quartile number is quoted; the full window is Figure S1)
+    assert rl.startswith("Do the realised DAX path (P) and the option-implied densities (Q) share the sign of their asymmetry? Realised: "
+                         "kernel density of the 221 daily closes from 7 Aug 2001 to 21 Jun 2002, discounted at 4.0% and standardised; the "
+                         "occupation distribution of one serially dependent path under the physical measure P. Implied: the five NN terminal "
+                         "densities of 7 August 2001 under Q, light to dark with maturity (they nearly coincide; τ = 0.123, excluded from "
+                         "Figure 4, is shown for completeness), each standardised by its own mean and s.d.")
     assert "(clipped mass at most 7.51×10⁻⁴)" in rl and "≤" not in rl
-    assert "(5/50/95% quantile skewness −0.55 realised, −0.17 to −0.15 implied)" in rl
-    assert "the realised window runs 4.4 months past the longest expiry (21 Jun 2002)" in rl
-    assert "every close more than one s.d. below the mean falls after it, and closes up to that expiry give −0.27." in rl
-    assert "Standardisation hides the realised 45% fall" in rl and "(lag-1 0.993)" in rl
-    assert "depends on the extrapolated lower tail at every maturity (τ = 0.871: −0.42 on the full support, −0.08 within its quoted strikes)." in rl
-    assert "3.4" not in rl and "supporting table" not in rl and "recovered" not in rl
+    assert "Both are negatively asymmetric on the 5/50/95% quantile measure: realised −0.29, implied −0.17 to −0.15." in rl
+    assert ("The 25/50/75 quartile form is near zero for the realised curve and larger in magnitude for the implied curves; its values are in "
+            "Table 5.") in rl and "FIGURES.md" not in rl and "also negative" not in rl          # cold read 3: near zero, not "also negative"
+    assert "The window ends at the longest expiry; the full 316-close window (Figure S1) runs 4.4 months further." in rl
+    assert ("A shape comparison only: P and Q differ; the realised curve is one path with lag-1 autocorrelation 0.97, the effective sample size "
+            "is 3.6 (Table 5) and no sampling interval is given; standardisation hides its 34% peak-to-trough fall; and no forecast or "
+            "goodness-of-fit is implied.") in rl                                # cold read 3: the effective sample size and the missing interval
+    assert "3.4" not in rl and "recovered" not in rl and "Bowley" not in rl and "0.993" not in rl and "316 daily closes" not in rl
+    # the supplementary Figure S1: the full window at the original rate, the aligned value at the same rate and the main value at the model rate
+    # second cold read: the rate is stated in words, with the same-rate comparison and the 4.0% value; cold read 3: it is the rate of "the earlier
+    # version of this figure" (not "the original analysis"), and the shape of the realised curve is named (a shoulder on its left flank, no z value)
+    assert re_s1.startswith("Sensitivity to the realised window. Same construction as Figure 5, but the realised window runs from 7 Aug 2001 "
+                            "to 1 Nov 2002 (316 closes), which extends 4.4 months beyond the longest expiry. Discounted at 4.5%, the rate of "
+                            "the earlier version of this figure; Figure 5 uses the model rate, 4.0%.")
+    assert ("The additional observations strengthen the negative realised skew: 5/50/95% quantile skewness −0.55 here, against −0.27 for "
+            "the aligned window at the same 4.5% rate (−0.29 in Figure 5 at 4.0%); at 4.0% the full-window value is −0.56 (Table 5). "
+            "The realised curve's shape also departs from the implied curves, with a shoulder on its left flank. "
+            "A sensitivity result, not the main comparison.") in re_s1
+    assert "recovered" not in re_s1 and "Bowley" not in re_s1
     # Figure A1 (unchanged by R3)
     assert "(within 0.037 index points of the fine-grid truth), plus independent Gaussian implied-volatility noise (unrounded)" in sy
     assert "(b) is the pre-specified realisation (seed 1), which happens to give the largest finite-difference error of the 10 cases " \
            "at this level (631%; median 269%); NN 0.88% (median 0.93%); triangles: 41 off-scale values." in sy
     assert "(bars: min–max over 5 maturities × 2 seeds)" in sy
-    assert "(0.19% against 1.08%; stencil truncation error) but degrade with noise (111%, 269%, 825%; 77, 138 and 188 of 414 values negative)" in sy
+    assert "(0.19% against 1.08%; truncation error of the three-point stencil) but degrade with noise (111%, 269%, 825%; 77, 138 and 188 of 414 values negative)" in sy
+    assert sy.startswith("Known-density benchmark: the paper's synthetic local volatility, eq. 4.1, on the 7 August 2001 DAX strike ladder;")
     assert "The NN stays at 0.93–1.63% median (worst 3.55%)" in sy
     assert "(τ = 0.123: up to 13.2% of points, negative mass up to 1.3×10⁻³)" in sy
     # Figure A2 ("grid minimum": the smallest value on the step grid, not an optimum)
     assert "−1.97 (h ≤ 1, 4 points) and +1.90 (h ≥ 200, 3 points)" in ex
+    assert "for the DAX price network of Figure 1, where AD is the nested automatic second derivative" in ex      # cold read 3
     assert ("The smallest difference on the step grid, 1.5×10⁻⁴, is at h = 50 (vertical line), which is also the at-the-money strike "
             "spacing of the quotes: differencing the smooth network at that spacing agrees with automatic differentiation") in ex
     assert "so the spikes of Figure 1(b) come from the prices, not from finite differencing as such." in ex
@@ -734,20 +818,24 @@ def test_caption_facts_come_from_the_macros(caps, nums):
     # the two-decimal ranges are the registry's bounds-safe values
     assert nums["PFRealisedQskewImpliedLo"]["plain"] == "−0.17" and nums["PFBsbQskewRecAccMin"]["plain"] == "−0.17"
     assert "paired excess" not in " ".join(caps.values()).lower()
-    # revision R3: one name for the density in every caption
+    # revision R3: one name for the density in every caption; correction pass v2: the one gloss "(price-curvature density; ...)" at the
+    # first mention in the Figure 2 caption is the only use of "price-curvature", and it never replaces the name
     for key, text in caps.items():
         low = text.lower()
-        assert "recovered density" not in low and "price-curvature" not in low and "network density" not in low, key
+        assert "recovered density" not in low and "network density" not in low, key
+        assert low.count("price-curvature") == (1 if key == "selfconsistency" else 0), key
 
 
+@pytest.mark.archive
 def test_conditional_caption_claims_follow_the_data(caps, metas, nums):
     """A claim that holds only while a figure agent's boolean is true is tested twice: the caption must carry the claim
     exactly when the boolean is true, and the boolean must be true (the test fails if it ever becomes false)."""
     dax, bsb, real, ext = metas["dax_rawfd"], metas["bsbench"], metas["realised"], metas["extraction_check"]
-    # F1: "widest quoted strike range" and "lowest price misfit of the five maturities"
+    # F1: "widest quoted strike range" (cold read 3: the caption keeps this reason only; "lowest price misfit of the five maturities" is stated in the
+    # notes of FIGURES.md, for the 225-token budget, and still holds)
     assert dax["rep_is_widest_quoted_range"] is True and dax["rmse_rep_is_lowest"] is True
-    assert ("widest quoted strike range and lowest price misfit of the five maturities" in caps["dax_rawfd"]) == \
-        (dax["rep_is_widest_quoted_range"] and dax["rmse_rep_is_lowest"])
+    assert ("(widest quoted strike range)" in caps["dax_rawfd"]) == dax["rep_is_widest_quoted_range"]
+    assert "lowest price misfit" not in caps["dax_rawfd"]
     widths = [p["quoted_width"] for p in dax["per_tau"]]                      # recomputed, independent of the boolean
     assert widths.index(max(widths)) == dax["i_rep"] and dax["tau_rep"] == 0.373 and widths.count(max(widths)) == 1
     rmses = [p["nn_price_rmse"] for p in dax["per_tau"]]
@@ -757,8 +845,17 @@ def test_conditional_caption_claims_follow_the_data(caps, metas, nums):
     sa_rep = sa["per_tau"][dax["i_rep"]]
     assert sa_rep["all_neg_outside_quoted"] is True and sa_rep["n_neg_inside_quoted"] == 0 and sa_rep["q_min"] < 0
     assert sa_rep["K_neg_hi_r10"] < sa_rep["lowest_quote"] and sa_rep["gap_neg_hi_to_lowest_quote"] > 1000          # "far below"
-    assert ("far below them (K ≈ 540–1990) its implied distribution function dips slightly below zero" in caps["dax_rawfd"]) == \
-        (sa_rep["all_neg_outside_quoted"] and sa_rep["K_neg_hi_r10"] < sa_rep["lowest_quote"])
+    # cold read 3: "(K ≈ 540–1990 at τ = 0.373; the same sign at every maturity)" -- the sign is recomputed over all five maturities
+    neg_all_maturities = len(sa["per_tau"]) == 5 and all(
+        q["n_neg"] > 0 and q["q_min"] < 0 and q["all_neg_outside_quoted"] and q["n_neg_inside_quoted"] == 0 and q["K_neg_hi"] < q["lowest_quote"]
+        for q in sa["per_tau"])
+    assert neg_all_maturities
+    assert ("far below them (K ≈ 540–1990 at τ = 0.373; the same sign at every maturity) its implied distribution function dips slightly "
+            "below zero" in caps["dax_rawfd"]) == (sa_rep["all_neg_outside_quoted"] and sa_rep["K_neg_hi_r10"] < sa_rep["lowest_quote"]
+                                                  and neg_all_maturities)
+    # ... and "is non-negative inside the quoted strikes" holds while the pooled count of negative NN grid points inside the quoted strikes is 0
+    assert nums["PFDaxNNnegQuoted"]["value"] == 0 == dax["pooled"]["nn_neg_quoted"]
+    assert ("is non-negative inside the quoted strikes" in caps["dax_rawfd"]) == (nums["PFDaxNNnegQuoted"]["value"] == 0)
     assert (nums["PFIvsArbKloC"]["value"], nums["PFIvsArbKhiC"]["value"]) == (sa_rep["K_neg_lo_r10"], sa_rep["K_neg_hi_r10"]) == (540.0, 1990.0)
     # F3 (R3): "at every maturity ... slightly negative below the quoted strikes": recomputed over all five maturities
     neg_every = all(q["n_neg"] > 0 and q["q_min"] < 0 and q["all_neg_outside_quoted"] and q["n_neg_inside_quoted"] == 0
@@ -836,12 +933,15 @@ def test_conditional_caption_claims_follow_the_data(caps, metas, nums):
         kstar = 0.8 * bsb["per_tau"][i]["F"]
         b = bq[i]
         if kstar < mid[0]:                                                                                     # below the first midpoint
-            assert b["kind"] == "upper_bound" and abs(b["Q_ub_pct"] - 100.0 * qj[0]) < 1e-9 and b["m_b"] == mid[0], tau
+            assert b["kind"] == "upper_bound" and abs(b["Q_ub_pct"] - 100.0 * qj[0]) < 1e-9, tau
+            # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+            np.testing.assert_allclose(b["m_b"], mid[0], rtol=1e-14, atol=1e-15, err_msg=str(tau))
             assert bsb["per_tau"][i]["Q_rec_pct"] < b["Q_ub_pct"] and bsb["per_tau"][i]["Q_bs_pct"] < b["Q_ub_pct"]
             continue
         ia = int(np.searchsorted(mid, kstar, side="right") - 1)
         lo, hi = 100.0 * min(qj[ia], qj[ia + 1]), 100.0 * max(qj[ia], qj[ia + 1])
-        assert b["kind"] == "bracket" and (b["m_a"], b["m_b"]) == (mid[ia], mid[ia + 1]), tau
+        assert b["kind"] == "bracket", tau
+        np.testing.assert_allclose((b["m_a"], b["m_b"]), (mid[ia], mid[ia + 1]), rtol=1e-14, atol=1e-15, err_msg=str(tau))   # tolerance as above
         assert abs(b["Q_lo_pct"] - lo) < 1e-9 and abs(b["Q_hi_pct"] - hi) < 1e-9, tau
         nn, bs_ = bsb["per_tau"][i]["Q_rec_pct"], bsb["per_tau"][i]["Q_bs_pct"]
         dist = max(0.0, lo - nn, nn - hi)
@@ -860,20 +960,27 @@ def test_conditional_caption_claims_follow_the_data(caps, metas, nums):
     pp = pp[np.argsort(kk)]
     kk = np.sort(kk)
     ia = int(np.searchsorted(kk, bq[2]["m_a"]))
-    assert abs(pp[ia - 1] - 2.0 * pp[ia] + pp[ia + 1]) <= 0.0011 and kk[ia + 1] - kk[ia] == kk[ia] - kk[ia - 1]
+    assert abs(pp[ia - 1] - 2.0 * pp[ia] + pp[ia + 1]) <= 0.0011
+    # tolerance: float64 round-off of recomputed derived values; cross-platform differences are not tested here
+    np.testing.assert_allclose(kk[ia + 1] - kk[ia], kk[ia] - kk[ia - 1], rtol=1e-14, atol=1e-15)
     # ... the margin at tau = 0.871 is small (0.10 percentage points) but far above the rounding half-width of one first difference
     assert abs(bq[4]["Q_lo_pct"] - bq[4]["bs_pct"] - 0.10) < 0.005 and bq[4]["Q_lo_pct"] - bq[4]["bs_pct"] > 50 * bq[4]["rounding_halfwidth_pp"]
     assert nums["PFBsbBrRoundMax"]["bound"] == "upper" and bq[1]["rounding_halfwidth"] <= qs["rounding_halfwidth_max_bound"] == 1.1e-5
     # F4 (R3): at tau = 0.123 (excluded) the NN lies below its bracket, "consistent with the exclusion"
     assert bq[0]["nn_inside"] is False and bq[0]["nn_minus_lo_pp"] < 0 and bsb["acceptance"]["failed_taus"] == [0.123]
-    # F4 (final): "black bars ... (at tau = 0.2 an upper bound; grey: the excluded tau = 0.123)": the renderer draws the bracket of an
-    # excluded maturity in the grey of ROLE["zero"] and the accepted ones in black, and only tau = 0.2 has an upper bound alone
+    # F4 (final): "black bars ... (at tau = 0.2 an upper bound)": only tau = 0.2 has an upper bound alone.  The grey of the excluded tau = 0.123
+    # is no longer glossed in the caption (second cold read: it has its own legend entry, R4, and the notes of FIGURES.md say what it means); the
+    # renderer still draws the bracket of an excluded maturity in the neutral grey of ROLE["zero"] and the accepted ones in black
     from paper_figures import style as S_
     rsrc = open(os.path.join(M.PF, "render", "bsbench.py"), encoding="utf-8").read()
     grey = S_.ROLE["zero"]["color"].lstrip("#")
-    assert re.search(r'colour = "k" if ok else S\.ROLE\["zero"\]\["color"\]', rsrc) and grey[0:2] == grey[2:4] == grey[4:6]
-    assert ("(at τ = 0.2 an upper bound; grey: the excluded τ = 0.123)" in caps["bsbench"]) == \
-        (bsb["acceptance"]["failed_taus"] == [0.123] and [b["kind"] for b in bq] == ["bracket", "upper_bound", "bracket", "bracket", "bracket"])
+    assert 'S.ROLE["zero"]["color"]' in rsrc and grey[0:2] == grey[2:4] == grey[4:6] and bsb["acceptance"]["failed_taus"] == [0.123]
+    assert ("(at τ = 0.2 an upper bound)" in caps["bsbench"]) == ([b["kind"] for b in bq] == ["bracket", "upper_bound", "bracket", "bracket", "bracket"])
+    # F4 (second cold read): "just below the τ = 0.603 bracket": the largest distance of the NN from its bracket over the accepted maturities with the
+    # threshold inside the quotes is at τ = 0.603, and there the NN lies below the lower end (at τ = 0.373 it lies above the degenerate bracket)
+    assert qs["nn_within_bracket_tol_pp_tau"] == 0.603 and bq[3]["nn_inside"] is False and bq[3]["nn_minus_lo_pp"] < 0 < bq[2]["nn_minus_lo_pp"]
+    assert abs(bq[3]["nn_outside_pp"] - nums["PFXBsbNnOutD"]["value"]) < 1e-12 and nums["PFXBsbNnOutD"]["plain"] == "0.17"
+    assert ("just below the τ = 0.603 bracket" in caps["bsbench"]) == (qs["nn_within_bracket_tol_pp_tau"] == 0.603 and bq[3]["nn_minus_lo_pp"] < 0)
     # F4: "Among accepted maturities whose threshold lies inside the quotes, the excess is clearest at intermediate ones"
     assert "Among accepted maturities whose threshold lies inside the quotes, the excess is clearest at intermediate ones" in caps["bsbench"]
     kstar = [p["K_star"] for p in bsb["per_tau"]]
@@ -899,14 +1006,14 @@ def test_conditional_caption_claims_follow_the_data(caps, metas, nums):
     assert abs(100 * pair - MF.real_coincide_pct(MF.Ctx())) < 1e-9 and MF.CALCS["real_coincide_pct_ub"](MF.Ctx()) == "5.7"
     assert MF.CALCS["real_gauss_pct_lb"](MF.Ctx()) == "14.5" and 100 * pair <= 5.7 and 100 * gauss >= 14.5
     assert "excluded from Figure 4, is shown for completeness" in caps["realised"] and bsb["acceptance"]["failed_taus"] == [real["per_tau"][0]["tau"]]
-    # F5: "every close more than one s.d. below the mean falls after it" and "at every maturity"
+    # F5 (correction pass v2): the full-window facts (all 67 closes more than one s.d. below the mean fall after the expiry; the moment skewness
+    # depends on the extrapolated lower tail at every maturity) are statements of FIGURES.md and of the Figure S1 notes, no longer of the caption
     al = real["aligned"]
     assert al["all_zlow_after_expiry"] is True and al["n_zlow_after_expiry"] == al["n_zlow_full"] == 67
-    assert ("every close more than one s.d. below the mean falls after it" in caps["realised"]) == al["all_zlow_after_expiry"]
+    assert "every close more than one s.d. below the mean falls after it" not in caps["realised"]
     assert nums["PFRealisedZlowAfterN"]["value"] == nums["PFRealisedZlowN"]["value"]
     assert real["derived"]["moment_skew_extrapolation_dependent_all"] is True
-    assert ("depends on the extrapolated lower tail at every maturity" in caps["realised"]) == \
-        real["derived"]["moment_skew_extrapolation_dependent_all"]
+    assert "depends on the extrapolated lower tail" not in caps["realised"]
     gaps = [abs(p["skew_moment"] - p["skew_trunc_quoted"]) for p in real["per_tau"]]                  # independent recomputation
     assert min(gaps) >= real["derived"]["moment_skew_extrapolation_threshold"] == 0.1 and abs(min(gaps) - 0.1997) < 1e-4
     assert real["derived"]["window_exceeds_longest_maturity"] is True
@@ -919,6 +1026,7 @@ def test_conditional_caption_claims_follow_the_data(caps, metas, nums):
     assert nums["PFExtAtmSpacing"]["value"] == nums["PFExtHStar"]["value"]
 
 
+@pytest.mark.archive
 def test_caption_claims_about_counts_and_signs_hold_in_the_data(metas, nums):
     dax, ivs, sc, sy = metas["dax_rawfd"], metas["ivsmile"], metas["selfconsistency"], metas["synth_benchmark"]["caption"]
     # F1: none of the 36 negative raw second differences exceeds the bound; the NN density is non-negative inside the quotes
@@ -962,6 +1070,7 @@ def test_caption_claims_about_counts_and_signs_hold_in_the_data(metas, nums):
     assert max(sy["nn_max_pct"]) == sy["nn_max_pct"][3]                                                 # "worst 3.55%" is the 1.0 level
 
 
+@pytest.mark.archive
 def test_no_paired_excess_anywhere():
     for path in (CAPTIONS_TEX, BOOKLET_TEX, TEMPLATE, FIGURES_MD):
         if os.path.isfile(path):
@@ -969,6 +1078,7 @@ def test_no_paired_excess_anywhere():
 
 
 # ============================================================ claims made in FIGURES.md prose ====
+@pytest.mark.archive
 def test_prose_relations_hold_in_the_data(metas, nums):
     # F1: the sensitivity ratio is the largest at tau = 0.373 and the other maturities span D..B
     ratios = [r["ratio"] for r in metas["dax_rawfd"]["sensitivity"]["per_tau"]]
@@ -1021,6 +1131,7 @@ def test_prose_relations_hold_in_the_data(metas, nums):
     assert (ex["round"]["h_hi"], ex["trunc"]["h_lo"]) == (1.0, 200.0) and (ex["round"]["n_points"], ex["trunc"]["n_points"]) == (4, 3)
 
 
+@pytest.mark.archive
 def test_figure_4_panel_a_claims_hold_in_the_arrays(metas):
     """Higher peak, mode above the forward, heavier left tail below the first crossing x = -0.26."""
     import numpy as np
@@ -1037,36 +1148,52 @@ def test_figure_4_panel_a_claims_hold_in_the_arrays(metas):
 
 
 # ===================================================================================== booklet ====
+@pytest.mark.archive
 def test_booklet_tex_structure():
     s = open(BOOKLET_TEX, encoding="utf-8").read()
     assert "\\pdfinfoomitdate=1" in s and "\\pdftrailerid{}" in s and "\\pdfsuppressptexinfo=-1" in s
     assert s.index("\\pdfinfoomitdate") < s.index("\\documentclass")
-    assert "\\input{out/paper_numbers.tex}" in s and "\\input{captions.tex}" in s
+    assert "\\input{out/paper_numbers.tex}" in s and "\\input{captions.tex}" in s and "\\input{table5.tex}" in s
+    assert "\\usepackage{booktabs}" in s
     assert "{\\large\\bfseries Figures and captions in paper order}" in s and "\\section*{Appendix}" in s
     assert "/Title (Figures and captions in paper order)" in s
     body = "\n".join(ln for ln in s.splitlines() if not ln.lstrip().startswith("%"))          # without comments
     assert "Forward-density" not in body and "Main Figures" not in body and "all numbers from" not in body
     assert "\\PFfignote" not in s                                     # no file-name notes under the figures
-    assert s.count("\\footnotesize") == 7                            # only the seven captions are set smaller
+    assert s.count("\\footnotesize") == 8                            # the eight captions (seven figures and S1) are set smaller
+    # cold read 3: Table 5 (column headers and the estimator note added, the Figure 5 caption longer) is in script size with rows at 0.9 of the line
+    # pitch, so that Figure 5, its caption and Table 5 still share page 3 (five pages)
+    assert s.count("\\scriptsize") == 1 and "\\scriptsize\\renewcommand{\\arraystretch}{0.9}" in s
     # between the title and the first figure there is nothing but comments (no header paragraph)
     assert re.search(r"Figures and captions in paper order\}\\par\\vspace\{4pt\}\s*(?:%[^\n]*\s*)*\\begin\{figure\}", s)
     assert "\\renewcommand{\\thefigure}{A\\arabic{figure}}" in s
     assert s.index("\\section*{Appendix}") < s.index("\\setcounter{figure}{0}") < s.index("\\renewcommand{\\thefigure}")
     order = [re.search(r"out/pdf/([A-Za-z0-9_]+)\.pdf", m).group(1)
              for m in re.findall(r"\\includegraphics[^\n]*", s)]
-    assert order == [f["out_stem"] for f in M.FIGURES]
+    assert order == [f["out_stem"] for f in M.FIGURES + M.SUPPLEMENTARY]          # paper order, then the supplementary Figure S1
     caps = re.findall(r"\\caption\{\\(PFcap[A-Za-z]+)\}\\label\{(fig:[a-z]+)\}", s)
     assert caps == [(m, label) for m, label, _ in C.CAPTION_MACROS.values()]
-    assert s.count("\\begin{figure}") == 7 == s.count("\\end{figure}")
+    assert s.count("\\begin{figure}") == 8 == s.count("\\end{figure}")
     inch = lambda f: "\\linewidth" if f["width"] == "double" else "\\PFcolwidth"        # noqa: E731
-    for f, inc in zip(M.FIGURES, re.findall(r"\\includegraphics\[width=([^\]]+)\]", s)):
+    for f, inc in zip(M.FIGURES + M.SUPPLEMENTARY, re.findall(r"\\includegraphics\[width=([^\]]+)\]", s)):
         assert inc == inch(f), f["key"]
     assert "\\newcommand{\\PFcolwidth}{3.4in}" in s
+    # Figure 5 alone on its page, centred vertically (fill above and below the figure); the supplementary page after A2
+    assert s.count("\\vspace*{\\fill}") == 2 and s.index("\\vspace*{\\fill}") < s.index("F5_realised.pdf") < s.rindex("\\vspace*{\\fill}") < s.index("\\section*{Appendix}")
+    assert s.index("\\section*{Appendix}") < s.index("\\section*{Supplementary}") < s.index("F5S_realised_extended_window.pdf")
+    assert "\\renewcommand{\\thefigure}{S\\arabic{figure}}" in s and s.count("\\clearpage") == 4
+    # Table 5 (second cold read): directly under Figure 5 on page 3, numbered 5, caption above it, labelled tab:real, from table5.tex
+    assert s.count("\\begin{table}[H]") == 1 == s.count("\\end{table}") and len(re.findall(r"\\PFtabReal(?![A-Za-z])", body)) == 1
+    assert s.index("F5_realised.pdf") < s.index("\\setcounter{table}{4}") < s.index("\\begin{table}[H]") < s.index("\\section*{Appendix}")
+    assert "\\caption{\\PFtabRealCaption}\\label{tab:real}" in s
+    assert s.index("\\begin{table}[H]") < s.index("\\caption{\\PFtabRealCaption}") < s.index("\\PFtabReal\n") < s.index("\\end{table}")
+    assert s.index("\\end{table}") < s.rindex("\\vspace*{\\fill}") < s.index("\\section*{Appendix}")          # still centred, Table 5 included
     defined = set(re.findall(r"\\newcommand\{\\(PF[A-Za-z]+)\}", s))
     used = set(re.findall(r"\\(PF[A-Za-z]+)", s)) - defined
     nums_tex = N.render_tex(N.make())
     cap_src = open(CAPTIONS_TEX, encoding="utf-8").read()
-    known = set(re.findall(r"\\newcommand\{\\(PF[A-Za-z]+)\}", nums_tex + cap_src))
+    tab_src = open(TABLE_TEX, encoding="utf-8").read()
+    known = set(re.findall(r"\\newcommand\{\\(PF[A-Za-z]+)\}", nums_tex + cap_src + tab_src))
     assert used <= known, sorted(used - known)
 
 
@@ -1075,8 +1202,8 @@ def _tex_env(tmp):
 
 
 def _mini_tree(tmp_path):
-    """A scratch copy of booklet.tex + captions.tex + fresh numbers + the figure PDFs."""
-    pdfs = [os.path.join(M.OUT_PDF, f["out_stem"] + ".pdf") for f in M.FIGURES]
+    """A scratch copy of booklet.tex + captions.tex + table5.tex + fresh numbers + the figure PDFs."""
+    pdfs = [os.path.join(M.OUT_PDF, f["out_stem"] + ".pdf") for f in M.FIGURES + M.SUPPLEMENTARY]
     if not all(os.path.isfile(p) for p in pdfs):
         pytest.skip("figure PDFs not built (python -m paper_figures.build_all)")
     root = tmp_path / "tree"
@@ -1085,6 +1212,7 @@ def _mini_tree(tmp_path):
         shutil.copy(p, root / "out" / "pdf")
     shutil.copy(BOOKLET_TEX, root)
     shutil.copy(CAPTIONS_TEX, root)
+    shutil.copy(TABLE_TEX, root)
     N.write(out_dir=str(root / "out"))
     return root
 
@@ -1100,6 +1228,7 @@ def _pdflatex(root, outdir):
 
 
 @pytest.mark.skipif(not HAVE_LATEX, reason="pdflatex not installed")
+@pytest.mark.archive
 def test_paper_numbers_tex_typesets_every_macro(tmp_path, macros):
     N.write(out_dir=str(tmp_path))
     lines = "\n".join(f"\\texttt{{{m['macro'][2:]}}}: \\{m['macro']}\\par" for m in macros)
@@ -1113,6 +1242,7 @@ def test_paper_numbers_tex_typesets_every_macro(tmp_path, macros):
 
 
 @pytest.mark.skipif(not (HAVE_LATEX and HAVE_POPPLER), reason="pdflatex / poppler not installed")
+@pytest.mark.archive
 def test_booklet_builds_deterministically_with_the_required_content(tmp_path, caps):
     root = _mini_tree(tmp_path)
     pdf1, log1 = _pdflatex(root, str(tmp_path / "b1"))
@@ -1124,30 +1254,46 @@ def test_booklet_builds_deterministically_with_the_required_content(tmp_path, ca
     assert "Overfull" not in log and "Underfull" not in log and "undefined" not in log.lower().replace("undefined control", "")
     info = subprocess.run(["pdfinfo", pdf1], capture_output=True, text=True).stdout
     pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
-    assert pages == 4 and "A4" in info and "Title:           Figures and captions in paper order" in info      # two figures per page (R3: captions up to 225 words)
+    assert pages == 5 and "A4" in info and "Title:           Figures and captions in paper order" in info      # two figures per page; Figure 5 with Table 5 under it, centred, on the third; Figure S1 on the fifth
     text = subprocess.run(["pdftotext", "-layout", pdf1, "-"], capture_output=True, text=True).stdout
     flat = norm(text)
     assert "Figures and captions in paper order" in flat and "Appendix" in flat
     assert "Forward-density" not in flat and "all numbers from" not in flat and "paper_numbers" not in flat
     assert "double column" not in flat and "natural size" not in flat      # the per-figure notes are gone
-    for f in M.FIGURES:
+    for f in M.FIGURES + M.SUPPLEMENTARY:
         assert f["out_stem"].replace("_", "\\_") not in flat and f["out_stem"] + ".pdf" not in flat
-    for label in ("Figure 1:", "Figure 2:", "Figure 3:", "Figure 4:", "Figure 5:", "Figure A1:", "Figure A2:"):
+    for label in ("Figure 1:", "Figure 2:", "Figure 3:", "Figure 4:", "Figure 5:", "Figure A1:", "Figure A2:", "Figure S1:"):
         assert label in flat, label
     # pdftotext breaks lines at hyphens ("deep-in-the-" / "money", "proba-" / "bility"): compare without white space and hyphens
     sq = lambda x: re.sub(r"[\s\-\u2010-\u2015\u00ad]+", "", x)           # noqa: E731
     assert sq(VERBATIM_IVS.split(", the network")[1]) in sq(flat)             # the required sentence is typeset in full
     # the required footnote (its math, tau and F_T, is not extractable as plain text; the rest is typeset in full)
     assert sq("which is 161 points below the lowest quoted strike") in sq(flat)
-    assert sq("within the predefined 250-point support margin.") in sq(flat)
+    assert sq("within the adopted 250-point support margin.") in sq(flat)
     assert sq("Figure A1 tests accuracy under i.i.d. noise") in sq(flat) and sq("a static-arbitrage violation (Figure 3)") in sq(flat)
     assert sq("The brackets alone show it") in sq(flat) and sq("within 0.2 percentage points of them") in sq(flat)      # R3: the model-free brackets
+    assert sq("just below the τ = 0.603 bracket") in sq(flat) and sq("below K ≈ 3400 at τ = 0.123 (at τ = 0.373, K ≈ 540–1990; Figure 1)") in sq(flat)
+    assert "FIGURES.md" not in flat and "predefined" not in flat.lower()                                            # the phrase sweep, on the typeset text
+    # second cold read: Table 5 is on page 3, under the Figure 5 caption, with its three blocks; the caption of Figure 5 and S1 cite it
+    page3 = norm(subprocess.run(["pdftotext", "-layout", "-f", "3", "-l", "3", pdf1, "-"], capture_output=True, text=True).stdout)
+    assert page3.index("Figure 5:") < page3.index("Table 5:") and sq("its values are in Table 5") in sq(page3)
+    for needle in ("Realised path (P), Figure 5: aligned window, to the longest expiry, discounted at 4.0%", "Implied (Q), Figures 5 and S1: the five NN densities",
+                   "Realised path (P), Figure S1: full window, discounted at 4.5% unless stated", "quantile (5/50/95) skewness", "quartile (25/50/75) skewness"):
+        assert sq(needle) in sq(page3), needle
+    # cold read 3: the column-header rows and the estimator note are typeset on page 3, and Table 5 still sits under Figure 5 there
+    assert sq("statistic value second value") in sq(page3) and sq("maturity τ (years)") in sq(page3)
+    assert sq("Standard estimator: sample autocorrelation with the sample mean and the full-sum denominator (Box–Jenkins form); "
+              "pairwise Pearson: correlation of consecutive standardised closes.") in sq(page3)
+    assert sq("at 4.0% the full-window value is −0.56 (Table 5)") in sq(flat) and "Table 5:" not in norm(
+        subprocess.run(["pdftotext", "-layout", "-f", "4", "-l", "5", pdf1, "-"], capture_output=True, text=True).stdout)
     assert sq("suggests a small systematic difference at every maturity") in sq(flat) and sq("which is also the at-the-money strike spacing") in sq(flat)
     assert sq("so the spikes of Figure 1(b) come from the prices") in sq(flat)   # \ref resolved, with the A prefix
+    assert sq("the full 316-close window (Figure S1) runs 4.4 months further") in sq(flat)      # \ref{fig:realext} resolved to S1
     assert "?" not in re.findall(r"Figure\s+\S+", flat).__str__()
 
 
 @pytest.mark.skipif(not (HAVE_LATEX and HAVE_POPPLER), reason="pdflatex / poppler not installed")
+@pytest.mark.archive
 def test_committed_booklet_is_the_current_build(tmp_path):
     committed = os.path.join(M.PF, "out", "forward_density_figures.pdf")
     if not os.path.isfile(committed):
@@ -1158,6 +1304,7 @@ def test_committed_booklet_is_the_current_build(tmp_path):
 
 
 @pytest.mark.skipif(not HAVE_POPPLER, reason="poppler not installed")
+@pytest.mark.archive
 def test_gray_proofs_are_gray_and_current(tmp_path):
     gray_dir = os.path.join(M.PF, "out", "gray")
     if not os.path.isdir(gray_dir):
@@ -1179,6 +1326,7 @@ def test_gray_proofs_are_gray_and_current(tmp_path):
 
 
 # ================================================================================== build_all ====
+@pytest.mark.archive
 def test_build_all_dry_run_lists_every_step(capsys):
     assert B.main(["--dry-run"]) == 0
     out = capsys.readouterr().out
@@ -1198,6 +1346,7 @@ def test_build_all_dry_run_with_extract_lists_the_extractors(capsys):
     assert out.index("paper_figures.extract.dax_rawfd") < out.index("paper_figures.render.dax_rawfd")
 
 
+@pytest.mark.archive
 def test_build_all_rejects_unknown_skip_step():
     with pytest.raises(SystemExit):
         B.main(["--skip", "nonsense"])
@@ -1225,16 +1374,20 @@ def test_build_all_extract_refuses_placeholder_files(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(not (HAVE_LATEX and HAVE_POPPLER), reason="pdflatex / poppler not installed")
+@pytest.mark.archive
 def test_build_all_check_reports_byte_identity(capsys):
     assert B.main(["--check"]) == 0
     out = capsys.readouterr().out
     assert "RESULT: byte-identical" in out
     for cat in ("out/pdf", "out/png", "data", "booklet"):
         assert re.search(rf"{re.escape(cat)}\s+A==B: yes", out), cat
-    assert "A==repository: 7/7" in out and "A==repository: 14/14" in out      # the figures and data reproduce
+    # the figures and data reproduce: 8 figure PDFs (7 + the supplementary S1) and 16 data files
+    # (the 14 of the first release + realised_aligned.npz and .json)
+    assert "A==repository: 8/8" in out and "A==repository: 16/16" in out
 
 
 @pytest.mark.skipif(not (HAVE_LATEX and HAVE_POPPLER), reason="pdflatex / poppler not installed")
+@pytest.mark.archive
 def test_check_compares_text_and_page_sizes_when_pdfs_differ(tmp_path, capsys):
     """If two PDFs differ byte-wise, --check also reports whether text and page sizes agree."""
     def make_pdf(dest, text, title, size=""):
@@ -1267,6 +1420,7 @@ def test_check_compares_text_and_page_sizes_when_pdfs_differ(tmp_path, capsys):
     assert "extracted text identical: False; page sizes identical: False" in capsys.readouterr().out
 
 
+@pytest.mark.archive
 def test_hash_helpers(tmp_path):
     (tmp_path / "a.txt").write_text("x")
     assert B.hash_dir(str(tmp_path)) == {"a.txt": B.sha256(str(tmp_path / "a.txt"))}
@@ -1280,17 +1434,20 @@ def figures_md():
     return MF.build()
 
 
+@pytest.mark.archive
 def test_figures_md_is_up_to_date(figures_md):
     assert os.path.isfile(FIGURES_MD)
     assert open(FIGURES_MD, encoding="utf-8").read() == figures_md, "FIGURES.md is stale: python -m paper_figures.make_figures_md"
 
 
+@pytest.mark.archive
 def test_figures_md_has_no_unresolved_placeholders(figures_md):
     assert "{{" not in figures_md and "}}" not in figures_md
     leftovers = set(re.findall(r"\\PF[A-Za-z]*", figures_md)) - {"\\PFxxx"} - {"\\PFcap" + s for s in SUFFIXES}
     assert not leftovers, leftovers                                  # only the documented examples are LaTeX macros
 
 
+@pytest.mark.archive
 def test_figures_md_manifest_and_captions(figures_md, nums):
     caps_md = C.captions_text(nums, markdown=True)
     for f in M.FIGURES:
@@ -1307,13 +1464,18 @@ def test_figures_md_manifest_and_captions(figures_md, nums):
         assert f"`data/{key}.json`" in figures_md and f"`tests/test_{key}.py`" in figures_md
 
 
+@pytest.mark.archive
 def test_figures_md_per_figure_blocks(figures_md):
-    for label in ("**Claim supported.**", "**Limitation.**", "**Proposed manuscript sentences.**", "**Establishes:**",
-                  "**Does not establish:**", "**Caption (final).**"):
-        assert figures_md.count(label) == 7, label
+    for label in ("**Claim supported.**", "**Limitation.**", "**Caption (final).**"):
+        assert figures_md.count(label) == 8, label                             # the seven figures and the supplementary Figure S1
+    for label in ("**Proposed manuscript sentences.**", "**Establishes:**", "**Does not establish:**"):
+        assert figures_md.count(label) == 7, label                             # Figure S1 has a claim and a limitation only
     blocks = re.split(r"\n### Figure ", figures_md.split("## 2. The figures")[1].split("## 3. Regeneration")[0])[1:]
-    assert len(blocks) == 7
-    for b in blocks:
+    assert len(blocks) == 8 and blocks[7].startswith("S1: ")
+    for part in ("Claim supported.", "Limitation."):
+        sent = re.search(rf"\*\*{re.escape(part)}\*\* (.*)", blocks[7]).group(1)
+        assert "\n" not in sent and sent.endswith(".")
+    for b in blocks[:7]:
         sentences = re.search(r"\*\*Proposed manuscript sentences\.\*\*\n\n((?:\d\. .*\n)+)", b)
         assert sentences and 2 <= len(sentences.group(1).strip().splitlines()) <= 4
         for part in ("Claim supported.", "Limitation."):
@@ -1325,6 +1487,7 @@ def test_figures_md_per_figure_blocks(figures_md):
             assert sent.count(";") <= 1, (part, sent)
 
 
+@pytest.mark.archive
 def test_figures_md_regeneration_provenance_and_no_retraining(figures_md):
     for needle in ("python -m paper_figures.build_all", "--check", "--extract", "FWD_MODELS", "FIG1_RUNS",
                    "~/LocalVolatility-experiments/density_sweep_20260924/runs", "model_integrity_fig1_hpc.json",
@@ -1336,6 +1499,7 @@ def test_figures_md_regeneration_provenance_and_no_retraining(figures_md):
     assert "HITS" not in figures_md and "CHANGED" not in figures_md
 
 
+@pytest.mark.archive
 def test_figures_md_old_claims_list_is_complete(figures_md):
     section = figures_md.split("## 6. Old claims")[1].split("## 7.")[0]
     for needle in (
@@ -1360,17 +1524,19 @@ def test_figures_md_old_claims_list_is_complete(figures_md):
             "keeps its section order (A1, 1, A2)", "negatively asymmetric", "1.5e-4 of peak on average"):
         assert needle in section, needle
     bullets = [ln for ln in section.splitlines() if ln.startswith("- ")]
-    assert sum(ln.startswith("- **[open]**") for ln in bullets) == 8                  # R3: + Section 7.2 of the derivation document
-    assert sum(ln.startswith("- **[fixed]**") for ln in bullets) == 1
+    # correction pass v2: the derivation document's roadmap/Section 7, Section 7.2 and Section 7.3 items are fixed (3 of the 8 open items)
+    assert sum(ln.startswith("- **[open]**") for ln in bullets) == 5
+    assert sum(ln.startswith("- **[fixed]**") for ln in bullets) == 1 + 3
 
 
+@pytest.mark.archive
 def test_figures_md_realised_domains_and_notes(figures_md):
     sec = figures_md.split("### Figure 5:")[1].split("### Figure A1:")[0]
     assert "\u22120.420 on the full support (K = 100-15000)" in sec
     assert "\u22120.039 truncated to the trained box (3600 \u2264 K \u2264 10000)" in sec
     assert "\u22120.084 truncated to its own quoted range (3600-9000)" in sec
     assert "5% quantile lies below its lowest quote (5% quantile minus lowest quote: \u221220 points, inside the 250-point margin)" in sec
-    assert "no statistical comparison is implied" in sec and "0.993" in sec
+    assert "no statistical comparison is implied" in sec and "lag-1 autocorrelation 0.97" in sec
     # the per-maturity table: the column labels say "clipped", the raw column is added, tau = 0.123 raw is positive
     header = next(ln for ln in sec.splitlines() if ln.startswith("| tau |"))
     assert header.count("clipped") >= 4 and "raw (unclipped)" in header and "quantile skewness (plotted density, clipped)" in header
@@ -1379,16 +1545,40 @@ def test_figures_md_realised_domains_and_notes(figures_md):
     assert re.search(r"\| 0\.123 \| 3800-8400 \| \u22120\.161 \| \u22120\.766 \| \u22120\.589 \| \u22120\.566 \| 0\.82 \| 1222 \|", sec)
     # revision R2: "Does not establish" that the implied densities anticipated the 2002 fall
     dne = re.search(r"\*\*Does not establish:\*\* (.*)", sec).group(1)
-    assert "the implied densities anticipated the 2002 fall" in dne and "as far as this figure can show" in dne
-    # the horizon caveat with the aligned numbers, the discount rate, the mixture and bandwidth caveats
-    for needle in ("The 221 closes up to that expiry give a 5/50/95% quantile skewness of \u22120.27", "a quartile skewness of only \u22120.02",
-                   "lag-1 autocorrelation 0.968", "34% peak to trough and 26% start to end", "All 67 closes more than one standard deviation",
-                   "at 4.0% the full-window quantile skewness is \u22120.556", "time-mixture of terminal densities", "Scott's bandwidth",
-                   "\u22120.29 at the model's 4.0% rate"):
+    assert "the implied densities anticipated the 2002 fall" in dne and "as far as Figure S1 can show" in dne
+    assert "a matching body asymmetry (the realised quartile skewness is close to zero)" in dne
+    # correction pass v2: the aligned window (n = 221, to the longest expiry, 4.0%), the quartile reading, the estimator note, the standardisation note
+    for needle in ("the 221 closes dated on or before the longest option expiry, 21 Jun 2002 (\u03c4 = 0.871, 318 calendar days after 7 Aug 2001",
+                   "the pairwise Pearson correlation of consecutive standardised closes (`np.corrcoef(z[:-1], z[1:])`), the value the caption quotes",
+                   "The standard sample autocorrelation (Box\u2013Jenkins form, biased denominator) gives 0.94 for the same window at 4.0%",
+                   "is 3.6 with the Pearson value and 6.6 with the standard estimator",
+                   "each window is standardised on its own mean and standard deviation (ddof 1)",
+                   "the full-window count of closes below z = \u22121 (67, all 67 of them after the expiry) is not the aligned count (36 of 221)",
+                   "34% peak to trough and 26% start to end", "time-mixture of terminal densities", "Scott's bandwidth for the 221 closes",
+                   "the 4.5% of the original analysis gives \u22120.27 for the same aligned window (\u22120.29 at 4.0%)",
+                   "(\u22120.55; \u22120.56 at 4.0%)", "the 365.25-day rule of `extract/realised.py` gives the same longest expiry",
+                   "not confirmed against the source"):
         assert needle in sec, needle
+    # the quartile reading: close to zero for the realised path, larger in magnitude for the implied curves, never a matching body asymmetry
+    assert ("the realised value, \u22120.02 (\u22120.02 at 4.0%), is close to zero, whereas the implied values, \u22120.08 to \u22120.06, are larger in magnitude"
+            in sec)
+    assert "cannot be read as a matching body asymmetry" in sec and "**Table 5.** Values behind Figures 5 and S1." in sec
+    # Table 5 (table5.tex) is generated into this section: the realised rows, the five implied curves and the full window, one statistic per row
+    for row in ("| quantile (5/50/95) skewness | −0.29 |  |", "| quartile (25/50/75) skewness | −0.02 |  |",
+                "| lag-1 autocorrelation: pairwise Pearson, standard estimator | 0.97 | 0.94 |",
+                "| AR(1) effective n: pairwise Pearson, standard estimator | 3.6 | 6.6 |", "| fall: peak to trough, start to end | 34% | 26% |",
+                "| maturity τ (years) | 0.123 | 0.200 | 0.373 | 0.603 | 0.871 |",
+                "| quantile (5/50/95) skewness | −0.161 | −0.171 | −0.166 | −0.158 | −0.148 |",
+                "| quartile (25/50/75) skewness | −0.063 | −0.064 | −0.066 | −0.073 | −0.084 |",
+                "| quantile (5/50/95) skewness, 4.5% | −0.55 |  |", "| quantile (5/50/95) skewness, 4.0% | −0.56 |  |",
+                "| quartile (25/50/75) skewness, 4.5% | −0.48 |  |", "| months after the longest expiry | 4.4 |  |",
+                "| quantile (5/50/95) skewness, aligned window of Figure 5, 4.5% | −0.27 |  |"):
+        assert row in sec, row
+    assert "Bowley" not in sec
     assert "3.4" not in sec and "supporting-table" not in sec
     # last batch: tail effect, not a body effect; the tau = 0.123 sign is not confirmed by the quotes; the moment sign flip
-    assert "(\u22120.48 over the full window): over the option horizon the realised asymmetry is a tail effect, not a body effect" in sec
+    assert "over the option horizon the realised asymmetry is a tail effect rather than a body effect (\u22120.29 on the quantile measure, \u22120.02 on the quartile measure)" in sec
+    assert "In the full window the quartile skewness is \u22120.48 (4.5%)" in sec
     assert ("the negative sign of the implied curve (\u22120.161, clipped) is not confirmed by the quotes: their first differences give "
             "\u22120.01 with a resolution interval [\u22120.09, 0.11] that spans zero, and Figure 4 excludes that maturity") in sec
     assert "flips sign with the clipping, +0.82 on the raw density against \u22120.77 on the clipped one (full support)" in sec
@@ -1396,6 +1586,7 @@ def test_figures_md_realised_domains_and_notes(figures_md):
             "\u22120.77 on the clipped one (full support).") in sec
 
 
+@pytest.mark.archive
 def test_figures_md_other_required_notes(figures_md):
     f4 = figures_md.split("### Figure 4:")[1].split("### Figure 5:")[0]
     assert "\u22120.1463 to \u22120.1693" in f4 or "\u22120.1463" in f4
@@ -1422,6 +1613,7 @@ def test_figures_md_other_required_notes(figures_md):
     assert "only 0.7 s.d. of the float32 noise" in f3 and "at least 16 s.d." in f3
 
 
+@pytest.mark.archive
 def test_template_bound_words_use_bound_macros(nums):
     tpl = open(TEMPLATE, encoding="utf-8").read()
     ph = lambda words: rf"(?:{words})\s+\{{\{{(PF[A-Za-z]+)\}}\}}"                  # noqa: E731
@@ -1443,6 +1635,7 @@ def _prose_without_old_claims(text):
     return "\n".join(keep)
 
 
+@pytest.mark.archive
 def test_template_prose_avoids_forbidden_phrases(figures_md):
     tpl = open(TEMPLATE, encoding="utf-8").read()
     for name, text in (("template", tpl), ("FIGURES.md", figures_md)):
@@ -1461,6 +1654,7 @@ def md_report():
     return MF.build_report()
 
 
+@pytest.mark.archive
 def test_no_optional_piece_is_left_in_the_template_and_none_is_dropped(md_report, nums):
     """Phase 2: every macro the optional pieces waited for exists, so the pieces are required text now."""
     text, dropped = md_report
@@ -1471,6 +1665,7 @@ def test_no_optional_piece_is_left_in_the_template_and_none_is_dropped(md_report
         assert name in nums, name
 
 
+@pytest.mark.archive
 def test_optional_piece_mechanism():
     ctx = MF.Ctx()
     dropped = []
@@ -1485,6 +1680,7 @@ def test_optional_piece_mechanism():
         MF.fill("[[{{caption:Nope}}]]", ctx)
 
 
+@pytest.mark.archive
 def test_new_r2_macros_resolve(nums):
     assert nums["PFXSelfMaxGapProdPct"]["plain"] == "2.48" and nums["PFSelfMaxGapPctThree"]["plain"] == "0.8"
     assert nums["PFXSelfIidMedian"]["plain"] == "0.0041" and nums["PFXSelfIidQNinetyFive"]["plain"] == "0.0068"
@@ -1493,6 +1689,7 @@ def test_new_r2_macros_resolve(nums):
     assert nums["PFXRealisedQskewRFourTab"]["plain"] == "\u22120.556"
 
 
+@pytest.mark.archive
 def test_figures_md_deviations_and_disclosures_r2(md_report):
     text, dropped = md_report
     sec = text.split("**Deviations and disclosures (R2).**")[1].split("**No retraining.**")[0]
@@ -1502,7 +1699,7 @@ def test_figures_md_deviations_and_disclosures_r2(md_report):
     assert "seed-42 production run" in sec and "2.48% of the peak" in sec
     assert "uses the market at-the-money-forward implied volatility (two-point interpolation in log-moneyness), not the network's" in sec
     assert "central difference (step h = 10 index points)" in sec and "not automatic differentiation" in sec
-    assert "discounted at 4.5%; the model uses 4.0%" in sec
+    assert "The main Figure 5 is discounted at the model's 4.0% (aligned window: \u22120.29, against \u22120.27 at the original 4.5%)" in sec
     assert "clipped at zero and renormalised in Figures 2 and 5; Figures 1, 3 and 4 use the raw, unclipped density" in sec
     assert "dotted connector" in sec and "was removed" in sec
     assert "violates static no-arbitrage in the far extrapolated left tail" in sec and "slightly negative" in sec
@@ -1512,19 +1709,25 @@ def test_figures_md_deviations_and_disclosures_r2(md_report):
     assert "lower bound on the price uncertainty" in sec and "covers rounding only" in sec
     assert "250-point support margin (line 40)" in sec and "3-vol-point fit tolerance (line 43)" in sec
     assert "never committed" in sec and "expected_failed_taus" in sec and '"predefined" cannot be verified from git history' in sec
-    assert "retained verbatim" in sec and "flagged for the user" in sec
+    # correction pass v2: the footnote says "adopted"; "predefined" is kept only to describe the earlier wording (2 mentions, both here)
+    assert 'footnote therefore says "within the adopted 250-point support margin" (correction pass v2)' in sec
+    assert "was the earlier wording and is mentioned only here and in the quoted old text of sections 6 and 8" in sec
+    assert "retained verbatim" not in sec and "flagged for the user" in sec and sec.count("predefined") == 2
     # the pieces that waited for figure-agent macros are required now
     assert missing == set()
     assert "the network's is 0.06-0.84 vol points higher" in sec
-    assert "at 4.0% the full-window quantile skewness is \u22120.556 (against \u22120.553 at 4.5%)" in sec
-    assert "runs 4.4 months past the longest expiry" in sec and "every close more than one standard deviation below the mean falls after it" in sec
+    assert "at 4.0% the full-window quantile skewness is \u22120.556, against \u22120.553 at 4.5%" in sec
+    assert "runs 4.4 months past the longest expiry" in sec and "every close more than one standard deviation below the mean of the full window falls after it" in sec
+    assert "The window of the main Figure 5 ends at the longest expiry (221 closes, \u22120.29)" in sec
     assert "(down to \u22123.0\u00d710\u207b\u2074, at strikes below the quoted strikes)" in sec
     # new R2 items of the final round
-    assert "Notation." in sec and '"T = \u03c4" is stated once, in the Figure 4 caption' in sec
+    assert "Notation." in sec and '"T = \u03c4" is defined in the Figure 1 caption' in sec and "restated in the Figure 4 caption" in sec   # cold read 3
+    assert "Q, the risk-neutral measure, is defined in the Figure 1 caption" in sec
     assert "dotted beyond x \u2248 0.21" in sec and "defined at \u03c4 = 0.123, 0.373 and 0.603; only an upper bound at \u03c4 = 0.200 and 0.871" in sec
     assert "the 16-run mean's is at most 0.79%" in sec
 
 
+@pytest.mark.archive
 def test_figures_md_claims_to_revise_r2(md_report):
     text, dropped = md_report
     sec = text.split("### Earlier drafts of this figure set")[1].split("## 7.")[0]
@@ -1537,7 +1740,8 @@ def test_figures_md_claims_to_revise_r2(md_report):
             '"about 3.4 times smaller in magnitude"', "an artefact of the window; deleted",
             '"the longest-maturity moment skewness depends partly on the extrapolated lower tail"', "at every maturity",
             '"the step h matters only for this cross-check"', "also uses a finite difference",
-            '"quoted to 0.001" / "quotation step"', "reported to 0.001", "dictated by the user", '"reported to 0.001 index points"',
+            '"quoted to 0.001" / "quotation step"', "reported to 0.001", "dictated by the user", '"reported to 0.001 index point"',
+            "replaced in correction pass v2 by",
             '"Ground-truth accuracy: Figure A1"', "tests i.i.d. implied-volatility noise, not piecewise-linear prices",
             '"NN density: nowhere negative inside the quoted strikes"', "static-arbitrage disclosure",
             # the entries added in the final round
@@ -1545,7 +1749,7 @@ def test_figures_md_claims_to_revise_r2(md_report):
             "at its upper edge at \u03c4 = 0.200", "no difference clearly resolved in single runs",
             '"median NN error 0.9-1.6%"', "one decimal understates the upper end of the range",
             '"exact Dupire-PDE prices"', "about 73 times the DAX rounding bound",
-            '"exceeds the predefined 3-vol-point tolerance"', "stays only in the user's verbatim footnote"):
+            '"exceeds the predefined 3-vol-point tolerance"', "correction pass v2 replaces it there too, with \"adopted\""):
         assert needle in sec, needle
     assert sec.count("\n- \"") + sec.count("\n- ") >= 16
     for where in ("earlier Figure 2 caption", "earlier Figure 3 caption", "earlier Figure 4 caption", "earlier Figure 5 caption",
@@ -1553,6 +1757,7 @@ def test_figures_md_claims_to_revise_r2(md_report):
         assert where in sec, where                                              # each entry says where it appeared
 
 
+@pytest.mark.archive
 def test_figures_md_section_7_limitations(md_report):
     text, dropped = md_report
     sec = text.split("## 7. Limitations and out-of-scope follow-ups")[1]
@@ -1563,14 +1768,16 @@ def test_figures_md_section_7_limitations(md_report):
                    "(median 0.0041, 95th percentile 0.0068; `reference_iid` in `data/selfconsistency.json`)",
                    "would put every run mean below its 95th percentile", "reflects the antithetic sampling actually used",
                    "static no-arbitrage in the network's far tails", "time-mixture of terminal densities",
-                   "Scott's KDE bandwidth", "AR(1) effective sample size is 1.2 for 316 closes", "no retraining"):
+                   "Scott's KDE bandwidth", "AR(1) effective sample size is 3.6 (pairwise Pearson) or 6.6 (standard estimator) for 221 closes", "no retraining"):
         assert needle in sec, needle
     assert "arbitrage-free" not in sec
     assert missing == set()
-    assert "A horizon-aligned Figure 5: closes up to the last expiry, n = 221, quantile skewness \u22120.27." in sec and "the user's decision" in sec
+    assert "Confirming the longest expiry (21 Jun 2002) against the source" in sec and "A horizon-aligned Figure 5" not in sec
+    assert "The far-tail check of the exp_k ansatz" in sec and "was not run in this pass" in sec and "0-byte placeholders" in sec
 
 
-def test_r2_disclosure_facts_hold_in_the_data(metas):
+@pytest.mark.archive
+def test_r2_disclosure_facts_hold_in_the_data(metas, nums):
     """The numbers typed into the prose of the disclosures are pinned here."""
     import numpy as np
     from paper_figures import data_io
@@ -1607,10 +1814,15 @@ def test_r2_disclosure_facts_hold_in_the_data(metas):
     assert round(sc["derived"]["per_tau"][2]["max_gap_rel_peak_seed42_pct"], 2) == 2.48
     assert round(sc["derived"]["per_tau"][2]["max_gap_rel_peak_pct"], 3) == 0.781
     assert max(p_["ks_mean"] for p_ in sc["per_tau"]) < sc["reference_iid"]["q95"] and sc["reference_iid"]["M"] == 40000
-    # the AR(1) effective sample size quoted in section 7
+    # the aligned window of the main Figure 5: lag-1 autocorrelation and effective sample size by both estimators (section 7 and the Figure 5 notes)
+    assert (nums["PFRealisedMainLagOne"]["plain"], nums["PFRealisedMainLagOneAcf"]["plain"]) == ("0.97", "0.94")
+    assert (nums["PFRealisedMainNEff"]["plain"], nums["PFRealisedMainNEffAcf"]["plain"]) == ("3.6", "6.6")
+    assert nums["PFRealisedMainN"]["value"] == 221 and nums["PFRealisedMainZlowN"]["value"] == 36 and nums["PFRealisedZlowN"]["value"] == 67
+    # the full-window effective sample size of the committed analysis (the Figure S1 data)
     assert round(metas["realised"]["realised"]["n_eff_ar1"], 1) == 1.2 and metas["realised"]["realised"]["n"] == 316
 
 
+@pytest.mark.archive
 def test_figures_md_r2_figure_sections_cover_the_referee_items(figures_md):
     """REVISION_R2.md section 5 and the final notes: every item is in the figure section it belongs to."""
     sec = lambda a, b: figures_md.split(a)[1].split(b)[0]                          # noqa: E731
@@ -1657,7 +1869,9 @@ def test_figures_md_r2_figure_sections_cover_the_referee_items(figures_md):
         assert bad not in f2, bad
     f3 = sec("### Figure 3:", "### Figure 4:")
     # polish round, Figure 3: the logical argument for the caption's "because" and the referee's numerical check
-    assert "The exp_k ansatz fixes C<sub>NN</sub>(0, τ) = S<sub>0</sub> at every maturity" in f3
+    assert CANONICAL_UNIT_MASS in f3                                            # correction pass v2: the canonical sentence, verbatim
+    assert "The exp_k ansatz fixes C<sub>NN</sub>(0, τ)" not in f3
+    assert "The fixed K = 0 call value gives C<sub>NN</sub>(0, τ) = S<sub>0</sub> at every maturity, so the gap" in f3
     assert ("the caption's \"the price minus discounted intrinsic value is the discounted integral of that function up to the strike\" "
             "is exactly this identity (the price minus the bound is negative exactly when the integral is)") in f3
     assert "price deficit" not in f3
@@ -1667,7 +1881,7 @@ def test_figures_md_r2_figure_sections_cover_the_referee_items(figures_md):
     # F4: the Establishes sentence names the market at-the-money-forward volatility and the threshold inside the quotes
     est4 = re.search(r"\*\*Establishes:\*\* (.*)", f4).group(1)
     assert "market at-the-money-forward volatility" in est4 and "inside the quoted strikes" in est4 and "wherever the smile is fitted" not in f4
-    assert "predefined" not in "\n".join(ln for ln in f4.splitlines() if not ln.startswith(">"))      # only the caption (user's footnote)
+    assert "predefined" not in "\n".join(ln for ln in f4.splitlines() if not ln.startswith(">"))      # v2: the caption says "adopted" too
     assert "0.06-0.84 vol points higher" in f4
     assert "10.6 (an extrapolation: 0.8 F<sub>T</sub> lies below the lowest quoted strike), 3.5, 1.5 and 0.4 vol points at τ = 0.200, 0.373, 0.603 and 0.871" in f4
     assert "Where the threshold lies inside the quotes (τ ≥ 0.373) the excess is clearest at the intermediate maturities, 3.5 and 1.5 against 0.4 vol points at τ = 0.871" in f4
@@ -1721,6 +1935,7 @@ def test_figures_md_r2_figure_sections_cover_the_referee_items(figures_md):
     assert "price below discounted intrinsic value (no implied vol)" in s5 and "quoted strikes, NN >= 33% below market" in s5
 
 
+@pytest.mark.archive
 def test_last_batch_prose_claims_hold_in_the_data(metas, nums):
     """The numbers and relations typed into the FIGURES.md notes of the last batch are pinned here."""
     sc, bsb, real = metas["selfconsistency"], metas["bsbench"], metas["realised"]
@@ -1772,6 +1987,7 @@ def test_last_batch_prose_claims_hold_in_the_data(metas, nums):
     assert real["derived"]["skew_moment_raw_positive_taus"] == [0.123]
 
 
+@pytest.mark.archive
 def test_figures_md_closure_table(figures_md, nums):
     sec = figures_md.split("## 8. Referee findings: closure table (R2)")[1]
     ref, rest = sec.split("### Cold reader\n", 1)
@@ -1821,6 +2037,7 @@ def test_figures_md_closure_table(figures_md, nums):
     assert "{{" not in sec and "[[" not in sec
 
 
+@pytest.mark.archive
 def test_figures_md_r3_sections(figures_md, nums):
     """Revision R3 (second cold reader): the FIGURES.md text on the model-free brackets, the model of Figure 2, Figure 5 and A2."""
     sec = lambda a, b: figures_md.split(a)[1].split(b)[0]                          # noqa: E731
@@ -1842,7 +2059,9 @@ def test_figures_md_r3_sections(figures_md, nums):
     assert "resolves that difference over 25% of the plotted strikes, but it stays within single-run variability" in claim2
     assert "NN density (read from the curvature of the learned price surface)" in claim2
     assert "at τ = 0.373 the 16-run mean leaves its ±2 s.e. band over 25% of the window but the difference stays inside the ±2 s.d. band of a single run" in f2
-    assert "<!--" not in f2 and "price-curvature" not in f2 and "recovered" not in f2.lower()
+    f2_prose = "\n".join(ln for ln in f2.splitlines() if not ln.startswith(">"))        # the blockquoted caption carries the one v2 gloss
+    assert "<!--" not in f2 and "price-curvature" not in f2_prose and "recovered" not in f2.lower()
+    assert f2.count("price-curvature") == 1 and "NN density (price-curvature density; clipped at zero, renormalised)" in f2
     # F4: brackets in the Claim, the Limitation, sentence 2, Establishes and the notes; the third supporting table; hatching instead of dotting
     claim4 = re.search(r"\*\*Claim supported.\*\* (.*)", f4).group(1)
     assert ("for those the first differences of the quotes alone, without the network, bracket the probability above the Black-Scholes value "
@@ -1901,16 +2120,23 @@ def test_figures_md_r3_sections(figures_md, nums):
                    "- **Figure 2 model (R3).**", "- **Figure 4(a) hatching and the quote-based cross-checks.** In R2 panel (a) was dotted beyond x ≈ 0.21; since R3"):
         assert needle in s4, needle
     s7 = figures_md.split("## 7. Limitations and out-of-scope follow-ups")[1].split("## 8.")[0]
-    assert "- Moving Figure 5 to the appendix, or choosing its window otherwise" in s7 and "a user decision" in s7
+    assert "- Moving Figure 5 to the appendix (the cold reader found its role unclear" in s7 and "a user decision" in s7
+    assert "the main figure uses the horizon-aligned window and the full window is the supplementary Figure S1" in s7
     assert "- A hollow marker for the extrapolated τ = 0.2 point of Figure 4(b): rejected by a user decision (the filled marker with the † footnote stays)." in s7
-    assert "Seed or ensemble bands for the network" in s7 and "An A1 scenario with piecewise-linear" in s7 and "A horizon-aligned Figure 5" in s7
+    assert "Seed or ensemble bands for the network" in s7 and "An A1 scenario with piecewise-linear" in s7 and "Confirming the longest expiry" in s7
 
 
+@pytest.mark.archive
 def test_one_name_for_the_density(figures_md, caps):
     """R3: 'NN density' is the only name of e^{r tau} d^2C_NN/dK^2 in the captions and the FIGURES.md prose; 'recovered' (as a name) and
-    'price-curvature density' survive only in quoted old text (sections 6 and 8) and in the sentence that retires them."""
+    'price-curvature density' survive only in quoted old text (sections 6 and 8) and in the sentence that retires them; correction pass v2 adds
+    the one gloss "NN density (price-curvature density; ...)" at the first mention in the Figure 2 caption."""
     retired = re.compile(r"\brecovered\b|price-curvature|curvature density|network density", re.IGNORECASE)
     for key, text in caps.items():
+        if key == "selfconsistency":                       # the one allowed gloss, exactly once, at the first mention of the NN density
+            assert text.count("NN density (price-curvature density; clipped at zero, renormalised)") == 1
+            assert text.index("NN density (price-curvature density;") < text.index("NN density", text.index("renormalised)"))
+            text = text.replace("(price-curvature density; ", "(", 1)
         assert not retired.search(text), (key, retired.search(text).group(0))
     prose = _prose_without_old_claims(figures_md)
     prose = "\n".join(ln for ln in prose.splitlines() if not ln.startswith("- **Naming (R3).**"))       # the bullet that retires the names
@@ -1925,6 +2151,7 @@ def test_one_name_for_the_density(figures_md, caps):
         assert not retired.search(text) and "NN density" in text
 
 
+@pytest.mark.archive
 def test_figures_md_prose_uses_the_current_legend_vocabulary(figures_md, caps):
     """Final R3: the role table and the prose use the legends' words (style.LABELS: 'within rounding bound of zero', 'NN density',
     automatic differentiation), not the retired 'quote precision', 'autodiff' or 'h*' (these survive only in the quoted old text of
@@ -1945,6 +2172,7 @@ def test_figures_md_prose_uses_the_current_legend_vocabulary(figures_md, caps):
         assert "autodiff" not in text and "quote precision" not in text
 
 
+@pytest.mark.archive
 def test_r3_generator_tables_and_calcs():
     """The bracket table is read from data/bsbench.json, the hatch table from the renderers' syntax trees, the calcs from the arrays."""
     ctx = MF.Ctx()
@@ -1966,12 +2194,13 @@ def test_r3_generator_tables_and_calcs():
         MF.fill("{{calc:nope}}", ctx)
 
 
+@pytest.mark.archive
 def test_renderer_labels_match_the_figures_md_statements():
     """The R3 appearance statements of FIGURES.md section 4 (legends) rest on constants of the render modules (read as syntax trees)."""
     ctx = MF.Ctx()
     c = lambda key, name: MF._renderer_constant(ctx, key, name)                    # noqa: E731
     assert c("extraction_check", "LABEL_GRID_MIN") == "Grid minimum"
-    assert c("ivsmile", "LABEL_REC").startswith("calls reconstructed from NN density") and c("ivsmile", "LABEL_DENS_NN").startswith("reconstructed")
+    assert c("ivsmile", "LABEL_REC").startswith("implied volatility from density-reconstructed calls") and c("ivsmile", "LABEL_DENS_NN").startswith("reconstructed")
     assert "price below discounted intrinsic value" in c("ivsmile", "LABEL_UNDEFINED")
     assert "s.e." in c("selfconsistency", "LABEL_BAND_SE") and "s.d." in c("selfconsistency", "LABEL_BAND_SD_STRIP")      # the strip legend names both bands
     assert c("bsbench", "DIGITAL_LABEL") == "NN (digital identity)"
@@ -1983,6 +2212,7 @@ def test_renderer_labels_match_the_figures_md_statements():
             assert "recovered" not in m.group(2).lower(), (key, m.group(1))
 
 
+@pytest.mark.archive
 def test_generator_rejects_unresolved_placeholders(tmp_path):
     ctx = MF.Ctx()
     with pytest.raises(ValueError, match="unresolved placeholders"):
@@ -1990,10 +2220,12 @@ def test_generator_rejects_unresolved_placeholders(tmp_path):
     assert MF.fill("{{PFTauC}} / {{words:Dax}}", ctx).startswith("0.373 / ")
 
 
+@pytest.mark.archive
 def test_figures_md_is_deterministic():
     assert MF.build() == MF.build()
 
 
+@pytest.mark.archive
 def test_no_training_calls_in_the_new_modules():
     from paper_figures import prov
     assert prov.static_no_training_guard() == []
@@ -2003,6 +2235,710 @@ def test_no_training_calls_in_the_new_modules():
         assert "import tensorflow" not in text and "import keras" not in text
 
 
+@pytest.mark.archive
 def test_render_stays_tensorflow_free_with_the_new_modules():
     from paper_figures import prov
     assert prov.assert_render_tf_free()["tensorflow_imported"] is False
+
+
+
+# ========================================================== correction pass v2: unit mass, "adopted", the evidence structure ====
+SDA = os.path.dirname(M.PF)
+DECK_TEX = os.path.join(SDA, "presentation", "journal_forward_density.tex")
+DERIVATION_MD = os.path.join(SDA, "docs", "EXP_K_ANSATZ_AND_FORWARD_DENSITY_DERIVATION.md")
+DENSITY_README = os.path.join(SDA, "density_validation", "README.md")
+
+
+def _squash(s):
+    """No white space at all: a sentence is compared across line wraps and LaTeX spacing."""
+    return re.sub(r"\s+", "", s)
+
+
+def _deck_plain(tex):
+    """The deck's LaTeX with the highlights and the few macros of the canonical sentence turned into plain text."""
+    s = re.sub(r"\\gold\{([^{}]*)\}", r"\1", tex)
+    for a, b in (("\\exp_k", "exp_k"), ("\\to", "\u2192"), ("\\infty", "\u221e"), ("--", "\u2013"), ("$", "")):
+        s = s.replace(a, b)
+    return s
+
+
+@pytest.mark.archive
+def test_canonical_unit_mass_sentence_is_in_the_figures_template(nums):
+    """Archive-safe half of the unit-mass check: FIGURES.template.md carries the canonical sentence once, verbatim, and its numbers
+    are the retained-mass macros of Figure A2 (the sentence is literal text so that the deck, the note and the template agree)."""
+    tpl = open(TEMPLATE, encoding="utf-8").read()
+    assert tpl.count(CANONICAL_UNIT_MASS) == 1
+    lo, hi = nums["PFExtMassMin"]["plain"], nums["PFExtMassMax"]["plain"]
+    assert f"{lo}\u2013{hi} of the density mass is retained." in CANONICAL_UNIT_MASS
+    prose = _prose_without_old_claims(tpl)                         # outside the quoted old text of sections 6 and 8
+    assert "hold by construction" not in prose and "unit mass hold" not in prose
+    assert "fixes C<sub>NN</sub>(0, \u03c4) = S<sub>0</sub> at every maturity" not in prose
+    # the canonical sentence separates what the ansatz fixes from what it does not: the far-tail slope and C(K) -> 0 are not claimed
+    assert "which the ansatz does not enforce on its own" in CANONICAL_UNIT_MASS
+    assert "also does not enforce C(K) \u2192 0 as K \u2192 \u221e" in CANONICAL_UNIT_MASS
+
+
+def test_canonical_unit_mass_sentence_is_in_the_deck_the_derivation_note_and_the_readme():
+    """Repository-only half (the deck, the note and the README are not part of the figure archive)."""
+    for path in (DECK_TEX, DERIVATION_MD, DENSITY_README):
+        if not os.path.isfile(path):
+            pytest.skip(f"{os.path.relpath(path, SDA)} is not part of this tree (repository-only check)")
+    deck_raw = open(DECK_TEX, encoding="utf-8").read()
+    deck = _deck_plain(deck_raw)
+    note = open(DERIVATION_MD, encoding="utf-8").read()
+    readme = open(DENSITY_README, encoding="utf-8").read()
+    canon = _squash(CANONICAL_UNIT_MASS)
+    assert canon in _squash(deck)                                             # the mechanism frame (LaTeX math, normalised)
+    assert _squash(deck).count(canon) == 1
+    assert _squash(note).count(canon) == 3                                    # roadmap, Section 5 and Section 8
+    assert _squash(readme).count(canon) == 2                                  # "Does NOT establish" 3 and "Claims to revise" 6
+    # the retired claims are gone from all three
+    for old in ("unit mass hold", "not as a fitted property", "trade away"):
+        assert old not in deck, old
+    for old in ("unit mass is a corollary", "exactly what makes", "(D.15)", "separately-bounded", "honestly small far-tail truncation"):
+        assert old not in note, old
+    assert "fixes C(0) = S0 and unit mass" not in readme
+    # the deck keeps the "NN density" name only (no gloss anywhere in the deck source)
+    assert "price-curvature" not in deck_raw
+
+
+def test_derivation_note_correction_pass_v2():
+    """Repository-only: Sections 3, 5, 6, 7 and 8 of the derivation document after correction pass v2."""
+    if not os.path.isfile(DERIVATION_MD):
+        pytest.skip("derivation document is not part of this tree (repository-only check)")
+    flat = norm(open(DERIVATION_MD, encoding="utf-8").read())
+    for gone in ("Three independent checks", "three independent", "independent validations", "direct, quantitative readout",
+                 "similar order of magnitude", "quoted to 0.001", "Appendix D", "(3.9)\u2013(3.10)", "three validation checks",
+                 "Unit mass is a corollary of the slope fix, not a separate check"):
+        assert gone not in flat, gone
+    # Section 3: the cites of WSPG25's ansatz are explicit; the note's own exp_k equations are (D.8)-(D.10)
+    assert flat.count("WSPG25's (3.9)") == 3 and "\\tag{D.8}" in flat and "\\tag{D.9}" in flat and "\\tag{D.10}" in flat
+    # Section 5: the new heading, the identity (D.14) is kept, (D.15) is gone
+    assert "## 5. Unit mass: the left-boundary slope is fixed; the far-tail slope is not enforced by the ansatz" in flat
+    assert "\\tag{D.14}" in flat and "\\tag{D.15}" not in flat
+    # Section 6: "reported", and the dictated 36-of-207 sentence is untouched
+    assert "the prices are reported to 0.001 index point and the quoted price curve is piecewise linear" in flat
+    assert ("36 of 207 interior raw-FD estimates are slightly negative, but none exceeds the bound induced by quoted-price precision") in flat
+    # Section 7: the evidence structure, the day count, 7.2 and 7.3 (no Figure 5 numbers in 7.3)
+    assert "**Evidence structure.** Figure 1: raw finite differences are unsuitable on the quotes." in flat
+    for item in ("Figure 2: internal price\u2013volatility consistency.", "Figure 4: economic interpretation against Black\u2013Scholes.",
+                 "Figure 5: qualitative comparison of realised and implied asymmetry.", "Figure A1: controlled synthetic robustness to noise.",
+                 "Figure A2: derivative-extraction check."):
+        assert item in flat, item
+    assert "Maturities \u03c4 are ACT/365 year fractions (calendar days divided by 365)" in flat
+    assert "365.25-day year instead; that rule gives the same longest expiry, 21 June 2002." in flat
+    assert flat.count("ACT/365") == 1                                         # stated once, in place
+    assert ("The discrepancy between the NN density (price-curvature density) and the simulated local-volatility law measures their "
+            "aggregate numerical disagreement. It contains residual price\u2013volatility inconsistency, Monte Carlo sampling error, "
+            "time-discretization error and density-processing effects; it is not a direct measurement of the Dupire residual alone.") in flat
+    assert flat.count("price-curvature") == 1 and flat.index("NN density") == flat.index("NN density (price-curvature density)")
+    s73 = flat.split("### 7.3")[1].split("## 8.")[0]
+    assert ("Both distributions exhibit negative asymmetry, but their detailed shapes and skewness magnitudes differ and depend on the "
+            "realised observation window. The comparison is qualitative only") in s73
+    assert "Figure S1, the planned supplementary figure" in s73 and "sensitivity result" in s73
+    # Section 7.3 stays free of numerical values: only the exact figure labels (Figure 1-5, S1, A1, A2), the equation labels it cites
+    # ((D.12), (D.19) and WSPG25's (1.1)) and the math may carry digits; any other digit fails
+    s73_text = re.sub(r"\$\$.*?\$\$|\$[^$]*\$", "", s73)
+    s73_text = re.sub(r"\((?:D\.12|D\.19|1\.1)\)", "", s73_text)
+    s73_text = re.sub(r"Figures? (?:[1-5]|S1|A1|A2)\b", "", s73_text)
+    assert not re.search(r"\d", s73_text), s73_text
+    # Section 8 follows Section 7
+    s8 = flat.split("## 8. Summary")[1]
+    assert "three independent ways" not in s8 and "(Figure 5, with Figure S1 as a sensitivity result on the realised window)" in s8
+    assert "(Figure A1)" in s8 and "(Figure A2)" in s8 and "none of it is a validation against a known density on market data" in s8
+
+
+@pytest.mark.archive
+def test_figure_4_footnote_wording_is_adopted_everywhere_it_is_pinned(src):
+    """captions.tex, the data JSON and the extractor say "adopted"; "predefined" is not in the caption source at all."""
+    assert "predefined" not in src and "within the adopted \\PFBsbMargin-point support margin." in norm(src)
+    ext = os.path.join(M.PF, "extract", "bsbench.py")
+    assert "predefined" not in open(ext, encoding="utf-8").read()                # worker X2's extractor wording (figure agent)
+
+
+@pytest.mark.archive
+def test_figures_md_correction_pass_v2_wording_items(figures_md):
+    """Phase A rows of correction pass v2 in sections 6 and 8 (the Figure 5 / S1 rows are added later: only lower bounds here)."""
+    s6 = figures_md.split("## 6. Old claims")[1].split("## 7.")[0].split("### Correction pass v2")[1]
+    items = [ln for ln in s6.splitlines() if ln.startswith("- **[v2]**")]
+    assert len(items) >= 8
+    text = " ".join(items)
+    for needle in ('"within the adopted 250-point support margin"', '"implied volatility from density-reconstructed calls"',
+                   "the one canonical sentence, verbatim in each place", "WSPG25's (3.9)", '"reported to 0.001 index point"',
+                   '"Three independent checks"', "ACT/365", "21 June 2002", "the one gloss of the name in any caption"):
+        assert needle in text, needle
+    s8 = figures_md.split("## 8. Referee findings")[1].split("### Correction pass v2")[1]
+    assert "| # | Finding | Resolution | Where |" in s8
+    rows = [ln for ln in s8.splitlines() if re.match(r"\| v2-\d+ \|", ln)]
+    assert [int(re.match(r"\| v2-(\d+) \|", ln).group(1)) for ln in rows][:14] == list(range(1, 15))
+    assert all(ln.count("|") == 5 for ln in rows)                              # four columns each
+    body = " ".join(rows)
+    for needle in ("The canonical sentence, verbatim", "within the adopted 250-point support margin",
+                   "implied volatility from density-reconstructed calls", "WSPG25's (3.9)", "reported to 0.001 index point",
+                   "not a direct measurement of the Dupire residual alone", "ACT/365", "parenthetical gloss of the name"):
+        assert needle in body, needle
+    assert "{{" not in s8 and "[[" not in s8
+    # no price-curvature anywhere in the FIGURES prose or the closure table (the Figure 2 caption's blockquote is the one use)
+    assert "price-curvature" not in "\n".join(ln for ln in figures_md.splitlines() if not ln.startswith(">"))
+
+
+
+# ================================================== correction pass v2: Figure 5 (aligned window), Figure S1, quartile statistic ====
+def _aligned_json():
+    with open(os.path.join(M.DATA_DIR, "realised_aligned.json"), "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@pytest.mark.archive
+def test_quartile_clause_of_the_figure_5_caption_follows_the_data_and_quotes_no_quartile_number(caps, metas, nums):
+    """Cold read 3: the clause 'near zero for the realised curve and larger in magnitude for the implied curves' holds only while both realised
+    quartile skewnesses are below 0.05 in magnitude and at most half as large as the smallest implied one; the caption quotes no quartile number
+    and does not call the realised value negative (the earlier 'also negative for both curves, but with magnitudes that differ' is withdrawn)."""
+    al = _aligned_json()["aligned"]
+    q_real = [al["model_rate"]["bowley_quartile"], al["original_rate"]["bowley_quartile"]]
+    q_imp = [p["bowley_quartile_clipped"] for p in metas["realised"]["per_tau"]]
+    near_zero = max(abs(q) for q in q_real) < 0.05
+    differ = max(abs(q) for q in q_real) <= 0.5 * min(abs(q) for q in q_imp)
+    assert near_zero and differ                         # measured: -0.021 and -0.018 realised against -0.063 ... -0.084 implied
+    text = caps["realised"]
+    clause = "The 25/50/75 quartile form is near zero for the realised curve and larger in magnitude for the implied curves"
+    assert (clause in text) == (near_zero and differ)
+    assert "also negative" not in text and "negative for both" not in text and "magnitudes that differ" not in text
+    quartile_sentence = next(part for part in re.split(r"(?<=[.;])\s+", text) if "25/50/75" in part)
+    assert "negative" not in quartile_sentence          # the realised value is not called negative
+    names = ["PFRealisedMainQuartileModel", "PFRealisedMainQuartileOrig", "PFXRealisedQuartileImpliedLo", "PFXRealisedQuartileImpliedHi",
+             "PFRealisedExtQuartileOrig"] + [f"PFXRealisedQuartileImplied{w}" for w in ("One", "Two", "Three", "Four", "Five")]
+    for name in names:                                  # no quartile number, in any of its printed forms, in the caption
+        assert nums[name]["plain"] not in text, name
+    assert re.findall(r"25/50/75", text) == ["25/50/75"]                     # named once, as the statistic
+    # the caption's own statistic: the 5/50/95% quantile skewness of the aligned window at the model rate, from the data
+    assert al["model_rate"]["qskew"] < 0 and f"realised {nums['PFRealisedMainQskewModel']['plain']}," in text
+    assert nums["PFRealisedMainQskewModel"]["plain"] == "−0.29" and round(al["model_rate"]["qskew"], 2) == -0.29
+
+
+@pytest.mark.archive
+def test_the_word_bowley_is_in_no_caption_and_no_template_prose(caps, src):
+    """The macros whose names carry the older name of the quartile statistic are never used in the captions or in the template prose; the
+    aliases (caption_extras.py) are."""
+    for key, text in caps.items():
+        assert "bowley" not in text.lower(), key
+    assert "bowley" not in src.lower()                                        # captions.tex (the macro names are not used there)
+    tpl = open(TEMPLATE, encoding="utf-8").read()
+    prose = _prose_without_old_claims(tpl)                                    # outside the quoted old text of sections 6 and 8
+    assert "bowley" not in prose.lower()
+    assert not re.search(r"\{\{PF\w*Bowley\w*\}\}", tpl)                      # no placeholder with the name, anywhere in the template
+    assert "PFXRealisedQuartileImpliedLo" in tpl and "PFXRealisedQuartileImpliedHi" in tpl
+    ctx = MF.Ctx()
+    for name in ("real", "tab5"):
+        assert "bowley" not in MF.TABLES[name](ctx).lower(), name
+
+
+@pytest.mark.archive
+def test_quartile_aliases_equal_their_registry_targets(nums):
+    """caption_extras.EXTRAS aliases: same data path and format as the registry macro they mirror, so the values cannot differ."""
+    words = ("One", "Two", "Three", "Four", "Five")
+    pairs = {"PFXRealisedQuartileImpliedLo": "PFRealisedQuartileBowleyImpliedLo", "PFXRealisedQuartileImpliedHi": "PFRealisedQuartileBowleyImpliedHi",
+             **{f"PFXRealisedQuartileImplied{w}": f"PFRealisedQuartileBowleyImplied{w}" for w in words}}
+    assert len(pairs) == 7
+    for alias, target in pairs.items():
+        assert alias in nums and target in nums and alias != target
+        assert nums[alias]["plain"] == nums[target]["plain"] and nums[alias]["value"] == nums[target]["value"], alias
+        assert nums[alias]["source"] == nums[target]["source"] == "realised"
+    assert [nums[k]["plain"] for k in ("PFXRealisedQuartileImpliedLo", "PFXRealisedQuartileImpliedHi")] == ["−0.08", "−0.06"]
+    # each alias is defined once, in caption_extras.py (the registry macros stay in pfnumbers/realised.py)
+    defined = [e["macro"] for e in X.EXTRAS if e["macro"].startswith("PFXRealisedQuartileImplied")]
+    assert sorted(defined) == sorted(pairs) and len(defined) == len(set(defined))
+
+
+@pytest.mark.archive
+def test_the_s1_caption_macro_resolves(caps, nums, src):
+    """\\PFcapRealExt: defined once in captions.tex, expanded like the other captions, labelled fig:realext (Figure S1, a number from the
+    manifest), within the word budget, and every number in it is a macro."""
+    raw = C.read_captions()
+    assert "PFcapRealExt" in raw and C.CAPTION_MACROS["realised_extended"] == ("PFcapRealExt", "fig:realext", None)
+    assert C.LABELS["fig:realext"] == "realised_extended" and C.expand(r"Figure~\ref{fig:realext}", nums) == "Figure S1"
+    assert M.figure("realised_extended")["number"] == "S1" == M.SUPPLEMENTARY[0]["number"]
+    assert M.SUPPLEMENTARY[0]["out_stem"] == "F5S_realised_extended_window" and M.SUPPLEMENTARY[0]["placement"] == "supplementary"
+    assert src.count("\\newcommand{\\PFcapRealExt}") == 1
+    text = caps["realised_extended"]
+    tokens, words = C.word_counts(text)
+    assert 70 <= tokens <= 225 and 70 <= words <= 225
+    used = set(re.findall(r"\\(PF[A-Za-z]+)", raw["PFcapRealExt"]))
+    assert {"PFXRealisedStart", "PFXRealisedEnd", "PFRealisedN", "PFRealisedExtMonthsPast", "PFRealisedRatePct", "PFRealisedExtQskewOrig",
+            "PFRealisedMainQskewOrig", "PFRealisedMainQskewModel", "PFRealisedModelRatePct", "PFRealisedExtQskewModel"} <= used <= set(nums)
+    al = _aligned_json()
+    # the three skewness values and the two rates of the S1 caption are the data's, at the rates the caption states in words
+    assert round(al["full"]["original_rate"]["qskew"], 2) == -0.55 and al["full"]["original_rate"]["rate_pct"] == 4.5
+    assert round(al["aligned"]["original_rate"]["qskew"], 2) == -0.27 and round(al["aligned"]["model_rate"]["qskew"], 2) == -0.29
+    assert al["aligned"]["model_rate"]["rate_pct"] == 4.0 and al["full"]["n"] == 316 and al["full"]["months_past_expiry"] == 4.4
+    assert "against −0.27 for the aligned window at the same 4.5% rate (−0.29 in Figure 5 at 4.0%); at 4.0% the full-window value is −0.56" in text
+    assert round(al["full"]["model_rate"]["qskew"], 2) == -0.56 and al["full"]["model_rate"]["rate_pct"] == 4.0
+    assert not re.search(r"effective sample size|autocorrelation", text)           # the S1 caption quotes no autocorrelation or sample size
+
+
+@pytest.mark.archive
+def test_figure_s1_section_labels_the_lag_one_value_and_quotes_no_effective_sample_size(figures_md):
+    s1 = figures_md.split("### Figure S1:")[1].split("## 3. Regeneration")[0]
+    assert "pairwise Pearson correlation of consecutive standardised closes" in s1 and "0.99" in s1
+    assert "effective sample size" not in s1.lower() and "n_eff" not in s1 and "standard sample autocorrelation" not in s1
+    assert "sensitivity result, not the main comparison" in s1 and "Bowley" not in s1 and "price-curvature" not in s1
+    f5 = figures_md.split("### Figure 5:")[1].split("### Figure A1:")[0]
+    for needle in ("0.97", "0.94", "3.6", "6.6", "pairwise Pearson", "standard sample autocorrelation (Box–Jenkins form, biased denominator)"):
+        assert needle in f5, needle
+
+
+# ========================== second cold read of the final booklet: Table 5, the notation of Figure 1, the maturity of Figure 3, the rate of S1 ====
+@pytest.mark.archive
+def test_figure_5_and_s1_captions_cite_table_5_and_no_file(caps, src):
+    """Finding 2: the Figure 5 caption cites Table 5 (printed in the booklet and the deck), not "the FIGURES.md supporting table"; the S1
+    caption cites it for its 4.0% value; no caption names a file or a "supporting table"."""
+    raw = C.read_captions()
+    assert "its values are in Table~\\ref{tab:real}." in raw["PFcapReal"] and "(Table~\\ref{tab:real})" in raw["PFcapRealExt"]
+    assert "its values are in Table 5." in caps["realised"] and "(Table 5)" in caps["realised_extended"]
+    for key, text in caps.items():
+        assert "FIGURES.md" not in text and "supporting table" not in text, key
+    assert "FIGURES.md" not in src and "supporting table" not in src
+    assert C.expand(r"Table~\ref{tab:real}", {}) == "Table 5"
+    with pytest.raises(ValueError, match="unknown label"):
+        C.expand(r"Table~\ref{tab:other}", {})
+
+
+@pytest.mark.archive
+def test_s1_caption_states_the_rate_and_the_4_0_percent_value(caps, nums):
+    """Finding 5 (cold read 3: "the earlier version of this figure", not "the original analysis"): S1 differs from Figure 5 in the window AND the
+    rate; the caption states 4.5% (the rate of the earlier version of this figure) and the model's 4.0%, keeps the
+    same-rate comparison (full window against aligned window, both at 4.5%) and gives the full-window value at 4.0% (also in Table 5)."""
+    s1 = caps["realised_extended"]
+    assert "Discounted at 4.5%, the rate of the earlier version of this figure; Figure 5 uses the model rate, 4.0%." in s1
+    assert "the original analysis" not in s1
+    assert s1.count("4.5%") >= 2 and s1.count("4.0%") >= 2
+    assert nums["PFRealisedExtQskewModel"]["plain"] == "−0.56" and nums["PFRealisedExtQskewOrig"]["plain"] == "−0.55"
+    assert "at 4.0% the full-window value is −0.56 (Table 5)" in s1
+    assert "−0.55 here, against −0.27 for the aligned window at the same 4.5% rate" in s1             # the same-rate comparison is kept
+    al = _aligned_json()
+    assert al["full"]["model_rate"]["rate_pct"] == 4.0 and al["full"]["original_rate"]["rate_pct"] == 4.5
+    assert round(al["full"]["model_rate"]["qskew"], 2) == -0.56 and round(al["full"]["original_rate"]["qskew"], 2) == -0.55
+    assert round(al["aligned"]["original_rate"]["qskew"], 2) == -0.27 and round(al["aligned"]["model_rate"]["qskew"], 2) == -0.29
+    rows = {r[0]: r[1] for r in C.table_rows(nums)}                                                      # ... and Table 5 gives the 4.0% value
+    assert rows["quantile (5/50/95) skewness, 4.0%"] == "−0.56" and rows["quantile (5/50/95) skewness, 4.5%"] == "−0.55"
+
+
+@pytest.mark.archive
+def test_figure_1_caption_defines_the_notation_and_the_source(caps, nums, metas):
+    """Findings 1 and 10 (cold read 3: F_T and T = τ): S₀, r, T = τ and the forward F_T = S₀e^{rT} are defined in the Figure 1 caption, with the values of the data, and the
+    prices are called reported prices of undocumented source."""
+    d = caps["dax_rawfd"]
+    assert (nums["PFSpot"]["plain"], nums["PFRate"]["plain"]) == ("5752.51", "0.04")
+    assert metas["dax_rawfd"]["S0"] == M.S0 == 5752.51 and metas["dax_rawfd"]["r"] == M.R == 0.04
+    assert "S₀ = 5752.51, r = 0.04; T = τ, the time to expiry in years; forward F_T = S₀e^(rT)" in d and "F_τ" not in d
+    assert d.count("(source not documented in the data)") == 1 and "reported prices (source not documented in the data)" in d
+    assert d.index("S₀ = 5752.51") < d.index("τ = 0.373") < d.index("(a)") < d.index("(source not documented in the data)") < d.index("(b)")
+    assert "market quotes" not in d.lower()
+    assert "F_T" in caps["bsbench"] and caps["bsbench"].count("T = τ") == 1             # Figure 4 writes F_T for the forward at T = τ
+
+
+@pytest.mark.archive
+def test_figure_3_caption_states_the_maturity_of_the_k_ranges(caps, nums, metas):
+    """Finding 9: "below K ≈ 3400" is the τ = 0.123 range; the τ = 0.373 range 540–1990 is that of Figure 1."""
+    iv = caps["ivsmile"]
+    assert "below K ≈ 3400 at τ = 0.123 (at τ = 0.373, K ≈ 540–1990; Figure 1)" in iv and "here below" not in iv      # cold read 3
+    sa = metas["ivsmile"]["static_arbitrage"]["per_tau"]
+    assert sa[0]["K_neg_hi_r100"] == 3400 == nums["PFIvsArbKhiA"]["value"]                      # τ = 0.123
+    assert (sa[2]["K_neg_lo_r10"], sa[2]["K_neg_hi_r10"]) == (540.0, 1990.0)                     # τ = 0.373
+    assert (nums["PFIvsArbKloC"]["value"], nums["PFIvsArbKhiC"]["value"]) == (540.0, 1990.0)
+    assert "(K ≈ 540–1990 at τ = 0.373;" in caps["dax_rawfd"]                                    # the same range in the Figure 1 caption
+    assert VERBATIM_IVS in iv                                                                    # the verbatim sentence is untouched
+
+
+@pytest.mark.archive
+def test_figure_4_caption_says_the_nn_is_just_below_the_0603_bracket(caps, nums, metas):
+    """Finding 6: "the NN lies within 0.2 percentage points of them, just below the τ = 0.603 bracket", the footnote verbatim."""
+    bs = caps["bsbench"]
+    assert "the NN lies within 0.2 percentage points of them, just below the τ = 0.603 bracket." in bs
+    q = metas["bsbench"]["quote_bracket_summary"]
+    b = [p["quote_bracket"] for p in metas["bsbench"]["per_tau"]]
+    assert q["nn_within_bracket_tol_pp_tau"] == 0.603 and b[3]["nn_inside"] is False and b[3]["nn_minus_lo_pp"] < 0
+    assert nums["PFXBsbNnOutD"]["plain"] == "0.17" and nums["PFBsbNnOutMaxPp"]["plain"] == "0.2"
+    assert nums["PFBsbNnOutMaxPp"]["bound"] == "upper" and 0.1 < b[3]["nn_outside_pp"] <= nums["PFBsbNnOutMaxPp"]["value"]
+    assert "\u2020" + VERBATIM_FOOTNOTE in bs and bs.endswith("within the adopted 250-point support margin.")
+
+
+@pytest.mark.archive
+def test_every_caption_is_within_225_tokens(caps, nums):
+    """The eight captions, in whitespace tokens and in tokens with a letter or digit; the caption of Table 5 is shorter still."""
+    assert len(caps) == 8
+    for key, text in caps.items():
+        tokens, words = C.word_counts(text)
+        assert tokens <= 225 and words <= 225, (key, tokens, words)
+    assert C.word_counts(C.table_caption(nums))[0] <= 100
+
+
+@pytest.mark.archive
+def test_table_5_macros_resolve_and_every_entry_is_a_macro(nums, metas):
+    """Table 5 (table5.tex, one source for the booklet, the deck and FIGURES.md): every macro it uses is defined, no entry is typed by hand, every
+    skewness row names its statistic (quantile 5/50/95 or quartile 25/50/75, never both), and the values are the data's."""
+    macros = C.read_table_macros()
+    assert sorted(macros) == ["PFtabReal", "PFtabRealCaption"]
+    used = set(re.findall(r"\\(PF[A-Za-z]+)", macros["PFtabReal"] + macros["PFtabRealCaption"]))
+    assert len(used) >= 30 and used <= set(nums), sorted(used - set(nums))
+    bare = re.sub(r"\\PF[A-Za-z]+|\\ref\{[^}]*\}|\\multicolumn\{\d+\}|\*\{5\}|\(5/50/95\)|\(25/50/75\)|AR\(1\)|lag-1", "", macros["PFtabReal"])
+    assert re.findall(r"\d", bare) == [], bare                                                      # every entry is a macro
+    assert not re.search(r"bowley", macros["PFtabReal"] + macros["PFtabRealCaption"], flags=re.IGNORECASE)    # the aliases, not the old names
+    v = lambda name: nums[name]["plain"]                                                            # noqa: E731
+    pad = lambda *cells: list(cells) + [""] * (6 - len(cells))                                      # noqa: E731
+    words = ("One", "Two", "Three", "Four", "Five")
+    rows = C.table_rows(nums)
+    assert rows == [
+        pad("Realised path (P), Figure 5: aligned window, to the longest expiry, discounted at 4.0%"),
+        pad("statistic", "value", "second value"),                                                  # cold read 3: a column-header row in each realised block
+        pad("closes", v("PFRealisedMainN")),
+        pad("first close, last close", v("PFRealisedMainStart"), v("PFRealisedMainExpiry")),
+        pad("quantile (5/50/95) skewness", v("PFRealisedMainQskewModel")),
+        pad("quartile (25/50/75) skewness", v("PFRealisedMainQuartileModel")),
+        pad("lag-1 autocorrelation: pairwise Pearson, standard estimator", v("PFRealisedMainLagOne"), v("PFRealisedMainLagOneAcf")),
+        pad("AR(1) effective n: pairwise Pearson, standard estimator", v("PFRealisedMainNEff"), v("PFRealisedMainNEffAcf")),
+        pad("fall: peak to trough, start to end", v("PFRealisedMainFallPct") + "%", v("PFRealisedMainEndFallPct") + "%"),
+        pad("Implied (Q), Figures 5 and S1: the five NN densities"),
+        pad("maturity τ (years)", *[v(f"PFTau{L}") for L in "ABCDE"]),
+        pad("quantile (5/50/95) skewness", *[v(f"PFRealisedQskewImplied{w}") for w in words]),
+        pad("quartile (25/50/75) skewness", *[v(f"PFXRealisedQuartileImplied{w}") for w in words]),
+        pad("Realised path (P), Figure S1: full window, discounted at 4.5% unless stated"),
+        pad("statistic", "value", "second value"),
+        pad("closes", v("PFRealisedN")),
+        pad("first close, last close", v("PFXRealisedStart"), v("PFXRealisedEnd")),
+        pad("months after the longest expiry", v("PFRealisedExtMonthsPast")),
+        pad("quantile (5/50/95) skewness, 4.5%", v("PFRealisedExtQskewOrig")),
+        pad("quantile (5/50/95) skewness, 4.0%", v("PFRealisedExtQskewModel")),
+        pad("quartile (25/50/75) skewness, 4.5%", v("PFRealisedExtQuartileOrig")),
+        pad("lag-1 autocorrelation, pairwise Pearson, 4.5%", v("PFRealisedExtLagOne")),
+        pad("quantile (5/50/95) skewness, aligned window of Figure 5, 4.5%", v("PFRealisedMainQskewOrig")),
+    ]
+    for r in rows:                                                                                  # one statistic per row, named
+        if "skewness" in r[0]:
+            assert ("quantile (5/50/95) skewness" in r[0]) != ("quartile (25/50/75) skewness" in r[0]), r[0]
+    # the labelled statistic is the one the macro reads (the quartile of a curve is the smaller in magnitude) and the values are the data's
+    per_tau = metas["realised"]["per_tau"]
+    for j, w in enumerate(words):
+        assert nums[f"PFRealisedQskewImplied{w}"]["value"] == per_tau[j]["qskew_clipped"]
+        assert nums[f"PFXRealisedQuartileImplied{w}"]["value"] == per_tau[j]["bowley_quartile_clipped"]
+        assert abs(per_tau[j]["bowley_quartile_clipped"]) < abs(per_tau[j]["qskew_clipped"])
+    al = _aligned_json()
+    assert al["aligned"]["end"] == al["aligned"]["expiry_date"] == "2002-06-21" and al["aligned"]["start"] == "2001-08-07"      # "last close" is the expiry
+    assert al["full"]["start"] == "2001-08-07" and al["full"]["end"] == "2002-11-01" and (al["aligned"]["n"], al["full"]["n"]) == (221, 316)
+    m, f4, f45 = al["aligned"]["model_rate"], al["full"]["model_rate"], al["full"]["original_rate"]
+    assert (round(m["qskew"], 2), round(m["bowley_quartile"], 2), round(m["lag1_autocorr"], 2), round(m["lag1_acf_standard"], 2),
+            round(m["n_eff_ar1"], 1), round(m["n_eff_acf"], 1)) == (-0.29, -0.02, 0.97, 0.94, 3.6, 6.6)
+    assert (round(al["aligned"]["fall_peak_to_trough_pct"]), round(al["aligned"]["fall_start_to_end_pct"])) == (34, 26)
+    assert (round(f45["qskew"], 2), round(f4["qskew"], 2), round(f45["bowley_quartile"], 2), round(f45["lag1_autocorr"], 2),
+            al["full"]["months_past_expiry"]) == (-0.55, -0.56, -0.48, 0.99, 4.4)
+    assert round(al["aligned"]["original_rate"]["qskew"], 2) == -0.27
+
+
+@pytest.mark.archive
+def test_table_reader_refuses_what_it_does_not_know(tmp_path, nums):
+    """The Markdown reader of table5.tex is as strict as the caption expander: an undefined macro, an unknown command or text after a multicolumn
+    cell is an error."""
+    def table(body):
+        f = tmp_path / "t.tex"
+        f.write_text("\\newcommand{\\PFtabReal}{\\begin{tabular}{@{}lr@{}}\n" + body + "\n\\end{tabular}}\n\\newcommand{\\PFtabRealCaption}{c}\n")
+        return str(f)
+    assert C.table_rows(nums, path=table("a & \\PFTauA\\\\\n\\multicolumn{2}{l}{title}\\\\")) == [["a", "0.123"], ["title", ""]]
+    with pytest.raises(ValueError, match="undefined number macro"):
+        C.table_rows(nums, path=table("a & \\PFNoSuchMacro\\\\"))
+    with pytest.raises(ValueError, match="unknown math command"):
+        C.table_rows(nums, path=table("a & $\\frobnicate$\\\\"))
+    with pytest.raises(ValueError, match="text after a multicolumn"):
+        C.table_rows(nums, path=table("\\multicolumn{2}{l}{title} stray\\\\"))
+
+
+@pytest.mark.archive
+def test_phrase_sweep_of_captions_booklet_table_and_template(caps, src):
+    """'FIGURES.md', 'predefined' and 'Bowley' are in no caption, in the booklet or in Table 5; 'price-curvature' is only in the Figure 2 caption
+    source (and in Section 7.2 of the derivation note, checked with the other repository-only files); the template prose has neither
+    'Bowley' nor 'price-curvature' (the quoted old text of sections 6 and 8 does; 'predefined' is disclosed in section 4 on purpose)."""
+    booklet, table = (open(p, encoding="utf-8").read() for p in (BOOKLET_TEX, TABLE_TEX))
+    for name, text in [("captions.tex", src), ("booklet.tex", booklet), ("table5.tex", table), *caps.items()]:
+        low = text.lower()
+        assert "FIGURES.md" not in text and "predefined" not in low and "bowley" not in low, name
+    assert src.count("price-curvature") == 1 and "price-curvature" in C.read_captions()["PFcapSelf"]
+    assert "price-curvature" not in booklet and "price-curvature" not in table
+    prose = _prose_without_old_claims(open(TEMPLATE, encoding="utf-8").read())
+    assert "bowley" not in prose.lower() and "price-curvature" not in prose
+
+
+@pytest.mark.archive
+def test_figures_md_table_5_is_the_latex_table_and_the_notes_follow_the_second_cold_read(figures_md, nums):
+    """FIGURES.md: Table 5 generated from table5.tex into the Figure 5 section, the notes of the second cold read in the figure sections, the two
+    section 7 follow-ups and the section 8 group with one row per finding."""
+    sec = lambda a, b: figures_md.split(a)[1].split(b)[0]                          # noqa: E731
+    f1, f2, f3 = sec("### Figure 1:", "### Figure 2:"), sec("### Figure 2:", "### Figure 3:"), sec("### Figure 3:", "### Figure 4:")
+    f4, f5, s1 = sec("### Figure 4:", "### Figure 5:"), sec("### Figure 5:", "### Figure A1:"), sec("### Figure S1:", "## 3. Regeneration")
+    # the generator reads the cells of table5.tex: three blocks, the same rows, the title of each block in bold
+    ctx = MF.Ctx()
+    md = MF.table_tab5(ctx)
+    assert md in figures_md and md.count("\n**") == 3 and md.startswith("**Table 5.** Values behind Figures 5 and S1.")
+    assert [r[0] for r in C.table_rows(nums, markdown=True) if r[0] and not any(r[1:])] == [
+        "Realised path (P), Figure 5: aligned window, to the longest expiry, discounted at 4.0%",
+        "Implied (Q), Figures 5 and S1: the five NN densities",
+        "Realised path (P), Figure S1: full window, discounted at 4.5% unless stated"]
+    assert "**Table 5, the supporting table of Figures 5 and S1.**" in f5 and "one source (`table5.tex`)" in f5 and "every entry is a number macro" in f5
+    assert "every skewness row names its statistic, and the two are never mixed" in f5
+    # F1: the notation and the source of the prices
+    assert "- Notation and source of the prices" in f1 and "the spot S<sub>0</sub> = 5752.51 and the rate r = 0.04 per year" in f1
+    assert "F<sub>T</sub> = S<sub>0</sub>e<sup>rT</sup>, with T = τ the ACT/365 year fraction of the maturity" in f1             # cold read 3
+    assert "The data files do not document where the 217 prices come from, so the caption says so" in f1
+    # F2: the kernel bandwidth and the legend label; F3: rate, forward and the maturity of each K range; F4: grey bracket, arrow, the 0.603 distance
+    assert "bandwidth h = 109 index points at τ = 0.373; the caption says \"the same Gaussian kernel\" without the number" in f2
+    assert "the out-of-range label is in the legend (second cold read, R4)" in f2
+    assert "- Rate, forward and the K ranges:" in f3 and "uses the rate r = 0.04 per year" in f3
+    assert "below K ≈ 3400 at τ = 0.123 and K = 540-1990 at τ = 0.373 (the range of the Figure 1 caption)" in f3
+    assert "- The grey bracket, the arrow and the NN against the τ = 0.603 bracket" in f4
+    assert "the grey bracket at τ = 0.123 is the excluded maturity" in f4 and "the arrow at τ = 0.2 is an upper bound, Q ≤ 7.1%" in f4
+    assert ("The arrow has its own legend entry, 'upper bound only', since the second cold read (R4)" in f4
+            and "same bar-and-caps glyph as the black brackets" in f4 and "less than one pen width" in f4)
+    assert ("The NN lies 0.17 percentage points below the lower end of the τ = 0.603 bracket, the largest of the three distances (0.13 above "
+            "the degenerate τ = 0.373 bracket, inside the τ = 0.871 bracket), and the caption's \"within 0.2 percentage points\" is that "
+            "distance rounded up.") in f4
+    # F5 and S1: the rate in words, Table 5, no interval, the follow-up
+    assert "- Rate choice, in words: the realised curve of this figure is discounted at 4.0%, the rate of the calibrated model" in f5
+    assert "Figure S1 is discounted at 4.5%, the rate of the original analysis, so that it reproduces that analysis' −0.55" in f5
+    assert "- No interval is reported for the realised skewness" in f5
+    assert "A block-bootstrap or rolling-start interval for the realised skewness is a follow-up, not done (section 7)." in f5
+    assert "- Rate: Figure S1 is discounted at 4.5%, the rate of the original analysis" in s1 and "Figure S1 is not recomputed at 4.0%, because it must reproduce the original 4.5% result." in s1
+    assert "Table 5 (in the Figure 5 section above; the booklet and the deck show it)" in s1 and "No interval is reported for the realised skewness" in s1
+    # section 7: the interval follow-up and the approved design
+    s7 = figures_md.split("## 7. Limitations and out-of-scope follow-ups")[1].split("## 8.")[0]
+    assert "- A block-bootstrap or rolling-start interval for the realised quantile skewness of Figures 5 and S1" in s7
+    assert "it is a follow-up (second cold read, finding 4)" in s7
+    assert "- The Figure 2 palette and the dark ±2 s.e. band are the approved design and are not changed (second cold read, finding 7)" in s7
+    # section 8: the group, one row per finding, four columns, the outcome in the resolution
+    grp = figures_md.split("### Second cold read (final booklet)")[1]
+    rows = [ln for ln in grp.splitlines() if re.match(r"\| scr-\d+ \|", ln)]
+    assert [int(re.match(r"\| scr-(\d+) \|", ln).group(1)) for ln in rows] == list(range(1, 11)) and all(ln.count("|") == 5 for ln in rows)
+    assert "| # | Finding | Resolution | Where |" in grp and "{{" not in grp and "[[" not in grp
+    outcome = [ln.split("|")[3].strip().split(":")[0] for ln in rows]
+    assert [o.startswith("Fixed") for o in outcome] == [True, True, True, False, False, True, True, False, True, True]
+    assert [o.startswith("Not adopted") for o in outcome] == [False, False, False, True, True, False, False, True, False, False]
+    assert "Not adopted, with the reason: S1 is not recomputed at 4.0%, because it must reproduce the original 4.5% result (−0.55)" in rows[4]
+    assert "Not adopted: the palette and the dark band are the approved design" in rows[6] and "Fixed in part (R4)" in rows[2] and "Fixed (R4)" in rows[6]
+    assert "below K ≈ 3400 at τ = 0.123 (540-1990 at τ = 0.373; Figure 1)" in rows[8] and "just below the τ = 0.603 bracket" in rows[5]
+    assert "reported prices (source not documented in the data)" in rows[0] and "Table 5" in rows[1] and "Table 5 defines P and Q" in rows[9]
+    assert "price-curvature" not in "\n".join(ln for ln in figures_md.splitlines() if not ln.startswith(">"))
+
+
+# ================================================== repository-only: the deck (outside the figure archive) ====
+def test_deck_has_the_table_5_backup_frame_after_s1_and_no_stale_phrases():
+    if not os.path.isfile(DECK_TEX):
+        pytest.skip("presentation/journal_forward_density.tex is not part of this tree (repository-only check)")
+    deck = open(DECK_TEX, encoding="utf-8").read()
+    body = "\n".join(ln for ln in deck.splitlines() if not ln.lstrip().startswith("%"))
+    assert "\\input{../paper_figures/table5.tex}" in body
+    assert "FIGURES.md" not in deck and "predefined" not in deck.lower() and "price-curvature" not in deck and "bowley" not in deck.lower()
+    assert "market quotes" not in deck.lower() and "also negative" not in deck and "the original analysis" not in deck       # cold read 3: phrase sweep
+    assert "\\renewcommand{\\arraystretch}{0.88}\\resizebox{0.92\\linewidth}{!}{\\PFtabReal}" in body                # rows at 0.88 so that Table 5 fits its frame
+    frames = re.findall(r"\\begin\{frame\}\{([^}]*)\}", body)
+    assert len(frames) == 13 and frames[-2:] == ["Backup: sensitivity to the realised window", "Backup: values for Figure 5 and S1"]     # 14 pages with the title
+    assert len(re.findall(r"\\PFtabReal(?![A-Za-z])", body)) == 1 and body.count("\\PFtabRealCaption") == 1
+    assert "\\resizebox{0.92\\linewidth}{!}{\\PFtabReal}" in body
+    assert "\\newcounter{pTab}" in body and "\\setcounter{pTab}{4}" in body                     # the number printed is 5
+    assert "\\refstepcounter{pTab}\\label{tab:real}" in body and "\\figcap[\\tiny]{Table~\\thepTab.}{\\PFtabRealCaption}" in body
+    assert body.index("\\label{fig:realext}") < body.index("\\label{tab:real}") < body.index("\\end{document}")
+    assert body.rindex("\\begin{frame}") > body.index("\\label{fig:realext}")                  # Table 5 is the last frame, after S1
+
+
+@pytest.mark.skipif(not (HAVE_LATEX and HAVE_POPPLER), reason="pdflatex / poppler not installed")
+def test_deck_builds_to_fourteen_pages_with_table_5_on_the_last(tmp_path):
+    if not os.path.isfile(DECK_TEX):
+        pytest.skip("presentation/journal_forward_density.tex is not part of this tree (repository-only check)")
+    pdfs = [os.path.join(M.OUT_PDF, f["out_stem"] + ".pdf") for f in M.FIGURES + M.SUPPLEMENTARY]
+    if not all(os.path.isfile(p) for p in pdfs):
+        pytest.skip("figure PDFs not built (python -m paper_figures.build_all)")
+    pf, pres = tmp_path / "paper_figures", tmp_path / "presentation"
+    (pf / "out" / "pdf").mkdir(parents=True)
+    (pres / "figures").mkdir(parents=True)
+    for p in pdfs:
+        shutil.copy(p, pf / "out" / "pdf")
+    shutil.copy(CAPTIONS_TEX, pf)
+    shutil.copy(TABLE_TEX, pf)
+    shutil.copy(DECK_TEX, pres)
+    N.write(out_dir=str(pf / "out"))
+    env = dict(os.environ, SOURCE_DATE_EPOCH="0", TZ="UTC", LC_ALL="C")
+    for _ in range(2):
+        proc = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "journal_forward_density.tex"], cwd=pres,
+                              capture_output=True, text=True, env=env)
+        assert proc.returncode == 0, proc.stdout[-1500:]
+    log = open(pres / "journal_forward_density.log", encoding="utf-8", errors="replace").read()
+    assert "Overfull" not in log and "Reference `" not in log and "undefined" not in log.lower().replace("undefined control", "")
+    pdf = str(pres / "journal_forward_density.pdf")
+    pages = int(re.search(r"Pages:\s+(\d+)", subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout).group(1))
+    assert pages == 14
+    last = norm(subprocess.run(["pdftotext", "-layout", "-f", "14", "-l", "14", pdf, "-"], capture_output=True, text=True).stdout)
+    for needle in ("Backup: values for Figure 5 and S1", "Table 5.", "quantile (5/50/95) skewness", "quartile (25/50/75) skewness", "maturity τ (years)"):
+        assert needle in last, needle
+    everything = norm(subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True).stdout)
+    # the Figure 5 slide sets the caption beside the figure: in -layout mode the tick labels of the figure interleave with the caption lines
+    # ("its values are / 2 4 / in Table 5"), so the citation is read in reading order (no -layout)
+    reading_order = norm(subprocess.run(["pdftotext", pdf, "-"], capture_output=True, text=True).stdout)
+    assert "FIGURES.md" not in everything and "FIGURES.md" not in reading_order and "its values are in Table 5" in reading_order
+
+
+# ============================================== cold read 3 (after the correction round): captions, Table 5, notes, sweeps ====
+@pytest.mark.archive
+def test_cold_read_3_caption_wording_of_figures_1_5_s1_and_a2(caps, nums, metas):
+    """(a) Figure 1: F_T (not F_τ), T = τ defined once with its unit, Q defined next to the NN density, 'reported prices'; (b) Figure 5: the quartile form
+    is 'near zero' for the realised curve, never 'also negative', and the effective sample size and the missing interval are stated; (c) S1: 'the
+    earlier version of this figure'; (d) A2: 'the DAX price network of Figure 1'."""
+    raw = C.read_captions()
+    d, rl, s1, ex = caps["dax_rawfd"], caps["realised"], caps["realised_extended"], caps["extraction_check"]
+    # (a)
+    assert "F_T" in d and "F_τ" not in d and d.count("F_T =") == 1 and "F_\\tau" not in raw["PFcapDax"]
+    assert d.count("T = τ") == 1 and "T = τ, the time to expiry in years; forward F_T = S₀e^(rT)" in d
+    assert d.count("risk-neutral measure") == 1 and "(Q, the risk-neutral measure; automatic differentiation)" in d
+    assert d.index("NN density") < d.index("Q, the risk-neutral measure") < d.index("against three-point second differences")   # defined next to the density
+    assert d.index("T = τ") < d.index("F_T") < d.index("τ = 0.373") < d.index("(a)")                                          # defined before use
+    assert "reported prices (source not documented in the data)" in d and "market quotes" not in d.lower()
+    assert (nums["PFSpot"]["plain"], nums["PFRate"]["plain"]) == ("5752.51", "0.04") and "\\PFSpot" in raw["PFcapDax"] and "\\PFRate" in raw["PFcapDax"]
+    # (b)
+    assert "The 25/50/75 quartile form is near zero for the realised curve and larger in magnitude for the implied curves; its values are in Table 5." in rl
+    assert "also negative" not in rl and "also negative" not in raw["PFcapReal"]
+    assert "the effective sample size is 3.6 (Table 5) and no sampling interval is given" in rl
+    assert nums["PFRealisedMainNEff"]["plain"] == "3.6" and "\\PFRealisedMainNEff" in raw["PFcapReal"]
+    assert round(_aligned_json()["aligned"]["model_rate"]["n_eff_ar1"], 1) == 3.6
+    # (c)
+    assert "the rate of the earlier version of this figure" in s1 and "the original analysis" not in s1 and "Figure 5 uses the model rate, 4.0%" in s1
+    assert "at 4.0% the full-window value is −0.56 (Table 5)" in s1 and "−0.55 here, against −0.27 for the aligned window at the same 4.5% rate" in s1
+    # (d)
+    assert "for the DAX price network of Figure 1, where AD is" in ex and "same trained price network" not in ex
+
+
+@pytest.mark.archive
+def test_table_5_has_column_headers_and_the_estimator_note(nums):
+    """Cold read 3: every block of Table 5 opens with its column headers (the realised blocks 'statistic | value | second value', the implied block its
+    maturity row, which FIGURES.md uses as the Markdown header) and the caption defines the two estimators that the rows name."""
+    rows = C.table_rows(nums)
+    titles = [i for i, r in enumerate(rows) if r[0] and not any(r[1:])]
+    assert len(titles) == 3
+    pad = lambda *cells: list(cells) + [""] * (6 - len(cells))                                      # noqa: E731
+    assert rows[titles[0] + 1] == pad("statistic", "value", "second value")
+    assert rows[titles[1] + 1] == pad("maturity τ (years)", *[nums[f"PFTau{L}"]["plain"] for L in "ABCDE"])
+    assert rows[titles[2] + 1] == pad("statistic", "value", "second value")
+    md = MF.table_tab5(MF.Ctx())
+    assert md.count("| statistic | value | second value |") == 2 and "| maturity τ (years) | 0.123 | 0.200 | 0.373 | 0.603 | 0.871 |" in md
+    tex = open(TABLE_TEX, encoding="utf-8").read()
+    assert tex.count("statistic & value & second value\\\\") == 2                                     # in the LaTeX table itself, not only in the Markdown
+    note = C.table_caption(nums)
+    assert ("Standard estimator: sample autocorrelation with the sample mean and the full-sum denominator (Box–Jenkins form); "
+            "pairwise Pearson: correlation of consecutive standardised closes.") in note and note.endswith("closes.")
+    labels = " ".join(r[0] for r in rows)
+    assert "standard estimator" in labels and "pairwise Pearson" in labels                          # the two terms the note defines are the ones the rows use
+    assert C.word_counts(note)[0] <= 100
+
+
+@pytest.mark.archive
+@pytest.mark.parametrize("key", list(C.CAPTION_MACROS))
+def test_each_caption_is_within_225_tokens_after_cold_read_3(key, caps):
+    tokens, words = C.word_counts(caps[key])
+    assert 70 <= tokens <= 225 and 70 <= words <= 225, (key, tokens, words)
+
+
+@pytest.mark.archive
+def test_s1_caption_shoulder_on_the_left_flank_follows_the_arrays(caps):
+    """Cold read 3: 'a shoulder on its left flank' (the caption gives no z value: a position read from a plot is not a macro) holds while the full-window
+    realised kernel density flattens on its left flank between two steep stretches, which none of the five implied curves does."""
+    ar = np.load(os.path.join(M.DATA_DIR, "realised.npz"))
+    z, f = ar["kde_z"], ar["kde"]
+    slope = np.gradient(f, z[1] - z[0])
+    at = lambda z0: int(np.argmin(np.abs(z - z0)))                                                  # noqa: E731
+    assert slope[at(-2.0)] > 0.14 and slope[at(-1.5)] < 0.06 and abs(slope[at(-0.8)]) < 0.01 and slope[at(-0.4)] > 0.13
+    flank = (z >= -1.6) & (z <= -0.4)
+    assert slope[flank].min() < 0.0 < slope[at(0.0)]                                                # the density stops rising, then rises steeply to the peak
+    assert abs(z[int(np.argmax(f))] - 0.65) < 0.01 and 0.15 < f[at(-1.5)] < 0.18 and 0.15 < f[at(-0.8)] < 0.18
+    grid = np.linspace(-1.6, -0.4, 241)
+    for j in range(5):                                                                              # the implied curves keep rising through the same stretch
+        g = np.interp(grid, ar["z"][j], ar["g"][j])
+        assert np.gradient(g, grid[1] - grid[0]).min() > 0.1, j
+    text = caps["realised_extended"]
+    assert "The realised curve's shape also departs from the implied curves, with a shoulder on its left flank." in text
+    assert not re.search(r"\bz\b", text) and not re.search(r"[−-]1\.5", text)                      # no bare number for the position
+
+
+@pytest.mark.archive
+def test_cold_read_3_phrase_sweep(caps, src):
+    """'Market quotes' is in no caption, in the booklet or in Table 5; 'also negative' is not in the Figure 5 caption; 'the original analysis' is in no
+    caption; 'F_τ' is in no caption (F_T is used); 'FIGURES.md' is in no caption and not in the booklet (the deck: see the deck test)."""
+    booklet, table = (open(p, encoding="utf-8").read() for p in (BOOKLET_TEX, TABLE_TEX))
+    raw = C.read_captions()
+    for name, text in [("captions.tex", src), ("booklet.tex", booklet), ("table5.tex", table), *caps.items(), *raw.items()]:
+        assert "market quotes" not in text.lower(), name
+        assert "FIGURES.md" not in text, name
+    for name, text in [("captions.tex", src), *caps.items(), *raw.items()]:
+        assert "the original analysis" not in text, name
+        assert "F_τ" not in text and "F_\\tau" not in text, name
+    assert "also negative" not in caps["realised"] and "also negative" not in raw["PFcapReal"]
+
+
+@pytest.mark.archive
+def test_figures_md_cold_read_3_group_notes_and_follow_ups(figures_md, nums):
+    """FIGURES.md after cold read 3: the Figure 1 conventions note, the Figure 4 legend entry and the definition of the 250-point support margin, the
+    section 4 notation, the section 6 old wordings, the four section 7 follow-ups (each 'not done') and the section 8 group with one row per finding."""
+    sec = lambda a, b: figures_md.split(a)[1].split(b)[0]                          # noqa: E731
+    f1, f4, f5 = sec("### Figure 1:", "### Figure 2:"), sec("### Figure 4:", "### Figure 5:"), sec("### Figure 5:", "### Figure A1:")
+    a2, s1 = sec("### Figure A2:", "### Figure S1:"), sec("### Figure S1:", "## 3. Regeneration")
+    # Figure 1: T = τ, F_T and S_T, Q, and the legend entry 'Reported prices'; the lowest misfit moved from the caption to the notes
+    assert "- Conventions (cold read 3): T = τ is the time to expiry in years, F<sub>T</sub> = S<sub>0</sub>e<sup>rT</sup> the forward at T and S<sub>T</sub> the index level at T." in f1
+    assert "Q is the risk-neutral measure and P the physical one" in f1 and "the Figure 1 caption defines Q next to the NN density" in f1
+    assert "The panel (a) legend entry 'Market quotes' is now 'Reported prices' (R5)" in f1
+    assert "the lowest misfit, is stated here since cold read 3, to keep the caption within its 225-token budget" in f1
+    assert "the lowest RMS misfit of the plotted maturity (cold read 3; see the choice-of-maturity note)" in f1
+    assert "Since cold read 3 the caption also says that the sign is the same at every maturity (outcome used: true;" in f1
+    # Figure 4: the legend entry of the grey bracket and the margin of the footnote (defined in one sentence; the footnote itself is verbatim)
+    assert "the legend entry 'excluded (open; grey bracket)' names it together with the open marker of the NN value" in f4
+    assert "the legend does not carry a separate entry for it" not in f4
+    assert ("- The support margin of the footnote: the 250-point support margin is the distance, in index points, by which the threshold 0.8 F<sub>T</sub> may lie "
+            "beyond the quoted strike range (below the lowest or above the highest quoted strike) for a maturity to be accepted") in f4
+    assert "K* ∈ [max(3600, lowest quote − 250), min(10000, highest quote + 250)]" in f4 and "the footnote itself stays verbatim" in f4
+    assert "At τ = 0.2 the threshold, 4639, is 161 points below the lowest quoted strike, 4800, which is inside the margin" in f4
+    # Figure 5, Figure A2 and Figure S1
+    assert "near zero for the realised curve and larger in magnitude for the implied curves" in f5 and "also negative for both" not in f5
+    assert "Since cold read 3 the caption says so (\"no sampling interval is given\") and gives the effective sample size by the Pearson estimator, 3.6 (Table 5)." in f5
+    assert "the effective sample size by the standard estimator (6.6; the caption gives the Pearson one, 3.6)" in f5
+    assert "- Network: the caption's \"the DAX price network of Figure 1\" names the network that the sweep of Figure A2 uses" in a2 and "nbexpk7" in a2
+    assert "- Wording of the rate (cold read 3): the caption calls the 4.5% \"the rate of the earlier version of this figure\"" in s1
+    assert "- Shape of the realised curve (cold read 3): the caption says that the realised curve's shape also departs from the implied curves, with a shoulder on its left flank." in s1
+    assert "effective sample size" not in s1.lower() and "n_eff" not in s1
+    # section 4: the notation bullet
+    s4 = sec("## 4. Provenance", "## 5. Role table")
+    assert ('"T = \u03c4" is defined in the Figure 1 caption (T, the time to expiry in years, and the forward F<sub>T</sub> = S<sub>0</sub>e<sup>rT</sup>) '
+            'and restated in the Figure 4 caption; Q, the risk-neutral measure, is defined in the Figure 1 caption') in s4
+    # section 6: the old wordings and their replacements
+    cr3 = figures_md.split("## 6. Old claims")[1].split("## 7.")[0].split("### Cold read 3 (the correction round)")[1]
+    items = [ln for ln in cr3.splitlines() if ln.startswith("- **[cr3]**")]
+    assert len(items) == 6
+    text6 = " ".join(items)
+    for needle in ('"Market quotes"', '"Reported prices" (R5)', '"The 25/50/75 quartile form is also negative for both curves, but with magnitudes that differ"',
+                   '"near zero for the realised curve and larger in magnitude for the implied curves; its values are in Table 5"',
+                   '"Discounted at 4.5%, the rate of the original analysis"', '"the rate of the earlier version of this figure"', "T = τ, the time to expiry in years; forward F<sub>T</sub>",
+                   '"(widest quoted strike range)"', '"for the same trained price network"', '"for the DAX price network of Figure 1"'):
+        assert needle in text6, needle
+    # section 7: four follow-ups, each marked not done
+    s7 = figures_md.split("## 7. Limitations and out-of-scope follow-ups")[1].split("## 8.")[0]
+    tail = s7.split("Not done after cold read 3 (the correction round):")[1]
+    bullets = [ln for ln in tail.splitlines() if ln.startswith("- (")]
+    assert [b[:5] for b in bullets] == ["- (a)", "- (b)", "- (c)", "- (d)"] and all("not done" in b.lower() for b in bullets)
+    assert "bootstrap interval for the realised quantile skewness" in bullets[0] and "Q-implied occupation comparison" in bullets[1]
+    assert "piecewise-linear, rounded case" in bullets[2] and "noise level of 2 vol points" in bullets[2]
+    assert "null distribution of the pooled KS statistic" in bullets[3]
+    # section 8: the group, one row per finding of the second cold read, four columns, the outcome first in the resolution
+    grp = figures_md.split("### Cold read 3 (final booklet, after the correction round)")[1]
+    rows = [ln for ln in grp.splitlines() if re.match(r"\| cr3-\d+ \|", ln)]
+    assert [int(re.match(r"\| cr3-(\d+) \|", ln).group(1)) for ln in rows] == list(range(1, 13)) and all(ln.count("|") == 5 for ln in rows)
+    assert "| # | Finding | Resolution | Where |" in grp and "{{" not in grp and "[[" not in grp
+    kind = lambda o: "Fixed in part" if o.startswith("Fixed in part") else "Fixed" if o.startswith("Fixed") else "Not adopted" if o.startswith("Not adopted") else "?"   # noqa: E731
+    outcome = [kind(ln.split("|")[3].strip()) for ln in rows]
+    assert outcome == ["Fixed", "Fixed", "Fixed in part", "Not adopted", "Fixed", "Not adopted", "Not adopted", "Fixed in part", "Fixed", "Fixed in part",
+                       "Not adopted", "Fixed"]
+    assert all(ln.split("|")[4].strip() for ln in rows)                                             # every row says where
+    assert "Reported prices" in rows[0] and "near zero" in rows[1] and "no sampling interval is given" in rows[2] and "approved design" in rows[3]
+    assert "excluded (open; grey bracket)" in rows[4] and "upper bound only" in rows[4] and "user's decision" in rows[5] and "a shape comparison only" in rows[6]
+    assert "not recomputed at 4.0%" in rows[7] and "the sign is the same at every maturity" in rows[8] and "F<sub>T</sub>" in rows[9] and "x ≈ 0.21" in rows[9]
+    assert "new training or new noise runs" in rows[10] and "the DAX price network of Figure 1" in rows[11]

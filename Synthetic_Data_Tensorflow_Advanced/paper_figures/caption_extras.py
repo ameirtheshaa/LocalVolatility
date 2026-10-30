@@ -260,6 +260,20 @@ EXTRAS = [
          desc="last close of the realised window"),
     dict(key="realised", macro="PFXRealisedExpiry", path="aligned.expiry_date", fmt="date", kind="text",
          desc="longest expiry (tau = 0.871), the end of the horizon-aligned window"),
+    # Correction pass v2: names for the implied 25/50/75% quartile skewness that the captions and the FIGURES prose may use.
+    # Each alias reads the same data path in the same format as the registry macro it mirrors (named in its description),
+    # so the two values cannot differ; the registry names stay as they are and are used nowhere in prose.
+    dict(key="realised", macro="PFXRealisedQuartileImpliedLo", path="derived.bowley_quartile_clipped_lo", fmt="{:.2f}",
+         desc="alias of PFRealisedQuartileBowleyImpliedLo: most negative implied 25/50/75% quartile skewness (clipped "
+              "densities), 2 d.p."),
+    dict(key="realised", macro="PFXRealisedQuartileImpliedHi", path="derived.bowley_quartile_clipped_hi", fmt="{:.2f}",
+         desc="alias of PFRealisedQuartileBowleyImpliedHi: least negative implied 25/50/75% quartile skewness (clipped "
+              "densities), 2 d.p."),
+    *[dict(key="realised", macro=f"PFXRealisedQuartileImplied{w}", path=f"per_tau.{i}.bowley_quartile_clipped",
+           fmt="{:.3f}",
+           desc=f"alias of PFRealisedQuartileBowleyImplied{w}: 25/50/75% quartile skewness of the plotted (clipped) "
+                f"density at maturity {i + 1} of 5, 3 d.p.")
+      for i, w in enumerate(_WORDS)],
     dict(key="realised", macro="PFXRealisedQuartileFull", path="realised.bowley_quartile", fmt="{:.2f}",
          desc="quartile (25/50/75%) skewness of the full realised window, 2 d.p."),
     dict(key="realised", macro="PFXRealisedMomGapMin", path="derived.moment_skew_full_minus_quoted_abs_min",

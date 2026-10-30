@@ -1,6 +1,6 @@
 """Stage 2 for Main Figure 1 (key ``dax_rawfd``): DAX, 7 August 2001, tau = 0.373.
 
-(a) market call quotes (black dots) and the NN price curve (blue) over the trained strike range;
+(a) the reported call prices (black dots) and the NN price curve (blue) over the trained strike range;
 (b) the NN density from automatic differentiation (blue; dotted and shaded outside the quoted strike
     range) against the raw second differences of the quotes (vermilion diamonds; faded where the
     value is within the rounding bound of zero).  Linear y axis, so the spike heights are to scale.
@@ -34,6 +34,11 @@ LABEL_NN_DENSITY = S.LABELS["nn_density"]                         # "NN density"
 LABEL_RAW_FD = S.LABELS["raw_fd"]                                 # "Second difference of quotes"
 LABEL_RAW_FD_FADED = S.LABELS["raw_fd_faded"]                     # "  within rounding bound of zero"
 
+# Legend wording of panel (a): the caption calls the quoted prices "reported prices" (their source is not documented in
+# the data), and "Market quotes" would claim a source.  A constant local to this figure: no other figure draws
+# style.LABELS["market"], and the shared vocabulary stays as tests/test_style.py pins it.
+LABEL_REPORTED = "Reported prices"
+
 
 def _legend(ax, order, right):
     """One legend per axes, entries in the given label order, right-aligned at axes fraction `right`
@@ -58,7 +63,7 @@ def draw(arrays, meta):
     fig.subplots_adjust(left=0.072, right=0.992, bottom=0.142, top=0.925, wspace=0.245)
 
     # ------------------------------------------------------------ (a) prices ----
-    axa.plot(Kq, Cq, zorder=3, label=S.LABELS["market"], **S.ROLE["market"])
+    axa.plot(Kq, Cq, zorder=3, label=LABEL_REPORTED, **S.ROLE["market"])
     axa.plot(K_curve, C_curve, zorder=2, label=S.LABELS["nn_price"], **S.ROLE["nn"])
     top = 1.04 * float(max(Cq.max(), C_curve.max()))
     axa.set_xlim(*XLIM)
@@ -70,7 +75,7 @@ def draw(arrays, meta):
     axa.text(0.04, 0.05, S.tau_label(tau), transform=axa.transAxes, ha="left", va="bottom",
              fontsize=7)
     right = (q_hi - XLIM[0]) / (XLIM[1] - XLIM[0])             # axes fraction of the last quoted strike
-    _legend(axa, [S.LABELS["market"], S.LABELS["nn_price"]], right)
+    _legend(axa, [LABEL_REPORTED, S.LABELS["nn_price"]], right)
 
     # ----------------------------------------------------------- (b) density ----
     axb.set_xlim(*XLIM)

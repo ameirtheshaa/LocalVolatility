@@ -642,7 +642,7 @@
       "sha256": "71993d42151c6418cdfd12d9aa16017d239cdc42eb767ee9a2795bde668cc474"
     },
     "fig2_data": {
-      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz",
       "role": "pinned cache: quotes, raw second differences, bounds, NN price at the quotes, NN density on the K grid",
       "sha256": "e04933f81ffabd95ac29e6de34e57c947790c8f7c6327b8c18988533aa93a4f7"
     },

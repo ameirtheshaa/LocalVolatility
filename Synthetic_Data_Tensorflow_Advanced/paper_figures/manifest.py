@@ -2,6 +2,9 @@
 
 Constants plus three tiny lookup helpers.  Stdlib only: every other module (style, data_io,
 prov, the extract and render stages) imports this one, so it must stay import-light.
+
+FIGURES is the numbered sequence (Main 1-5, Appendix A1-A2); SUPPLEMENTARY lists figures that sit
+outside it (S1), so adding one never renumbers the others.  figure() and size() look in both.
 """
 import os
 
@@ -19,7 +22,7 @@ FIGURES = [
          short_title="DAX quotes: raw second differences vs NN density"),
     dict(key="selfconsistency", number="2", placement="main", out_stem="F2_selfconsistency",
          width="double", height_in=3.2,
-         short_title="Self-consistency: price-curvature density vs local-vol terminal law"),
+         short_title="Self-consistency: NN density vs local-vol terminal law"),
     dict(key="ivsmile", number="3", placement="main", out_stem="F3_ivsmile",
          width="double", height_in=3.4,
          short_title="Density-reconstructed implied-vol smile vs market smile"),
@@ -35,6 +38,14 @@ FIGURES = [
     dict(key="extraction_check", number="A2", placement="appendix",
          out_stem="A2_extraction_check", width="single", height_in=2.6,
          short_title="Derivative extraction: autodiff vs finite-difference step sweep"),
+]
+
+# Supplementary figures, outside the numbered sequence above (FIGURES keeps its order and its keys).
+# S1: the committed full 316-close realised window, a sensitivity check on Main Figure 5.
+SUPPLEMENTARY = [
+    dict(key="realised_extended", number="S1", placement="supplementary",
+         out_stem="F5S_realised_extended_window", width="single", height_in=2.6,
+         short_title="Realised DAX over the full 316-close window vs 7 Aug 2001 risk-neutral densities"),
 ]
 
 # --------------------------------------------------------- data / market facts ----
@@ -77,7 +88,17 @@ OUT_GRAY = os.path.join(PF, "out", "gray")
 SNAP_W1 = os.path.join(PF, "provenance", "snapshots", "selfconsistency_W1")
 SNAP_W2 = os.path.join(PF, "provenance", "snapshots", "ivbs_W2")
 
-# Pinned caches / sources inside this worktree.
+# Byte-identical copies, kept INSIDE the package, of inputs that used to be read from elsewhere in the
+# repository (provenance/PROVENANCE.json: `w0_caches` and `realised_W3`).  The archive-runnable extracts
+# read these, so they need nothing outside paper_figures/ for these inputs.
+W0_CACHES = os.path.join(PF, "provenance", "w0_caches")                  # fig1/2/3_data.npz (pinned pub3 caches)
+SNAP_W3 = os.path.join(PF, "provenance", "snapshots", "realised_W3")     # the five merged realised-figure files
+FT_W3 = os.path.join(SNAP_W3, "Synthetic_Data_Tensorflow_Advanced", "nn_boundary_deficit_results",
+                     "forward_test")
+
+# Repository locations.  NOT part of the package: a read through PUB3 or FT is repository-only (the stats
+# json of the pinned pub3 caches, d2surface.py, forward_test.py).  The files that were copied above are
+# read through W0_CACHES / FT_W3 instead.
 PUB3 = os.path.join(ADV, "presentation", "figures", "forward_density", "pub3")
 FT = os.path.join(ADV, "nn_boundary_deficit_results", "forward_test")
 
@@ -98,16 +119,16 @@ FIG1_RUNS = os.environ.get(
 MODEL_DIRS = {"nbexpk7": os.path.join(FWD_MODELS, "nbexpk7"),
               "fig1_noise_sweep": FIG1_RUNS}
 
-_BY_KEY = {f["key"]: f for f in FIGURES}
+_BY_KEY = {f["key"]: f for f in FIGURES + SUPPLEMENTARY}
 
 
 # ------------------------------------------------------------------ helpers ----
 def figure(key):
-    """The manifest entry for `key` (a copy: mutating it does not touch FIGURES)."""
+    """The manifest entry for `key` (a copy: mutating it does not touch FIGURES or SUPPLEMENTARY)."""
     try:
         return dict(_BY_KEY[key])
     except KeyError:
-        raise KeyError(f"unknown figure key {key!r}; known: {[f['key'] for f in FIGURES]}") from None
+        raise KeyError(f"unknown figure key {key!r}; known: {[f['key'] for f in FIGURES + SUPPLEMENTARY]}") from None
 
 
 def size(key):

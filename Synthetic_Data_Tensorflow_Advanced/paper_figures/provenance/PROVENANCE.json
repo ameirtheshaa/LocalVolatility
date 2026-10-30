@@ -531,6 +531,7 @@
   "w0_caches": [
     {
       "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig1_data.npz",
+      "archive_path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig1_data.npz",
       "sha256": "7a8a1b13e60a2e41725797ca34a175f48292942cffd7f789a59fcb737a75a597",
       "size": 792618,
       "mtime_utc": "2026-09-25T01:29:09.987777+00:00",
@@ -549,6 +550,7 @@
     },
     {
       "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+      "archive_path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz",
       "sha256": "e04933f81ffabd95ac29e6de34e57c947790c8f7c6327b8c18988533aa93a4f7",
       "size": 305490,
       "mtime_utc": "2026-09-24T08:47:55.780412+00:00",
@@ -567,6 +569,7 @@
     },
     {
       "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig3_data.npz",
+      "archive_path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig3_data.npz",
       "sha256": "4158720b5780b61130130a4076d448ad4e00577b60d23b17980e22d863b3f42d",
       "size": 2126,
       "mtime_utc": "2026-09-25T01:16:38.184004+00:00",
@@ -654,5 +657,162 @@
         "source_status": "committed"
       }
     ]
+  },
+  "realised_W3": {
+    "created_utc": "2026-10-30T15:31:50.455803+00:00",
+    "purpose": "Main Figure 5 and Figure S1 (realised DAX path): inputs of extract/realised.py, kept inside the package so the extract runs from an archive",
+    "policy": "copy (never move); each copy is byte-identical to the git blob at HEAD of the source path; read-only; the sha256 values recorded in data/realised.json (sources) are those of the originals and do not change",
+    "source_branch": "claude/forward-density-validation-figs-d4c052",
+    "source_head": "9d4be19856ace98eba5bcb5e02b2ec39dcce5576",
+    "source_status_short": "",
+    "consumers": [
+      "extract/realised.py (manifest.FT_W3)"
+    ],
+    "files": [
+      {
+        "name": "pubfig_realised_data.npz",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+        "head_blob": "20eaf74edfad44e8a204511c2a1083b19d992910",
+        "copy_blob": "20eaf74edfad44e8a204511c2a1083b19d992910",
+        "blob_equal": true,
+        "sha256": "24475732da16a6feab408d9b8cc072259769177c5647832cdcec45dd3308150b",
+        "size": 788935,
+        "mtime_utc": "2026-10-25T10:40:44.356796+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz"
+      },
+      {
+        "name": "pubfig_realised_stats.json",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+        "head_blob": "e87229bff6bb81e136b2f05467d2b5d79219b479",
+        "copy_blob": "e87229bff6bb81e136b2f05467d2b5d79219b479",
+        "blob_equal": true,
+        "sha256": "2085ee42565753be9947c184faf2c52c657c57be56cc4066ff1cee683ab83385",
+        "size": 7397,
+        "mtime_utc": "2026-10-25T10:40:44.357303+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json"
+      },
+      {
+        "name": "pubfig_realised_compute.py",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+        "head_blob": "02af6baa41db8c0c418ede5a4ceb74a7ae304e02",
+        "copy_blob": "02af6baa41db8c0c418ede5a4ceb74a7ae304e02",
+        "blob_equal": true,
+        "sha256": "e8a4c4e8a8a23b697e7c700f3bff66e45cbe47f0b79a582050e7cd4164c51bfe",
+        "size": 21970,
+        "mtime_utc": "2026-10-25T10:40:44.352643+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py"
+      },
+      {
+        "name": "pubfig_realised_render.py",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+        "head_blob": "b007e9b109cb65cd7d2c3d2eb70820349debdf7d",
+        "copy_blob": "b007e9b109cb65cd7d2c3d2eb70820349debdf7d",
+        "blob_equal": true,
+        "sha256": "686377878554e5ee2991a773f9968f035f805028a3798fb580b464071fb36965",
+        "size": 13399,
+        "mtime_utc": "2026-10-25T10:40:44.357206+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py"
+      },
+      {
+        "name": "PUBFIG_REALISED.md",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+        "head_blob": "d0b256fa60f344d70c40479044f0819df4631c81",
+        "copy_blob": "d0b256fa60f344d70c40479044f0819df4631c81",
+        "blob_equal": true,
+        "sha256": "b7b7d6c61fcc861211f5946f047dc2922f81b73b18bf8f5ccf177dd2f87378ab",
+        "size": 20020,
+        "mtime_utc": "2026-10-25T20:10:21.675101+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md"
+      }
+    ],
+    "historical_source_paths": {
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md"
+    },
+    "note": "before this snapshot extract/realised.py read these five files from the repository path in `source_rel`; data/realised.json recorded that path string and now records the `copy_rel` one (sha256 unchanged)"
+  },
+  "synth_benchmark": {
+    "created_utc": "2026-10-30T15:31:50.455803+00:00",
+    "stored_data_frozen": true,
+    "stored_json_sha256": "9ee73634ab023211ffceb1c8358a6b9c2cb432def69888dcb3fa0e617c26885e",
+    "stored_npz_sha256": "d24374045645cd7761936e4c50f246fef380c40d3f6ec3c434f09e71f7ccd771",
+    "historical_source_paths": {
+      "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig1_data.npz": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig1_data.npz"
+    },
+    "stored_json_keys_with_the_old_path": [
+      "sources.fig1_cache.path",
+      "inference.guard.cache"
+    ],
+    "stored_json_descriptive_mentions": [
+      "inference.evaluations.2.grid (free text 'pub3/fig1_data.npz', not a path)"
+    ],
+    "note": "data/synth_benchmark.{npz,json} predate the move of the W0 caches into provenance/w0_caches/ and are FROZEN: regenerating them needs the restored fig1 model runs (0-byte placeholders on this machine), so the stored JSON still names the repository path above while extract/synth_benchmark.py now reads the byte-identical archive copy (sha256 identical, see w0_caches). The npz arrays are untouched. Every other path string in the stored JSON still points at a file that exists in the repository (pub3/fig1_stats.json, density_validation/*), which stays a repository-only input."
+  },
+  "data_json_path_changes": {
+    "created_utc": "2026-10-30T15:31:50.455803+00:00",
+    "note": "re-pointing the extracts at the archive copies (realised_W3, w0_caches) changed ONLY the source-path strings below in the regenerated data JSON; sha256 values and every array are unchanged. data/synth_benchmark.json is frozen and is recorded under `synth_benchmark` instead.",
+    "files": {
+      "realised": {
+        "json_sha256_before": "0ddd01d9f168956ef810e943460a47ab83cc5818e23c617ca0d2caa0acb48177",
+        "json_sha256_after": "efaa125af18fbf6f55c8c6b3dd3aa08151a6af909a40973debff07fff4d360df",
+        "npz_sha256_unchanged": "6c48b6db427591965c14b24aec0990f2aa9f7c8e4b20303821fdd611645cf9a8",
+        "path_strings": {
+          "sources.w3_compute_py.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py"
+          },
+          "sources.w3_data_npz.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz"
+          },
+          "sources.w3_notes_md.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md"
+          },
+          "sources.w3_render_py.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py"
+          },
+          "sources.w3_stats_json.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json"
+          }
+        }
+      },
+      "dax_rawfd": {
+        "json_sha256_before": "f720b439137f62dcda545dec2fc6595be52743718fd41d5e3d27accb2dfa10f4",
+        "json_sha256_after": "e1e3098e6898738a3d2203eed808007af8e1a2ed0970e3daff78ad27570012ce",
+        "npz_sha256_unchanged": "0f35f4e1f2ea4cf689deb6b5c7f209be56dd6d87962ae87070196abf53e5ccea",
+        "path_strings": {
+          "sources.fig2_data.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz"
+          }
+        }
+      },
+      "extraction_check": {
+        "json_sha256_before": "450f0da2ab9299f909bd68f864fa967bdb654d0aeda8ddef4b789e4d8a1ab777",
+        "json_sha256_after": "4c3f23303a47338700ad3d49359ffa29e9a1006a46f403ca706c5119a66f7a01",
+        "npz_sha256_unchanged": "849039a974e99a3023df14c01414d67ee99f1192de7eeb37cdb1815196c4de10",
+        "path_strings": {
+          "sources.fig2_data.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz"
+          },
+          "sources.fig3_data.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig3_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig3_data.npz"
+          }
+        }
+      }
+    }
   }
 }

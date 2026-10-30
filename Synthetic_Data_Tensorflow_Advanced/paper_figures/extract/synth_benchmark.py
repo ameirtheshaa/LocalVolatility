@@ -72,8 +72,8 @@ TOL_STATS_B = 1e-6                        # NN metrics (same environment as the 
 N_STATS_ASSERTIONS = 24                   # checks stored in fig1_stats.json (all must pass)
 
 FIG1_DATA = os.path.join(M.ADV, "density_validation", "fig1_data")
-STATS_JSON = os.path.join(M.PUB3, "fig1_stats.json")
-CACHE_NPZ = os.path.join(M.PUB3, "fig1_data.npz")
+STATS_JSON = os.path.join(M.PUB3, "fig1_stats.json")           # repository read (no copy in the package)
+CACHE_NPZ = os.path.join(M.W0_CACHES, "fig1_data.npz")         # byte-identical copy of pub3/fig1_data.npz
 TRUTH_NPZ = os.path.join(FIG1_DATA, "truth.npz")
 BASELINE_JSON = os.path.join(M.PF, "provenance", "model_integrity_fig1_hpc.json")
 MODEL_DIR_NAME = "fig1_noise_sweep"       # key of the model dir in the integrity baseline
