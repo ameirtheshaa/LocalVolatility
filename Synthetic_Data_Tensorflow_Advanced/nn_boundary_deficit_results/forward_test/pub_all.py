@@ -37,6 +37,7 @@ RENDER_SCRIPTS = [
     "pub_consistency.py",  # fig6_selfconsistency, figA1_residual
     "pub_ivsmile.py",      # fig7_ivsmile
     "pub_bsbench.py",      # fig8_bsbench
+    # "pub_selfconsistency.py",  # (script not in tree; see paper_figures/provenance/snapshots/selfconsistency_W1) fig_selfconsistency (paper), figS_selfconsistency_all
 ]
 
 # The one TF step for figs 7-8 (market reconstruction / BS benchmark), separate from
