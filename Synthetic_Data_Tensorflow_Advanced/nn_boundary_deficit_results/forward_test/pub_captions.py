@@ -16,8 +16,24 @@ OUTDIR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "presentation",
                       "figures", "forward_density")
 
 # The raw 7 Aug 2001 file carries 421 rows (calls and puts, active and inactive).
-# The calibration consumes the active calls only; load_quotes reports how many.
+# CHECKED, not assumed (see pub_ivbs_analysis.py's module docstring): neither the
+# training loader (dupire_pipeline.PDFAnalyzer.from_market_csv) nor
+# forward_test.load_quotes filters on the CSV's `Active` column -- both keep every
+# row of the requested option type and nothing else. So the calibration consumes
+# ALL 217 calls (207 Active + 10 inactive), not "the active calls only" as this
+# comment used to claim; load_quotes reports how many.
 RAW_ROWS = 421
+
+
+def sci(val, digits=1):
+    """`val` as LaTeX scientific notation, mantissa x 10^exp, any exponent width --
+    robust to the fragile `.replace("e-0", ...)` pattern used elsewhere in this file,
+    which silently breaks (drops the minus, mismatches braces) on a two-digit
+    exponent such as the 1e-16-scale missing-tail numbers figs 7/8 can produce."""
+    s = f"{val:.{digits}e}"
+    mant, exp = s.split("e")
+    exp = int(exp)
+    return rf"{mant}\times 10^{{{exp}}}"
 
 
 def main():
@@ -111,6 +127,76 @@ def main():
 
     # ---- fig 4
     cmd("FDnTauDense", f"{st['f4']['n_tau']}")
+
+    # ---- figs 7-8 (market reconstruction + BS benchmark), from ivbs_metrics.json
+    ivbs_path = os.path.join(HERE, "data", "ivbs_metrics.json")
+    if os.path.exists(ivbs_path):
+        iv = json.load(open(ivbs_path))
+        ov = iv["overall_iv"]
+        cmd("FDivRmse", f"{ov['rmse']:.2f}")
+        cmd("FDivMae", f"{ov['mae']:.2f}")
+        cmd("FDivMax", f"{ov['max_abs']:.2f}")
+        cmd("FDivN", f"{ov['n']}")
+        cmd("FDivChecksPassed", f"{iv['n_passed']}/{iv['n_checks']}")
+        sig = [r["sigma_atm"] for r in iv["bs_benchmark_params"]]
+        cmd("FDsigmaAtmLo", f"{100*min(sig):.1f}\\%")
+        cmd("FDsigmaAtmHi", f"{100*max(sig):.1f}\\%")
+        neg = [d["neg_frac"] for d in iv["density_diagnostics"]]
+        cmd("FDivNegFracWorst", f"{100*max(neg):.1f}\\%")
+        miss = [abs(d.get("missing_upper_tail", 0.0)) for d in iv["density_diagnostics"]]
+        cmd("FDmissUpperWorst", sci(max(miss)))
+        cmd("FDquoteTotal", f"{iv['quote_counts']['n_calls_total']}")
+        cmd("FDquoteActive", f"{iv['quote_counts']['n_active']}")
+        cmd("FDquoteInactive", f"{iv['quote_counts']['n_inactive']}")
+        n_per_tau = {row["tau"]: row for row in iv["per_maturity"]}
+        worst_wing = max(row["rmse_wing"] for row in iv["per_maturity"])
+        best_central = min(row["rmse_central"] for row in iv["per_maturity"])
+        cmd("FDivWingWorst", f"{worst_wing:.2f}")
+        cmd("FDivCentralBest", f"{best_central:.2f}")
+
+        # ---- price-space (review item 3) ----
+        opx = iv["overall_price"]
+        cmd("FDpriceRmse", f"{opx['rmse']:.2f}")
+        cmd("FDpriceMae", f"{opx['mae']:.2f}")
+        cmd("FDpriceMax", f"{opx['max_abs']:.2f}")
+        cmd("FDpriceRelRmse", f"{opx['rel_rmse_pct']:.1f}\\%")
+        cmd("FDnExcluded", f"{iv['n_excluded_total']}")
+
+        # ---- signed wing errors (review item 2a) ----
+        ws = iv["wing_summary"]
+        cmd("FDwingUpMean", f"{ws['upside_mean_err']:+.2f}")
+        cmd("FDwingDownMean", f"{ws['downside_mean_err']:+.2f}")
+
+        # ---- Bowley (quantile) skew, headline shape statistic (review item 1a) ----
+        # pub_ivbs_analysis.py's moments_quantiles_tails.csv rows: "market"/"bs" are
+        # FULL SUPPORT, "market_cond"/"bs_cond" are trained-band [3600,10000]
+        # renormalised. tau=0.373 used as the representative maturity (Fig 8 panel a).
+        mqcsv_path = os.path.join(HERE, "data", "moments_quantiles_tails.csv")
+        if os.path.exists(mqcsv_path):
+            import csv as _csv
+            rows = list(_csv.DictReader(open(mqcsv_path)))
+            rep_tau = "0.373"
+
+            def _get(side):
+                for rr in rows:
+                    if rr["side"] == side and abs(float(rr["tau"]) - 0.373) < 1e-6:
+                        return rr
+                return None
+            mkt, bs_, mktc, bsc = (_get("market"), _get("bs"),
+                                   _get("market_cond"), _get("bs_cond"))
+            if mkt and bs_ and mktc and bsc:
+                cmd("FDbowleyMktFull", f"{float(mkt['bowley_skew']):+.2f}")
+                cmd("FDbowleyBsFull", f"{float(bs_['bowley_skew']):+.2f}")
+                cmd("FDbowleyMktCond", f"{float(mktc['bowley_skew']):+.2f}")
+                cmd("FDbowleyBsCond", f"{float(bsc['bowley_skew']):+.2f}")
+            tau123 = [rr for rr in rows if rr["side"] == "market"
+                     and abs(float(rr["tau"]) - 0.123) < 1e-6]
+            if tau123:
+                r0 = tau123[0]
+                cmd("FDskewFracBelowBandTauShort", f"{100*float(r0['skew_frac_below_3600']):+.0f}\\%")
+                cmd("FDratioQEightTauShort", f"{float(r0['ratio_Q0p8']):.1f}")
+                cmd("FDratioQEightTauShortResolved",
+                    "resolved" if r0["ratio_Q0p8_resolved"] == "True" else "NOT resolved")
 
     os.makedirs(OUTDIR, exist_ok=True)
     p = os.path.join(OUTDIR, "fd_numbers.tex")
