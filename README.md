@@ -2,6 +2,25 @@
 
 This repository contains implementations for modeling local volatility using neural networks. The approach leverages physics-based loss functions and Monte Carlo methods to provide accurate, arbitrage-free option prices. It includes scripts for training neural networks on DAX call options, SPX put options, and general volatility modeling using synthetic data.
 
+
+## Layout and start here
+
+Paper code (paths are cited in the Journal of Computational Finance paper; do not move):
+`DAX_Tensorflow/`, `SPX_Tensorflow/`, `Synthetic_Data_Tensorflow/`, `Synthetic_Data_PyTorch/`.
+The published paper is `jcf_privault_online_early.pdf` (not to be edited).
+
+| Start here | What it is |
+|---|---|
+| `Synthetic_Data_Tensorflow_Advanced/README.md` | Current pipeline (exp_k ansatz, forward density, MZ spectral) |
+| `Synthetic_Data_Tensorflow_Advanced/paper_figures/` | Deterministic, provenance-checked forward-density paper figures (`FIGURES.md`, tests, `build_all.py`) |
+| `research/README.md` | Index of self-contained research experiments |
+| `docs/` | Project docs (`AGENT_HANDOFF.md`, `EXPERIMENT_LOG.md`, `FILE_CATALOG.md`, `ENVIRONMENT.md`, `DAX_ANALYSIS.md`, `REPO_LAYOUT.md`) |
+| `FIGURE_PROVENANCE_CAVEAT.md` | Provenance caveat for the published figures (kept at root: referenced by relative path) |
+
+See `docs/REPO_LAYOUT.md` for the full layout and the consolidation history.
+Local-only (git-ignored) folders: `_to_delete/`, `_hold_switch/`, `.claude/`, `.venv/`.
+
+
 ## Repository Structure
 
 ### 1. `DAX_Call_Option_Pricing`
