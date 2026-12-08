@@ -35,6 +35,7 @@ RENDER_SCRIPTS = [
     "pub_extraction.py",   # fig3_extraction, fig4_stepsize
     "pub_realised.py",     # fig5_realised
     "pub_consistency.py",  # fig6_selfconsistency, figA1_residual
+    "pub_selfconsistency.py",  # fig_selfconsistency (paper), figS_selfconsistency_all
 ]
 
 
