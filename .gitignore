@@ -13,3 +13,11 @@ Synthetic_Data_Tensorflow_Advanced/nicolas/
 docs/pdf_analysis_*
 docs/dupire_ibp_analysis.tar.gz
 Synthetic_Data_Tensorflow_Advanced/gpu_jobs/*.log
+
+# Local-only content
+_to_delete/
+_hold_switch/
+.claude/
+.venv/
+.git.broken_dropbox_*/
+.DS_Store
