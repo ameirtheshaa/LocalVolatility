@@ -148,7 +148,7 @@ def test_undefined_quotes_are_exactly_the_three(computed):
     # nothing else is excluded (the W2 list agrees) and the counts add up
     assert meta["overall"]["n_undefined"] == 3 and meta["overall"]["n_defined"] == 214
     assert [p["n_undefined"] for p in meta["per_tau"]] == [3, 0, 0, 0, 0]
-    # the hatched span covers exactly these three quotes and not the next one
+    # redesign 2026-11-02: the span x-range kept in the data (no longer drawn) covers exactly these three quotes and not the next one
     x123 = arrays["q_x"][arrays["q_tau_idx"] == 0]
     lo, hi = u["span_x"]
     assert lo < x123[0] and x123[2] < hi < x123[3]
@@ -452,59 +452,86 @@ def test_top_row_content_and_bottom_row_content(drawn, computed):
         assert dots.get_linestyle() == "None" and dots.get_marker() == "o"
         assert np.allclose(dots.get_ydata(), 100 * arrays["q_iv_mkt"][sel])
         np.testing.assert_array_equal(np.isnan(line.get_ydata()), np.isnan(arrays["d_iv_dens"][i]))
-        # bottom: zero line, reconstructed - NN (THIN blue line), NN - market (black CROSSES, not dots)
-        zero, dn, nm = bot[c].lines
+        # redesign 2026-11-02: bottom = the zero line and ONE curve, From density minus Market in vol points
+        zero, diff = bot[c].lines  # redesign 2026-11-02: zero line + difference, not three lines
         assert _hex(zero.get_color()) == grey and list(zero.get_ydata()) == [0.0, 0.0]
-        assert _hex(dn.get_color()) == blue and dn.get_linestyle() == "-" and dn.get_marker() in (None, "None")
-        assert dn.get_linewidth() == R.LW_THIN < line.get_linewidth() / 2
-        assert np.allclose(dn.get_ydata(), arrays["q_res_dens_nn_vp"][sel], equal_nan=True)
-        assert nm.get_linestyle() == "None" and nm.get_marker() == "x" and nm.get_markeredgewidth() > 0.3
-        assert _hex(nm.get_color()) == "#000000" and nm.get_markersize() > dots.get_markersize()
-        assert np.allclose(nm.get_ydata(), arrays["q_res_nn_mkt_vp"][sel], equal_nan=True)
-    # the density line sits on the zero line to better than 0.05 vol points
-    assert max(np.nanmax(np.abs(ln.get_ydata())) for ln in (a.lines[1] for a in bot)) < 0.05
+        assert _hex(diff.get_color()) == "#000000" == _hex(S.ROLE["metric"]["color"])  # redesign 2026-11-02: the black "metric" role
+        assert diff.get_linestyle() == "-" and diff.get_marker() in (None, "None")  # redesign 2026-11-02: a plain line, no crosses
+        assert diff.get_linewidth() == S.ROLE["metric"]["lw"]  # redesign 2026-11-02: width from the role
+        d_vp = 100.0 * (arrays["q_iv_dens"][sel] - arrays["q_iv_mkt"][sel])  # redesign 2026-11-02: From density minus Market (vol pts)
+        ok = np.isfinite(d_vp)  # redesign 2026-11-02: quotes with an implied vol from the density
+        assert np.array_equal(ok, ~arrays["q_undefined"][sel])  # redesign 2026-11-02: the extract's own undefined flags
+        assert int((~ok).sum()) == meta["per_tau"][i]["n_undefined"] == (3 if tau == 0.123 else 0)  # redesign 2026-11-02: three at 0.123, none elsewhere
+        assert np.array_equal(diff.get_xdata(), arrays["q_x"][sel][ok])  # redesign 2026-11-02: quote strikes, undefined ones left out
+        assert np.isfinite(diff.get_ydata()).all()  # redesign 2026-11-02: no NaN gaps
+        assert np.allclose(diff.get_ydata(), d_vp[ok], rtol=0, atol=1e-9)  # redesign 2026-11-02: the values
+        res = (arrays["q_res_dens_nn_vp"] + arrays["q_res_nn_mkt_vp"])[sel][ok]  # redesign 2026-11-02: (density - NN) + (NN - market)
+        assert np.allclose(diff.get_ydata(), res, rtol=0, atol=1e-9)  # redesign 2026-11-02: the same numbers from the stored residuals
+    # redesign 2026-11-02: no density - NN line and no NN - market crosses are drawn any more;
+    # redesign 2026-11-02: density - NN < 0.05 vol points is checked on the data in test_density_reprices_the_nn_surface
 
 
-def test_hatched_span_only_where_the_iv_is_undefined(drawn, computed):
+def test_no_hatching_and_the_undefined_quotes_are_left_out_of_the_difference(drawn, computed):  # redesign 2026-11-02: replaces the hatched-span test
     arrays, meta = computed
     fig = drawn
     x123 = arrays["q_x"][arrays["q_tau_idx"] == 0]
     und_x = x123[:3]
-    hatched = {k: [p for p in ax.patches if p.get_hatch()] for k, ax in enumerate(fig.axes)}
-    assert [k for k, v in hatched.items() if v] == [0, 3]               # column (a), both rows
-    for k in (0, 3):
-        (p,) = hatched[k]
-        assert p.get_hatch() == "////" and p.get_fill() is False
-        assert _hex(p.get_edgecolor()) == _hex(S.ROLE["zero"]["color"])
-        assert p.get_x() < und_x.min() and und_x.max() < p.get_x() + p.get_width()
-        assert p.get_x() + p.get_width() < x123[3]                      # the 4th quote is outside
+    assert all(not ax.patches and not ax.collections for ax in fig.axes)  # redesign 2026-11-02: nothing hatched, shaded or boxed
+    assert np.array_equal(arrays["q_x"][arrays["q_undefined"]], und_x)  # redesign 2026-11-02: the three lowest strikes at tau = 0.123
+    (_, dots), (zero, diff) = fig.axes[0].lines, fig.axes[3].lines  # redesign 2026-11-02: column (a), top and bottom row
+    assert diff.get_xdata().size == x123.size - 3 == meta["per_tau"][0]["n_defined"]  # redesign 2026-11-02: three fewer than the market dots
+    assert np.array_equal(diff.get_xdata(), x123[3:])  # redesign 2026-11-02: they are simply absent from the difference
+    assert not np.isin(und_x, diff.get_xdata()).any()  # redesign 2026-11-02: none of the undefined strikes is plotted
+    assert np.array_equal(dots.get_xdata(), x123)  # redesign 2026-11-02: the market dots still show all quotes
+    assert np.isfinite(dots.get_ydata()).all()  # redesign 2026-11-02: the market vol exists at every quote
+    for k, tau in ((4, 0.373), (5, 0.871)):  # redesign 2026-11-02: the other two columns lose no quote
+        assert fig.axes[k].lines[1].get_xdata().size == int((arrays["q_tau_idx"] == M.TAUS.index(tau)).sum())  # redesign 2026-11-02: all quotes
 
 
-def test_two_legends_split_by_row_no_shared_glyph_and_no_overlap(drawn):
+def _drawn_in_box(ln, box, pad=3.0):  # redesign 2026-11-02: new helper, the legend-covers-no-data check
+    # redesign 2026-11-02: True if a vertex of the Line2D (for a drawn line also 0.5-pixel samples along each segment)
+    # redesign 2026-11-02: lies within `pad` pixels of the display-space box; NaN gaps are skipped
+    pts = ln.get_transform().transform(np.column_stack([ln.get_xdata(), ln.get_ydata()]))  # redesign 2026-11-02: display coordinates
+    seen = [pts[np.isfinite(pts).all(axis=1)]]  # redesign 2026-11-02: the vertices
+    if ln.get_linestyle() not in ("None", "none", "", " "):  # redesign 2026-11-02: a drawn line
+        for a, b in zip(pts[:-1], pts[1:]):  # redesign 2026-11-02: each segment
+            if np.isfinite(a).all() and np.isfinite(b).all():  # redesign 2026-11-02: not across a NaN gap
+                n = int(np.abs(b - a).max() * 2) + 2  # redesign 2026-11-02: 0.5-pixel steps
+                seen.append(a + np.linspace(0.0, 1.0, n)[:, None] * (b - a))  # redesign 2026-11-02: samples along the segment
+    p = np.vstack(seen)  # redesign 2026-11-02: every sampled point
+    hit = (box.x0 - pad <= p[:, 0]) & (p[:, 0] <= box.x1 + pad)  # redesign 2026-11-02: within the box in x ...
+    hit &= (box.y0 - pad <= p[:, 1]) & (p[:, 1] <= box.y1 + pad)  # redesign 2026-11-02: ... and in y
+    return bool(hit.any())  # redesign 2026-11-02: any point under the legend
+
+
+def test_two_legends_one_per_row_inside_the_first_column_no_shared_glyph_and_no_overlap(drawn):  # redesign 2026-11-02: renamed (was ..._split_by_row_...)
     fig = drawn
-    assert len(fig.legends) == 2 and all(ax.get_legend() is None for ax in fig.axes)
-    leg_top, leg_bot = fig.legends
-    assert [t.get_text() for t in leg_top.get_texts()] == ["market (implied vol)",
-                                                           "implied volatility from density-reconstructed calls"]
-    assert [t.get_text() for t in leg_bot.get_texts()] == [
-        r"reconstructed $-$ NN", r"NN $-$ market",
-        "price below discounted intrinsic value (no implied vol)"]
+    assert not fig.legends  # redesign 2026-11-02: no figure legend any more
+    assert [k for k, ax in enumerate(fig.axes) if ax.get_legend() is not None] == [0, 3]  # redesign 2026-11-02: one axes legend per row, first column
+    leg_top, leg_bot = fig.axes[0].get_legend(), fig.axes[3].get_legend()  # redesign 2026-11-02: top row, bottom row
+    assert [t.get_text() for t in leg_top.get_texts()] == ["Market", "From density"]  # redesign 2026-11-02: the short legend wording
+    assert [t.get_text() for t in leg_bot.get_texts()] == ["Difference"]  # redesign 2026-11-02: the short legend wording
     # R3 renames: the word "recovered" is gone from every legend entry
     assert not any("recovered" in t.get_text().lower() for lg in (leg_top, leg_bot) for t in lg.get_texts())
-    # no two entries (across both legends) share a glyph: dot, thick line, thin line, cross, hatch
+    # redesign 2026-11-02: no two entries (across both legends) share a glyph: dot, thick blue line, black line
     handles = list(leg_top.legend_handles) + list(leg_bot.legend_handles)
     sigs = [_signature(h) for h in handles]
-    assert len(sigs) == 5 and len(set(sigs)) == 5, sigs
-    assert [s[2] for s in sigs[:1]] == ["o"] and sigs[3][2] == "x" and sigs[4][3] == "////"
-    assert sigs[1][1] > 2 * sigs[2][1]                                   # thick line vs thin line
-    # the two legends sit at the figure's top and bottom edges and overlap nothing
+    cols = [_hex(h.get_color()) for h in handles]  # redesign 2026-11-02: the two lines differ in colour as well
+    assert len(sigs) == 3 and len(set(sigs)) == 3 and len(set(zip(sigs, cols))) == 3, sigs  # redesign 2026-11-02: three entries, three glyphs
+    assert [s[0] for s in sigs] == ["line"] * 3  # redesign 2026-11-02: no hatch patch any more
+    assert sigs[0][2] == "o" and sigs[1][2] is None and sigs[2][2] is None  # redesign 2026-11-02: a dot and two plain lines, no cross
+    assert cols == ["#000000", _hex(S.ROLE["nn"]["color"]), "#000000"]  # redesign 2026-11-02: black dot, blue line, black line
+    assert sigs[1][1] == S.ROLE["nn"]["lw"] and sigs[2][1] == S.ROLE["metric"]["lw"]  # redesign 2026-11-02: widths of the plotted artists
+    # redesign 2026-11-02: each legend sits inside the figure and inside its own axes, on empty ground
     renderer = fig.canvas.get_renderer()
     bt, bb = leg_top.get_window_extent(renderer), leg_bot.get_window_extent(renderer)
     for lb in (bt, bb):
         assert fig.bbox.x0 <= lb.x0 and lb.x1 <= fig.bbox.x1 and fig.bbox.y0 <= lb.y0 and lb.y1 <= fig.bbox.y1
-    assert bt.y0 > fig.axes[0].get_window_extent(renderer).y1 and bb.y1 < fig.axes[3].get_window_extent(renderer).y0
+    for ax, lb in ((fig.axes[0], bt), (fig.axes[3], bb)):  # redesign 2026-11-02: replaces the above / below the panels checks
+        ab = ax.get_window_extent(renderer)  # redesign 2026-11-02: the axes of this legend
+        assert ab.x0 <= lb.x0 and lb.x1 <= ab.x1 and ab.y0 <= lb.y0 and lb.y1 <= ab.y1  # redesign 2026-11-02: inside its axes
+        assert not any(_drawn_in_box(ln, lb) for ln in ax.lines)  # redesign 2026-11-02: no plotted point or line under it
     for ax in fig.axes:
-        assert not bt.overlaps(ax.get_tightbbox(renderer)) and not bb.overlaps(ax.get_tightbbox(renderer))
         for t in ax.texts:
             assert not bt.overlaps(t.get_window_extent(renderer)) and not bb.overlaps(t.get_window_extent(renderer))
     assert not bt.overlaps(bb)

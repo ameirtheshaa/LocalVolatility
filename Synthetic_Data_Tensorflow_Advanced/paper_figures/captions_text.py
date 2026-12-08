@@ -1,6 +1,6 @@
 """Read ``captions.tex`` and render the final captions as plain text.
 
-The eight captions (the seven of the figure set and the supplementary Figure S1) are ``\\newcommand{\\PFcapXxx}{...}`` bodies written with the ``\\PF...`` number
+The nine captions (the eight of the figure set and the supplementary Figure S1) are ``\\newcommand{\\PFcapXxx}{...}`` bodies written with the ``\\PF...`` number
 macros of ``out/paper_numbers.tex``, ``\\ref{fig:...}`` cross-references and a small, closed set of
 LaTeX constructs.  This module expands them exactly as LaTeX would -- macro values from
 ``out/paper_numbers.json``, ``\\ref`` to the paper number of the figure, ``~`` to a space, ``--`` to an
@@ -33,6 +33,7 @@ CAPTION_MACROS = {
     "ivsmile": ("PFcapIvs", "fig:ivs", "PFnumIvs"),
     "bsbench": ("PFcapBsb", "fig:bsb", "PFnumBsb"),
     "realised": ("PFcapReal", "fig:real", "PFnumReal"),
+    "option_vs_dax": ("PFcapOption", "fig:option", "PFnumOption"),
     "synth_benchmark": ("PFcapSynth", "fig:synth", "PFnumSynth"),
     "extraction_check": ("PFcapExt", "fig:ext", "PFnumExt"),
     "realised_extended": ("PFcapRealExt", "fig:realext", None),
@@ -194,7 +195,7 @@ def expand(body, numbers=None, markdown=False):
 
 
 def captions_text(numbers=None, path=None, markdown=False):
-    """{figure key: plain-text caption} for the seven figures and the supplementary Figure S1."""
+    """{figure key: plain-text caption} for the eight figures and the supplementary Figure S1."""
     raw = read_captions(path)
     nums = load_numbers() if numbers is None else numbers
     out = {}

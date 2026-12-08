@@ -4,11 +4,12 @@ The template is prose with three kinds of placeholder, all resolved from the bui
 number in FIGURES.md is typed by hand and the file cannot drift from the captions:
 
     {{PFxxx}}        the value of a number macro of out/paper_numbers.json, as plain Unicode text
-    {{caption:Dax}}  the final caption of captions.tex (Dax Self Ivs Bsb Real Synth Ext), numbers resolved
+    {{caption:Dax}}  the final caption of captions.tex (Dax Self Ivs Bsb Real Option Synth Ext RealExt), numbers resolved
     {{table:name}}   a generated table (manifest, dax, self, ivs, arb, bsb, bsbsens, bsbskew, bracket, real, tab5, synth,
                      roles, hatch, sources, noretrain, deviations, env, budget); tab5 is Table 5 (table5.tex)
-    {{calc:name}}    a number computed from data/*.npz that no macro carries (real_coincide: how closely the five
-                     standardised NN densities of Figure 5 coincide)
+    {{calc:name}}    a value read or computed from data/ that no macro carries (real_coincide: how closely the five
+                     standardised NN densities of Figure 5 coincide; option_median_gap, option_source_sha256: the
+                     distance between the two medians of Figure 6 and the recorded hash of its input file)
     {{files:Dax}}    the files behind one figure (data, code, tests, macros)
 
 An unknown placeholder, an undefined macro or a leftover ``{{`` is an error -- except inside an optional
@@ -39,23 +40,34 @@ OUTPUT_NAME = "FIGURES.md"
 
 # figure key -> (caption suffix, macro prefix of its registry)
 SUFFIX = {"dax_rawfd": "Dax", "selfconsistency": "Self", "ivsmile": "Ivs", "bsbench": "Bsb",
-          "realised": "Real", "synth_benchmark": "Synth", "extraction_check": "Ext"}
+          "realised": "Real", "option_vs_dax": "Option", "synth_benchmark": "Synth", "extraction_check": "Ext"}
 SUFFIX_ALL = {**SUFFIX, "realised_extended": "RealExt"}        # + the supplementary Figure S1 (caption PFcapRealExt)
 BY_SUFFIX = {v: k for k, v in SUFFIX_ALL.items()}
 PREFIX = {"dax_rawfd": "PFDax", "selfconsistency": "PFSelf", "ivsmile": "PFIvs", "bsbench": "PFBsb",
-          "realised": "PFRealised", "synth_benchmark": "PFSynth", "extraction_check": "PFExt"}
+          "realised": "PFRealised", "option_vs_dax": "PFOpt", "synth_benchmark": "PFSynth", "extraction_check": "PFExt"}
+
+# figure key -> the test modules of its code, where they are not the single tests/test_<key>.py
+# (Figure 6 has one test module for its extract and macros and one for its renderer)
+TEST_FILES = {"option_vs_dax": ("test_option_vs_dax_extract.py", "test_option_vs_dax_render.py")}
+
+# manifest width class -> the words of the figure table
+COLUMN_WORDS = {"double": "double column", "single": "single column", "single_wide": "single column, wide"}
 
 PURPOSE = {
     "dax_rawfd": "Shows that second differences of the DAX call quotes are unresolved spikes while the NN density "
                  "is smooth and non-negative inside the quoted strikes.",
     "selfconsistency": "Checks that the NN density (read from the learned price surface) agrees with the terminal "
                        "law of the learned local-volatility model.",
-    "ivsmile": "Shows that calls integrated from the NN density reproduce the NN surface, and where that "
-               "surface departs from the market smile.",
-    "bsbench": "Interprets the smile: NN density and downside probability (with model-free quote brackets) against "
-               "a lognormal Black-Scholes benchmark.",
+    "ivsmile": "Shows that the implied volatilities of calls reconstructed from the NN density follow the market "
+               "smile, and where they depart from it (the reconstruction reproduces the NN surface to float32 noise, "
+               "stated in the caption).",
+    "bsbench": "Interprets the smile: the NN density and the downside probability against a lognormal "
+               "Black-Scholes benchmark (the model-free quote brackets are stated in the caption, not drawn).",
     "realised": "Qualitative comparison of the realised DAX distribution with the five implied densities "
                 "(sign of the asymmetry only).",
+    "option_vs_dax": "Broad reality check, in discounted index points: the option-implied density at the longest "
+                     "maturity against the DAX closes observed afterwards (the asymmetry, not the level; a shape "
+                     "comparison only).",
     "synth_benchmark": "Controlled test with a known density: NN density against raw second differences under "
                        "quote noise.",
     "extraction_check": "Implementation check of the derivative extraction: automatic differentiation against finite "
@@ -65,22 +77,26 @@ PURPOSE = {
 }
 
 ROLE_MEANING = {
-    "nn": "NN route (automatic differentiation): NN density, NN price surface, curves derived from the network",
+    "nn": "NN route (automatic differentiation): NN density, NN price surface, curves derived from the network "
+          "(legend words 'NN fit', 'NN', 'From prices', 'From density', 'Recovered', 'Option-implied density')",
     "nn_halo": "light underlay when the NN curve overlays the exact density",
-    "raw_fd": "raw second differences of the quotes (markers)",
-    "raw_fd_faded": "the same, faded: within rounding bound of zero",
-    "market": "reported prices (Figure 1); market implied volatilities (Figure 3)",
+    "raw_fd": "raw second differences of the quotes (markers; Figure 1 legend word 'Finite difference')",
+    "raw_fd_faded": "the same, faded: within rounding bound of zero (drawn lighter, no legend entry)",
+    # redesign 2026-11-02: the legend words of Figures 1 and 3 are 'Market'; the prices of Figure 1 are market prices
+    "market": "market prices (Figure 1) and market implied volatilities (Figure 3); legend word 'Market'",
     "truth": "exact density / exact reference",
-    "lv_sim": "simulated local-volatility model (Figure 2); deviation S2",
-    "band": "grey bands: sampling variability (Figure 2: light, +-2 s.d. of a single run; dark, +-2 s.e. of the "
-            "16-run mean) or range over maturities (Figure A2)",
+    "lv_sim": "simulated local-volatility model (Figure 2, legend word 'From volatility'); deviation S2",
+    "band": "grey bands: Figure 2, legend word 'Simulation variation' (panel (a): +-2 s.d. of a single run; panel (b): "
+            "median to 95th percentile of the simulation reference distance) or range over maturities (Figure A2)",
     "bs": "Black-Scholes benchmark",
-    "realised": "realised DAX distribution",
-    "zero": "zero line",
-    "shade": "shading: outside the quoted / trained strike range",
-    "excluded": "excluded maturity (open marker)",
+    "realised": "realised DAX distribution (legend word 'Realised DAX' in Figures 5 and 6: the black line of Figure 5, "
+                "the black histogram bars of Figure 6)",
+    "zero": "zero line (Figures 1(b), 3 and A1); also the thin line at 0.8 F_T in Figure 4(a)",
+    "shade": "light shading outside the quoted / trained strike range (not drawn in the final set since the redesign of "
+             "2026-11-02: the dotted lines mark that region)",
+    "excluded": "excluded maturity (open marker, no legend entry)",
     "ref_slope": "reference slopes proportional to h^2 and h^-2",
-    "metric": "non-density error metric (Figure 2b, Figure A2)",
+    "metric": "non-density error metric: the 'Difference' lines of Figures 2(b) and 3, Figure A2",
     "gauss_ref": "N(0,1) reference in standardised coordinates; deviation S1",
 }
 
@@ -131,14 +147,14 @@ def table_manifest(ctx):
     for f in M.FIGURES:
         stem = f["out_stem"]
         w, h = M.size(f["key"])
-        col = "double column" if f["width"] == "double" else "single column"
+        col = COLUMN_WORDS[f["width"]]
         rows.append([f"Figure {f['number']}",
                      f"`out/pdf/{stem}.pdf`<br>`out/png/{stem}.png`<br>`out/gray/{stem}.png`",
                      f["placement"], f"{w:.1f} x {h:.1f} in ({col})", PURPOSE[f["key"]]])
     for f in M.SUPPLEMENTARY:
         stem = f["out_stem"]
         w, h = M.size(f["key"])
-        col = "double column" if f["width"] == "double" else "single column"
+        col = COLUMN_WORDS[f["width"]]
         rows.append([f"Figure {f['number']}", f"`out/pdf/{stem}.pdf`<br>`out/png/{stem}.png`", f["placement"],
                      f"{w:.1f} x {h:.1f} in ({col})", PURPOSE[f["key"]]])
     return _md_table(["No.", "Files (PDF / PNG / grayscale proof)", "Placement", "Size", "Purpose"], rows)
@@ -329,6 +345,10 @@ def _const_eval(node):
     raise ValueError("not a constant expression")
 
 
+class MissingConstant(ValueError):
+    """A renderer defines no top-level constant of that name (a ValueError, as before)."""
+
+
 def _renderer_constant(ctx, key, name):
     """The string constant `name = ...` at the top level of render/<key>.py, read from the syntax tree (the module
     is not imported or run; `"\\\\" * 4` and `"////"` both work)."""
@@ -340,32 +360,46 @@ def _renderer_constant(ctx, key, name):
             if not isinstance(value, str):
                 raise ValueError(f"render/{key}.py: {name} is not a string")
             return value
-    raise ValueError(f"render/{key}.py defines no top-level constant {name}")
+    raise MissingConstant(f"render/{key}.py defines no top-level constant {name}")
+
+
+# redesign 2026-11-02: the two hatches of the earlier set (Figure 3: the strikes without an implied volatility; Figure 4 panel (a):
+# the upside-shortfall wing) were removed from the artwork, and with them the constants HATCH (render/bsbench.py) and LABEL_UNDEFINED
+# (render/ivsmile.py).  The readers below report a hatch only where a renderer still defines one.
+HATCH_FIGURES = ("ivsmile", "bsbench")
 
 
 def hatch_patterns(ctx):
-    """{figure key: hatch code} of the two hatched spans (Figure 3 panels at tau = 0.123, Figure 4 panel (a))."""
-    return {key: _renderer_constant(ctx, key, "HATCH") for key in ("ivsmile", "bsbench")}
+    """{figure key: hatch code} of the renderers that define a top-level HATCH.  Empty for the final set (no figure is hatched);
+    a hatch that comes back is reported here, and table_hatch then says so."""
+    found = {}
+    for key in HATCH_FIGURES:
+        try:
+            found[key] = _renderer_constant(ctx, key, "HATCH")
+        except MissingConstant:
+            continue
+    return found
 
 
 def table_hatch(ctx):
-    """The two hatches of the set and what each one means (the codes are read from the renderers)."""
+    """The two hatches of the earlier set: whether a renderer still defines one (read from the renderers) and where the meaning
+    of each is now (the caption or the notes; the hatching itself is not in the artwork any more)."""
     v = ctx.v
     hp = hatch_patterns(ctx)
-    pa = ctx.meta["bsbench"]["panel_a"]
-    desc = lambda code: f"`{code}` ({_HATCH_NAMES.get(code[0], 'pattern')})"                 # noqa: E731
+    now = lambda key: (f"`{hp[key]}` ({_HATCH_NAMES.get(hp[key][:1], 'pattern')}; still defined: update the notes)"   # noqa: E731
+                       if key in hp else f"none (`HATCH` is not defined in `render/{key}.py`)")
     rows = [
-        ["Figure %s, panels at tau = %s (legend: \"%s\")" % (v("PFnumIvs"), v("PFTauA"),
-                                                              _renderer_constant(ctx, "ivsmile", "LABEL_UNDEFINED")),
-         desc(hp["ivsmile"]),
+        [f"Figure {v('PFnumIvs')}, panels at tau = {v('PFTauA')}", now("ivsmile"),
          f"the {v('PFIvsNUndefinedAll')} quotes (K = {v('PFXIvsUndefKLo')}-{v('PFXIvsUndefKHi')}) whose reconstructed price lies "
-         "below discounted intrinsic value, so that no implied volatility is defined"],
-        ["Figure %s, panel (a) (legend: \"quoted strikes, NN >= %s%% below market\")" % (v("PFnumBsb"), pa["shortfall_pct_floor"]),
-         desc(hp["bsbench"]),
+         "below discounted intrinsic value, so that no implied volatility is defined: the market dot stays, the line of the "
+         "reconstructed volatilities and the point of the Difference are absent there; the caption says so (\"three reconstructed "
+         "prices ... have no defined implied volatility\")"],
+        [f"Figure {v('PFnumBsb')}, panel (a)", now("bsbench"),
          f"the quoted strikes from x \u2248 {v('PFBsbXdotC')} (K = {v('PFIvsShortKC')}) on, where the network prices calls "
-         f"{v('PFIvsShortRelMinC')}-{v('PFIvsShortRelMaxC')}% below the market; the NN line stays solid"],
+         f"{v('PFIvsShortRelMinC')}-{v('PFIvsShortRelMaxC')}% below the market; the caption says "
+         f"that the right tail is not interpreted (upside shortfall, Figure {v('PFnumIvs')})"],
     ]
-    return _md_table(["where", "hatch (render/*.py)", "meaning"], rows)
+    return _md_table(["where (earlier set)", "hatch in render/*.py now", "what it marked, and where that is now"], rows)
 
 
 def table_real(ctx):
@@ -620,9 +654,23 @@ def _directed(x, mode, nd=1):
     return f"{(math.ceil(y) if mode == 'up' else math.floor(y)) / f:.{nd}f}"
 
 
+def option_median_gap(ctx):
+    """Distance between the medians of the option-implied density and of the realised closes of Figure 6 (discounted index
+    points, nearest integer): the caption gives both medians, this number is the gap between them."""
+    d = ctx.meta["option_vs_dax"]["derived"]
+    return f"{d['median_impl'] - d['median_real']:.0f}"
+
+
+def option_source_sha256(ctx):
+    """The sha256 of data/realised.npz that data/option_vs_dax.json records for its input (the extract test re-hashes the file)."""
+    return ctx.meta["option_vs_dax"]["sources"]["realised_npz"]["sha256"]
+
+
 CALCS = {
     "real_coincide_pct_ub": lambda ctx: _directed(real_coincide_pct(ctx), "up"),      # "at most X% of the peak"
     "real_gauss_pct_lb": lambda ctx: _directed(real_gauss_pct(ctx), "down"),          # "at least X% of the peak"
+    "option_median_gap": option_median_gap,                                           # Figure 6: "differ by X index points"
+    "option_source_sha256": option_source_sha256,                                      # Figure 6: section 4
 }
 
 
@@ -650,15 +698,17 @@ def files_block(ctx, suffix):
         return files_block_supplementary(ctx, key)
     stem = next(f["out_stem"] for f in M.FIGURES if f["key"] == key)
     n = sum(1 for m in ctx.nums.values() if m["source"] == key)
+    via_extras = any(m["source"] == key and m["origin"] != "registry" for m in ctx.nums.values())
+    tests = TEST_FILES.get(key, (f"test_{key}.py",))
     items = [
         f"figure: `out/pdf/{stem}.pdf`, `out/png/{stem}.png` (600 dpi), `out/gray/{stem}.png` (150 dpi proof)",
         f"data and metrics: `data/{key}.npz` (arrays), `data/{key}.json` (metrics, `sources` with sha256, `derived`)",
         f"numbers: `pfnumbers/{key}.py` (macros `{PREFIX[key]}...`; {n} macros of `out/paper_numbers.json` come from "
-        f"`data/{key}.json`, some through the `PFX...` entries of `caption_extras.py`)",
-        f"code: `extract/{key}.py` (stage 1), `render/{key}.py` (stage 2), `tests/test_{key}.py`",
+        f"`data/{key}.json`" + (", some through the `PFX...` entries of `caption_extras.py`)" if via_extras else ")"),
+        f"code: `extract/{key}.py` (stage 1), `render/{key}.py` (stage 2), " + ", ".join(f"`tests/{t}`" for t in tests),
     ]
     for rel in (f"data/{key}.npz", f"data/{key}.json", f"pfnumbers/{key}.py", f"extract/{key}.py",
-                f"render/{key}.py", f"tests/test_{key}.py"):
+                f"render/{key}.py", *(f"tests/{t}" for t in tests)):
         if not os.path.isfile(os.path.join(ctx.pf, rel)):
             raise FileNotFoundError(f"FIGURES.md refers to {rel}, which does not exist")
     return "\n".join(f"- {s}" for s in items)

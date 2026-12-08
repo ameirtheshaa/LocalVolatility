@@ -58,8 +58,8 @@ GENERAL = [
 # Figure numbers come from manifest.FIGURES (pseudo data key "manifest"; see make_numbers.py).
 FIGURE_NUMBER_MACROS = (
     ("PFnumDax", "dax_rawfd"), ("PFnumSelf", "selfconsistency"), ("PFnumIvs", "ivsmile"),
-    ("PFnumBsb", "bsbench"), ("PFnumReal", "realised"), ("PFnumSynth", "synth_benchmark"),
-    ("PFnumExt", "extraction_check"),
+    ("PFnumBsb", "bsbench"), ("PFnumReal", "realised"), ("PFnumOption", "option_vs_dax"),
+    ("PFnumSynth", "synth_benchmark"), ("PFnumExt", "extraction_check"),
 )
 
 

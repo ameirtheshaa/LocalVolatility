@@ -1,5 +1,5 @@
-% booklet.tex -- proof booklet of the journal figure set: Main Figures 1-5, Appendix Figures A1-A2 and the
-% supplementary Figure S1 (five A4 pages: F1 F2 | F3 F4 | F5 with Table 5 under it, centred | A1 A2 | S1).
+% booklet.tex -- proof booklet of the journal figure set: Main Figures 1-6, Appendix Figures A1-A2 and the
+% supplementary Figure S1 (six A4 pages: F1 F2 | F3 F4 | F5 with Table 5 under it, centred | F6, centred | A1 A2 | S1).
 % Build:  python -m paper_figures.build_all   (pdflatex twice, from the paper_figures folder, with
 % SOURCE_DATE_EPOCH=0 TZ=UTC LC_ALL=C; the PDF is copied to out/forward_density_figures.pdf).
 % Inputs: out/paper_numbers.tex (every number, from make_numbers.py), captions.tex (the final captions,
@@ -34,8 +34,10 @@
 % Double-column figures are 7.0 in wide at natural size, which exceeds the 6.77 in text width of an A4
 % page with 0.75 in side margins: they are scaled to \linewidth (0.97x), so that two figures with their
 % 70-220 word captions share a page (top and bottom margins 0.5 in, page number 0.25 in below the text).
-% Single-column figures (3.4 in) are shown at natural size, with the caption set to the 3.4 in column width.
+% Single-column figures (3.4 in) are shown at natural size, with the caption set to the 3.4 in column width; Figure 6 (3.6 in, the
+% manifest width class single_wide) likewise, with the caption set to its own 3.6 in width.
 \newcommand{\PFcolwidth}{3.4in}
+\newcommand{\PFwidecolwidth}{3.6in}
 
 \begin{document}
 \pagestyle{plain}
@@ -89,6 +91,19 @@
   \vspace{2pt}
   \PFtabReal
 \end{table}
+\vspace*{\fill}
+\clearpage
+
+% Figure 6 (the realised DAX closes against the option-implied density) alone on its page, centred vertically like Figure 5; it is the
+% sixth main figure, so it comes after the Figure 5 page and before the appendix.
+\vspace*{\fill}
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{\PFwidecolwidth}
+    \includegraphics[width=\PFwidecolwidth]{out/pdf/F6_option_vs_dax.pdf}\par\vspace{4pt}
+    {\footnotesize\caption{\PFcapOption}\label{fig:option}}
+  \end{minipage}
+\end{figure}
 \vspace*{\fill}
 \clearpage
 

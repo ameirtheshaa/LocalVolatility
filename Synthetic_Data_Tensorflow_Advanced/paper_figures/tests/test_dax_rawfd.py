@@ -326,19 +326,12 @@ def test_axes_labels_vocabulary_and_no_titles(figure, saved):
     assert axa.get_title() == "" and axb.get_title() == "" and not figure._suptitle
     texts = {t.get_text() for t in figure.findobj(plt.Text)}
     assert {"(a)", "(b)", S.tau_label(M.REP_TAU)} <= texts
-    vocab = set(S.LABELS.values())
     assert axa.get_legend() is not None and axb.get_legend() is not None
-    # one vocabulary for every figure, with one name for the density; the one local wording is panel (a)'s quoted prices:
-    # "Reported prices" like the caption (their source is not documented), R.LABEL_REPORTED, not the shared "Market quotes"
+    # redesign 2026-11-02: two short legends, one name per drawn object; the strings are constants of the renderer, not style.LABELS entries
     legend_a = [t.get_text() for t in axa.get_legend().get_texts()]
-    assert legend_a == ["Reported prices", S.LABELS["nn_price"]] and R.LABEL_REPORTED == "Reported prices"
-    assert set(legend_a) - {R.LABEL_REPORTED} <= vocab and "Market quotes" not in legend_a
+    assert legend_a == ["Market", "NN fit"] and (R.LABEL_MARKET, R.LABEL_NN_FIT) == tuple(legend_a)    # redesign 2026-11-02: was "Reported prices" and the NN price label
     legend_b = [t.get_text() for t in axb.get_legend().get_texts()]
-    assert legend_b == ["NN density", "Second difference of quotes", "  within rounding bound of zero"]
-    assert set(legend_b) <= vocab
-    assert (S.LABELS["nn_density"], S.LABELS["raw_fd"], S.LABELS["raw_fd_faded"]) == tuple(legend_b)
-    assert (R.LABEL_NN_DENSITY, R.LABEL_RAW_FD, R.LABEL_RAW_FD_FADED) == tuple(legend_b)    # no local overrides
-    assert legend_b[2].startswith("  ")                                          # the two-space sub-entry indent
+    assert legend_b == ["NN", "Finite difference"] and (R.LABEL_NN, R.LABEL_FD) == tuple(legend_b)    # redesign 2026-11-02: was three entries, the third a faded sub-entry
     shown = " ".join(legend_b + [t.get_text() for t in axa.get_legend().get_texts()])
     assert "autodiff" not in shown and "precision" not in shown and "automatic" not in shown
     assert all("\n" not in t for t in legend_b)                                   # every entry fits on one line
@@ -389,7 +382,7 @@ def test_each_legend_overlaps_nothing_and_stays_inside_the_quoted_range(figure):
     axa, axb = figure.axes
     assert _legend_hits(figure, axa) == [] and _legend_hits(figure, axb) == []
     inv = axb.transData.inverted()
-    for ax in (axa, axb):                                              # the box ends before the shaded strip
+    for ax in (axa, axb):                                              # redesign 2026-11-02: the box ends at the last quoted strike (the shaded strip is gone)
         bb = ax.get_legend().get_window_extent(figure.canvas.get_renderer())
         assert inv.transform([[bb.x1, bb.y1]])[0][0] <= M.QUOTED_RANGE[M.REP_TAU][1] + 1e-9
 
@@ -402,13 +395,40 @@ def test_panel_b_shows_the_full_spikes_on_a_linear_axis(figure, saved):
     assert axb.get_xlim() == (3400.0, 10200.0) and axa.get_xlim() == (3400.0, 10200.0)
     ymin, ymax = axb.get_ylim()
     assert ymax > 1e4 * arrays["fA"].max() and ymin < 0 < 1e4 * arrays["f_nn"].max() < ymax
-    # the shaded spans are exactly the strikes outside the quoted range
+    # redesign 2026-11-02: no shaded span outside the quoted strikes any more
     spans = [p for p in axb.patches if p.get_zorder() == 0]
-    assert sorted((round(p.get_x()), round(p.get_x() + p.get_width())) for p in spans) \
-        == [(3400, 3600), (10000, 10200)]
+    assert spans == []                                                           # redesign 2026-11-02: was exactly [(3400, 3600), (10000, 10200)]
     n_markers = sum(len(ln.get_xdata()) for ln in axb.lines
                     if ln.get_marker() == "D" and ln.get_linestyle() == "None")
     assert n_markers == arrays["Kq_int"].size == 60
+
+
+@pytest.mark.archive                                                                 # redesign 2026-11-02: archive test like the other render tests
+def test_one_question_two_short_legends_and_no_explanatory_text(figure, saved):    # redesign 2026-11-02: new test, pins the brief
+    arrays, meta = saved                                                           # redesign 2026-11-02: the saved data
+    q_lo, q_hi = meta["quoted_range"]                                              # redesign 2026-11-02: the quoted strikes at tau = 0.373
+    axa, axb = figure.axes                                                         # redesign 2026-11-02: panels (a) and (b)
+    drawn = " ".join(t.get_text() for t in figure.findobj(plt.Text)).lower()       # redesign 2026-11-02: every string drawn in the figure
+    assert not any(w in drawn for w in ("round", "bound", "within"))               # redesign 2026-11-02: no rounding-bound wording in the plot
+    free = sorted(t.get_text() for ax in figure.axes for t in ax.texts)            # redesign 2026-11-02: free texts of both axes
+    assert free == sorted(["(a)", "(b)", S.tau_label(M.REP_TAU)])                  # redesign 2026-11-02: the panel labels and the tau tag, nothing else
+    assert not any(ax.patches or ax.collections for ax in figure.axes)             # redesign 2026-11-02: no shaded regions or other filled areas
+    assert axa.get_legend_handles_labels()[1] == ["Market", "NN fit"]              # redesign 2026-11-02: the only labelled artists of (a)
+    assert axb.get_legend_handles_labels()[1] == ["NN", "Finite difference"]       # redesign 2026-11-02: the only labelled artists of (b)
+    figure.canvas.draw()                                                           # redesign 2026-11-02: lay out the legends
+    for ax in (axa, axb):                                                          # redesign 2026-11-02: each legend sits inside its axes
+        lb, ab = ax.get_legend().get_window_extent(figure.canvas.get_renderer()), ax.get_window_extent()    # redesign 2026-11-02: legend box, axes box
+        assert ab.x0 <= lb.x0 and lb.x1 <= ab.x1 and ab.y0 <= lb.y0 and lb.y1 <= ab.y1                      # redesign 2026-11-02: inside on all four sides
+    diamonds = [ln for ln in axb.lines if ln.get_marker() == "D"]                  # redesign 2026-11-02: both diamond lines of (b)
+    lighter = [ln for ln in diamonds if ln.get_alpha() is not None]                # redesign 2026-11-02: the lighter one
+    assert len(diamonds) == 2 and len(lighter) == 1 and lighter[0].get_alpha() < 1.0    # redesign 2026-11-02: one lighter line, the other in full colour
+    assert lighter[0].get_label().startswith("_")                                  # redesign 2026-11-02: the lighter diamonds have no legend entry
+    within = arrays["within"].astype(bool)                                         # redesign 2026-11-02: second differences within the rounding bound of zero
+    assert np.array_equal(lighter[0].get_xdata(), arrays["Kq_int"][within])        # redesign 2026-11-02: they stay drawn, at exactly those strikes
+    nn = [ln for ln in axb.lines if to_hex(ln.get_color()) == to_hex(S.ROLE["nn"]["color"])]    # redesign 2026-11-02: the solid piece and the two ends of the NN density
+    ends = sorted((ln for ln in nn if ln.get_label().startswith("_")), key=lambda ln: ln.get_xdata()[0])    # redesign 2026-11-02: the ends have no legend entry
+    assert len(nn) == 3 and len(ends) == 2 and all(ln.get_linestyle() != "-" for ln in ends)    # redesign 2026-11-02: two dotted ends
+    assert (ends[0].get_xdata()[-1], ends[1].get_xdata()[0]) == (q_lo, q_hi)       # redesign 2026-11-02: they run outside the quoted strikes
 
 
 @pytest.mark.archive

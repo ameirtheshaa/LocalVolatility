@@ -1145,7 +1145,7 @@ def test_regenerated_data_json_changed_only_in_the_recorded_path_strings():
 
 
 def test_figure_s1_is_listed_apart_from_the_numbered_sequence():
-    assert [f["number"] for f in M.FIGURES] == ["1", "2", "3", "4", "5", "A1", "A2"] and len(M.FIGURES) == 7
+    assert [f["number"] for f in M.FIGURES] == ["1", "2", "3", "4", "5", "6", "A1", "A2"] and len(M.FIGURES) == 8   # figure 6: Figure 6 is the sixth main figure (was 7 figures)
     (s1,) = M.SUPPLEMENTARY
     assert (s1["key"], s1["number"], s1["placement"], s1["out_stem"]) == (
         "realised_extended", "S1", "supplementary", "F5S_realised_extended_window")

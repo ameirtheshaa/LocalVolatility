@@ -23,18 +23,20 @@ def test_figure_table():
         ("ivsmile", "3", "main", "F3_ivsmile", "double", 3.4),
         ("bsbench", "4", "main", "F4_bsbench", "double", 2.6),
         ("realised", "5", "main", "F5_realised", "single", 2.6),
+        ("option_vs_dax", "6", "main", "F6_option_vs_dax", "single_wide", 2.7),   # figure 6: the sixth main figure, 3.6 x 2.7 in, after Figure 5 and before the appendix
         ("synth_benchmark", "A1", "appendix", "A1_synth_benchmark", "double", 2.6),
         ("extraction_check", "A2", "appendix", "A2_extraction_check", "single", 2.6),
     ]
     for f in M.FIGURES:
         assert set(f) == {"key", "number", "placement", "out_stem", "width", "height_in", "short_title"}
         assert f["short_title"] and f["short_title"].isascii()
-    assert len({f["key"] for f in M.FIGURES}) == len({f["out_stem"] for f in M.FIGURES}) == 7
+    assert len({f["key"] for f in M.FIGURES}) == len({f["out_stem"] for f in M.FIGURES}) == 8   # figure 6: eight numbered figures (was 7)
 
 
 @pytest.mark.archive
 def test_constants():
     assert (M.DOUBLE_COL_IN, M.SINGLE_COL_IN) == (7.0, 3.4)
+    assert M.SINGLE_WIDE_COL_IN == 3.6 and M.SINGLE_COL_IN < M.SINGLE_WIDE_COL_IN < M.DOUBLE_COL_IN   # figure 6: the third width class, Figure 6 only
     assert M.TAUS == (0.123, 0.200, 0.373, 0.603, 0.871) and M.REP_TAU == 0.373
     assert M.REP_TAU in M.TAUS and set(M.QUOTED_RANGE) == set(M.TAUS)
     assert M.QUOTED_RANGE[0.123] == (3800., 8400.) and M.QUOTED_RANGE[0.373] == (3600., 10000.)
@@ -51,6 +53,7 @@ def test_size_and_figure_helpers():
     assert M.size("ivsmile") == (7.0, 3.4)
     assert M.size("realised") == (3.4, 2.6)
     assert M.size("extraction_check") == (3.4, 2.6)
+    assert M.size("option_vs_dax") == (3.6, 2.7)   # figure 6: the width class single_wide
     assert M.figure("bsbench")["number"] == "4"
     copy = M.figure("bsbench")
     copy["height_in"] = 99
@@ -59,6 +62,18 @@ def test_size_and_figure_helpers():
         M.figure("nope")
     with pytest.raises(KeyError):
         M.size("nope")
+
+
+@pytest.mark.archive   # figure 6:
+def test_figure_6_entry_follows_figure_5_and_matches_the_renderer():   # figure 6: the manifest entry of Figure 6 and the size its renderer draws
+    from paper_figures.render import option_vs_dax as R   # figure 6: the renderer keeps its own FIG_SIZE; the manifest must agree with it
+    keys = [f["key"] for f in M.FIGURES]   # figure 6: paper order
+    assert keys.index("option_vs_dax") == keys.index("realised") + 1 == keys.index("synth_benchmark") - 1   # figure 6: after Figure 5, before Appendix A1
+    f = M.figure("option_vs_dax")   # figure 6: the entry
+    assert (f["number"], f["placement"], f["out_stem"], f["width"], f["height_in"]) == ("6", "main", "F6_option_vs_dax", "single_wide", 2.7)   # figure 6: main number 6
+    assert f["short_title"] and f["short_title"].isascii()   # figure 6: a plain-ASCII working title, like the others
+    assert M.size("option_vs_dax") == tuple(R.FIG_SIZE) == (M.SINGLE_WIDE_COL_IN, 2.7)   # figure 6: the manifest size is the renderer's FIG_SIZE
+    assert (R.KEY, R.OUT_STEM) == (f["key"], f["out_stem"])   # figure 6: key and stem agree with the renderer
 
 
 @pytest.mark.archive

@@ -1,9 +1,13 @@
 """Stage 2 for Main Figure 1 (key ``dax_rawfd``): DAX, 7 August 2001, tau = 0.373.
 
-(a) the reported call prices (black dots) and the NN price curve (blue) over the trained strike range;
-(b) the NN density from automatic differentiation (blue; dotted and shaded outside the quoted strike
-    range) against the raw second differences of the quotes (vermilion diamonds; faded where the
-    value is within the rounding bound of zero).  Linear y axis, so the spike heights are to scale.
+One question: why use the NN?  The network fits the prices, while finite differences of the same prices
+give a messy density.
+(a) the market prices (black dots) and the NN fit (blue line) over the trained strike range;
+(b) the NN density from automatic differentiation (blue; dotted outside the quoted strike range)
+    against the finite differences of the same prices (vermilion diamonds; the ones within the rounding
+    bound of zero are drawn lighter).  Linear y axis, so the spike heights are to scale.
+In the plot: two short legends that name the objects, the tau tag in (a), the panel labels and plain axis
+labels.  Rounding bounds, the quoted range and the source of the prices are for the caption and the text.
 
 Reads ``data/dax_rawfd`` only (written by extract/dax_rawfd.py); numpy + matplotlib, no TensorFlow.
 
@@ -25,24 +29,20 @@ from paper_figures import data_io, manifest as M, style as S      # noqa: E402
 KEY = "dax_rawfd"
 XLIM = (3400.0, 10200.0)                     # both panels: the trained range plus 200 points each side
 DENSITY_SCALE = 1e4                          # panel (b) is drawn in units of 1e-4
-WIDTH_RATIOS = (0.9, 1.1)                    # (b) carries the three-entry legend and the spikes
+WIDTH_RATIOS = (0.9, 1.1)                    # (b) carries the legend and the spikes
 
-# Legend wording of panel (b): the shared vocabulary of style.LABELS, one name for the density ("NN density";
-# the caption says how it is obtained, "automatic differentiation") and "rounding bound" like the caption.
-# The faded entry keeps its two-space indent as a sub-entry of the line above.
-LABEL_NN_DENSITY = S.LABELS["nn_density"]                         # "NN density"
-LABEL_RAW_FD = S.LABELS["raw_fd"]                                 # "Second difference of quotes"
-LABEL_RAW_FD_FADED = S.LABELS["raw_fd_faded"]                     # "  within rounding bound of zero"
-
-# Legend wording of panel (a): the caption calls the quoted prices "reported prices" (their source is not documented in
-# the data), and "Market quotes" would claim a source.  A constant local to this figure: no other figure draws
-# style.LABELS["market"], and the shared vocabulary stays as tests/test_style.py pins it.
-LABEL_REPORTED = "Reported prices"
+# Legend wording: one short name per drawn object, each string a constant of this figure.  The shared vocabulary of
+# style.LABELS stays as tests/test_style.py pins it and is left to the other figures.  How the density is obtained,
+# what the lighter diamonds are and where the prices come from are the caption's business, not the artwork's.
+LABEL_MARKET = "Market"                      # (a) the quoted prices, black dots
+LABEL_NN_FIT = "NN fit"                      # (a) the network's price curve, blue line
+LABEL_NN = "NN"                              # (b) the NN density, blue line (its dotted ends have no entry)
+LABEL_FD = "Finite difference"               # (b) second differences of the quotes, vermilion diamonds
 
 
 def _legend(ax, order, right):
     """One legend per axes, entries in the given label order, right-aligned at axes fraction `right`
-    (the end of the quoted strike range, so that it does not run into the shaded extrapolation strip)."""
+    (the last quoted strike, so that the box sits over quoted strikes only)."""
     handles, labels = ax.get_legend_handles_labels()
     by_label = dict(zip(labels, handles))
     ax.legend([by_label[s] for s in order], order, loc="upper right", bbox_to_anchor=(right, 1.0),
@@ -63,8 +63,8 @@ def draw(arrays, meta):
     fig.subplots_adjust(left=0.072, right=0.992, bottom=0.142, top=0.925, wspace=0.245)
 
     # ------------------------------------------------------------ (a) prices ----
-    axa.plot(Kq, Cq, zorder=3, label=LABEL_REPORTED, **S.ROLE["market"])
-    axa.plot(K_curve, C_curve, zorder=2, label=S.LABELS["nn_price"], **S.ROLE["nn"])
+    axa.plot(Kq, Cq, zorder=3, label=LABEL_MARKET, **S.ROLE["market"])
+    axa.plot(K_curve, C_curve, zorder=2, label=LABEL_NN_FIT, **S.ROLE["nn"])
     top = 1.04 * float(max(Cq.max(), C_curve.max()))
     axa.set_xlim(*XLIM)
     axa.set_ylim(-0.025 * top, top)
@@ -75,23 +75,24 @@ def draw(arrays, meta):
     axa.text(0.04, 0.05, S.tau_label(tau), transform=axa.transAxes, ha="left", va="bottom",
              fontsize=7)
     right = (q_hi - XLIM[0]) / (XLIM[1] - XLIM[0])             # axes fraction of the last quoted strike
-    _legend(axa, [LABEL_REPORTED, S.LABELS["nn_price"]], right)
+    _legend(axa, [LABEL_MARKET, LABEL_NN_FIT], right)
 
     # ----------------------------------------------------------- (b) density ----
     axb.set_xlim(*XLIM)
-    S.shade_outside(axb, q_lo, q_hi)
     axb.axhline(0.0, zorder=1, **S.ROLE["zero"])
-    axb.plot(Ki[within], fA[within], zorder=2, label=LABEL_RAW_FD_FADED, **S.ROLE["raw_fd_faded"])
+    # the diamonds within the rounding bound of zero are drawn lighter and have no legend entry
+    axb.plot(Ki[within], fA[within], zorder=2, label="_nolegend_", **S.ROLE["raw_fd_faded"])
+    # solid over the quoted strikes, dotted outside them (the dotted ends have no legend entry)
     S.split_line(axb, K_f, f_nn, q_lo, q_hi, S.ROLE["nn"]["color"], S.ROLE["nn"]["lw"],
-                 label=LABEL_NN_DENSITY, zorder=3)
-    axb.plot(Ki[~within], fA[~within], zorder=4, label=LABEL_RAW_FD, **S.ROLE["raw_fd"])
+                 label=LABEL_NN, zorder=3)
+    axb.plot(Ki[~within], fA[~within], zorder=4, label=LABEL_FD, **S.ROLE["raw_fd"])
     ytop = 1.07 * float(fA.max())
     axb.set_ylim(-0.045 * ytop, ytop)
     axb.set_xlabel(r"Strike $K$")
     axb.set_ylabel(r"Density $f(K)$ ($\times 10^{-4}$)")
     axb.yaxis.set_major_locator(MultipleLocator(10))
     S.panel_label(axb, "(b)")
-    _legend(axb, [LABEL_NN_DENSITY, LABEL_RAW_FD, LABEL_RAW_FD_FADED], right)
+    _legend(axb, [LABEL_NN, LABEL_FD], right)
     return fig
 
 

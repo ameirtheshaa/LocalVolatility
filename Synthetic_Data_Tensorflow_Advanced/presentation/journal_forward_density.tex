@@ -1,17 +1,17 @@
 % journal_forward_density.tex -- the authoritative deck: a forward-looking density from one day of
 % DAX option quotes.  Theme copied from journal_dec10_onward.tex (NTU Beamer); that deck is not modified.
 % Structure: title; the question; the mechanism; ONE frame per main figure in paper order (F1 fig:dax,
-%   F2 fig:self, F3 fig:ivs, F4 fig:bsb, F5 fig:real); the claim, in two frames ("The claim" and "What
+%   F2 fig:self, F3 fig:ivs, F4 fig:bsb, F5 fig:real, F6 fig:option); the claim, in two frames ("The claim" and "What
 %   it says, and what it is not"); two appendix frames (A1 fig:synth, A2 fig:ext); two backup frames
 %   after A2 (S1 fig:realext, the sensitivity of Figure 5 to the realised window; then Table 5, tab:real,
-%   the values behind Figure 5 and S1).  No overlays anywhere, so the figure numbers 1-5, A1-A2 cannot
+%   the values behind Figure 5 and S1).  No overlays anywhere, so the figure numbers 1-6, A1-A2 cannot
 %   skip; S1 and Table 5 have their own counters and the main counters are not touched.
-% Figures: ../paper_figures/out/pdf/{F1..F5,A1,A2,F5S}_*.pdf, built by  python -m paper_figures.build_all
+% Figures: ../paper_figures/out/pdf/{F1..F6,A1,A2,F5S}_*.pdf, built by  python -m paper_figures.build_all
 %   (run from Synthetic_Data_Tensorflow_Advanced).  figures/ stays on the graphics path for
 %   ntu_logo.jpg only; the old files under figures/forward_density/ are development artifacts that
 %   this deck no longer reads.
 % Numbers and captions: ../paper_figures/out/paper_numbers.tex (the \PF... macros) and
-%   ../paper_figures/captions.tex (\PFcapDax ... \PFcapExt and \PFcapRealExt, the eight FINAL captions, up to
+%   ../paper_figures/captions.tex (\PFcapDax ... \PFcapExt, \PFcapOption included, and \PFcapRealExt, the nine FINAL captions, up to
 %   225 words each, used verbatim and in full: no deck-only caption).  Per frame, the caption font (\scriptsize
 %   where it fits, else \tiny) and the figure width are chosen so that figure and full caption fit.
 %   Table 5 (the backup frame after S1) is ../paper_figures/table5.tex, the same source as the booklet's.
@@ -71,13 +71,13 @@
 \newcommand{\gold}[1]{{\color{ntugold}#1}}
 \newcommand{\red}[1]{{\color{ntured}#1}}
 
-% Figure numbers.  Own counters (not the Beamer/LaTeX figure counter): main figures 1-5 count in
+% Figure numbers.  Own counters (not the Beamer/LaTeX figure counter): main figures 1-6 count in
 % pfig, appendix figures A1-A2 in pfigA, the supplementary Figure S1 in pfigS (a backup frame that steps
 % only pfigS, with its own \label{fig:realext} and the non-stepping \figcap), and Table 5 in pTab (preset to 4, so that
 % the backup frame that steps it prints 5, the paper's table number; its \label{tab:real} is what the Figure 5 and S1
 % captions refer to).  \refstepcounter before \label makes \ref{fig:...} resolve
 % to the number printed in the caption; there are no overlays, so no frame is typeset twice and the
-% numbering cannot skip.  Labels used: fig:dax fig:self fig:ivs fig:bsb fig:real fig:synth fig:ext fig:realext tab:real.
+% numbering cannot skip.  Labels used: fig:dax fig:self fig:ivs fig:bsb fig:real fig:option fig:synth fig:ext fig:realext tab:real.
 % The optional argument is the caption font (\scriptsize or \tiny), chosen per frame.
 \newcounter{pfig}
 \newcounter{pfigA}
@@ -187,7 +187,7 @@
           is the risk-neutral density of $S_\tau$, read off the calibrated surface at \gold{every}
           $\tau$ it covers, not only the \PFDaxNTau\ quoted. The network does not enforce this: far
           below the quotes it fails slightly (Figure~\ref{fig:ivs}).
-    \item \red{Five questions, one figure each:}
+    \item \red{Six questions, one figure each:}
           \begin{itemize}\scriptsize
             \item why the NN density is needed on real quotes (Figure~\ref{fig:dax});
             \item whether the price surface and the learned local-volatility model are internally
@@ -196,6 +196,8 @@
             \item what it says beyond Black--Scholes (Figure~\ref{fig:bsb});
             \item whether its asymmetry has the sign of the realised path's, as a shape comparison
                   only (Figure~\ref{fig:real});
+            \item whether it shows the asymmetry of the DAX values that followed, as a broad reality
+                  check in index points (Figure~\ref{fig:option});
             \item with a controlled i.i.d.-noise test and an extraction check in the appendix
                   (Figures~\ref{fig:synth}, \ref{fig:ext}).
           \end{itemize}
@@ -235,9 +237,9 @@
 \end{frame}
 
 % ============================================================
-% 3-7. One frame per main figure, paper order: F1 ... F5.
+% 3-8. One frame per main figure, paper order: F1 ... F6.
 %      Double-column figures (7.0 in): figure width and caption font chosen per frame.
-%      Single-column figure (3.4 in): figure left, caption right.
+%      Single-column figures (3.4 in; Figure 6: 3.6 in): figure left, caption right.
 %      Every caption is the full single-source caption; \pfigcap is called once per figure.
 % ============================================================
 \begin{frame}{Why not just difference the quotes?}
@@ -276,8 +278,20 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{Is the asymmetry broadly the one the DAX showed?}
+  \begin{columns}[c]
+    \begin{column}{0.35\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{F6_option_vs_dax.pdf}%
+    \end{column}
+    \begin{column}{0.62\linewidth}
+      \pfigcap[\scriptsize]{fig:option}{\PFcapOption}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 % ============================================================
-% 8. The claim, in two frames (both \small): what is obtained and how it checks out, then what it
+% 9. The claim, in two frames (both \small): what is obtained and how it checks out, then what it
 %    says and what it is not.
 % ============================================================
 \begin{frame}{The claim}
@@ -315,7 +329,9 @@
     \item It shares negative asymmetry with the realised path, as a shape comparison only: the main
           comparison uses the \PFRealisedMainN\ closes to the longest expiry
           (Figure~\ref{fig:real}); the full window (Figure~\ref{fig:realext}) runs
-          \PFRealisedExtMonthsPast\ months beyond it.
+          \PFRealisedExtMonthsPast\ months beyond it, and against that window the density at the longest maturity is also
+          negatively asymmetric, less strongly than the realised path (\PFOptSkewImpl\ against \PFOptSkewReal), in a broad
+          reality check of the asymmetry, not of the level (Figure~\ref{fig:option}).
     \item Outside the quoted strikes the NN density is extrapolated, and far below the quotes the
           network's implied distribution function is slightly negative (down to \PFIvsArbQminA): a
           static-arbitrage violation (Figures~\ref{fig:dax}, \ref{fig:ivs}).

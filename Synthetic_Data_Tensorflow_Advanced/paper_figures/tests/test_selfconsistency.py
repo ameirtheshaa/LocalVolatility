@@ -30,7 +30,7 @@ from matplotlib.legend import Legend                  # noqa: E402
 from matplotlib.colors import to_rgb, to_rgba        # noqa: E402
 from matplotlib.lines import Line2D                  # noqa: E402
 from matplotlib.offsetbox import DrawingArea, OffsetBox   # noqa: E402
-from matplotlib.patches import Patch, Rectangle      # noqa: E402
+from matplotlib.patches import Patch      # noqa: E402  # redesign 2026-11-02: Rectangle was only used for the boxes of panel (b)
 from matplotlib.text import Text                     # noqa: E402
 from matplotlib.transforms import Bbox              # noqa: E402
 from scipy import stats as sps                       # noqa: E402
@@ -481,15 +481,10 @@ def test_extract_is_deterministic_and_committed_data_is_current(tmp_path, assert
 
 
 # ------------------------------------------------------------------------ render ----
-def test_jitter_is_deterministic_and_within_the_cloud():
-    v = np.random.default_rng(3).normal(size=16)
-    j1, j2 = R.jitter(v), R.jitter(v[::-1])
-    np.testing.assert_array_equal(j1, R.jitter(v))
-    np.testing.assert_array_equal(j1, j2[::-1])              # depends on rank only, not on order
-    assert np.all(np.abs(j1) <= R.JITTER_HALF + 1e-12) and np.unique(j1).size == 16
-    assert R.JITTER_HALF < R.BOX_HALF
-    with pytest.raises(ValueError):
-        R.jitter(v[:15])
+# redesign 2026-11-02: the render tests below describe the redesigned figure: two panels, short legends, panel (a) without
+# redesign 2026-11-02: residual strip and shading, panel (b) with one line and one grey band.  The "Round 2" description in
+# redesign 2026-11-02: the docstring above is superseded for them.  test_jitter_is_deterministic_and_within_the_cloud is
+# redesign 2026-11-02: removed with the per-run dots of panel (b) it tested.
 
 
 @pytest.fixture(scope="module")
@@ -527,12 +522,10 @@ def _band_edges(coll, K):
     return lo, up
 
 
-LABEL_SIM = "Simulated local-vol model (16-run mean)"
-LABEL_SD = r"Sampling variability, single run ($\pm2$ s.d.)"
-LABEL_RESID = r"NN $-$ simulation mean"
-LABEL_SE = r"$\pm2$ s.e. of the 16-run mean"
-LABEL_SD_STRIP = r"$\pm2$ s.d., single run"
-LABEL_OUTSIDE = "outside trained range"
+LABEL_FROM_PRICES = "From prices"                  # redesign 2026-11-02: the legend wording of the redesigned figure,
+LABEL_FROM_VOL = "From volatility"                 # redesign 2026-11-02: written out here, not read from the renderer under test
+LABEL_VARIATION = "Simulation variation"           # redesign 2026-11-02: panels (a) and (b): the grey band
+LABEL_DIFFERENCE = "Difference"                    # redesign 2026-11-02: panel (b): the line of dots, also its y axis label
 
 _LegendRow = collections.namedtuple("_LegendRow", "area artists text box")
 
@@ -569,37 +562,26 @@ def _legends(ax):
     return [c for c in ax.get_children() if isinstance(c, Legend)]
 
 
-def _strip_legends(strip):
-    """(upper, lower) legends of the residual strip: the two-entry one first."""
-    legs = sorted(_legends(strip), key=lambda lg: -len(lg.get_texts()))
-    assert len(legs) == 2 and [len(lg.get_texts()) for lg in legs] == [2, 1]
-    return legs[0], legs[1]
+def _panels(fig):                                              # redesign 2026-11-02: two axes now, no residual strip
+    """The two axes in creation order: (a), (b)."""            # redesign 2026-11-02: two axes now, no residual strip
+    assert len(fig.axes) == 2                                  # redesign 2026-11-02: two axes now, no residual strip
+    main, b = fig.axes                                         # redesign 2026-11-02: two axes now, no residual strip
+    return main, b                                             # redesign 2026-11-02: two axes now, no residual strip
 
 
-def _main_strip_b(fig):
-    """The three axes in creation order: main (a), residual strip of (a), (b)."""
-    main, strip, b = fig.axes
-    return main, strip, b
-
-
-def test_layout_main_strip_and_full_height_panel_b(figure_dirs):
+def test_layout_two_panels_of_the_same_height(figure_dirs):         # redesign 2026-11-02: no residual strip any more
     fig, meta = R.make_figure(figure_dirs[0])
-    main, strip, b = _main_strip_b(fig)
-    pm, ps, pb = main.get_position(), strip.get_position(), b.get_position()
-    # the left column splits ~70 / 30 and the strip shares the strike axis with the main panel
-    frac_main = pm.height / (pm.height + ps.height)
-    assert 0.62 <= frac_main <= 0.74 and ps.height > 0.25 * pm.height          # 65 / 35: the strip holds a legend
-    assert main.get_shared_x_axes().joined(main, strip) and strip.get_xlim() == main.get_xlim()
-    assert pm.x0 == pytest.approx(ps.x0) and pm.x1 == pytest.approx(ps.x1) and pm.y0 > ps.y1
-    # (b) spans the full height of the right column
-    assert pb.y0 == pytest.approx(ps.y0) and pb.y1 == pytest.approx(pm.y1) and pb.x0 > pm.x1
-    # strike-axis tick labels only on the strip; x labels: strip and (b) only
-    assert main.xaxis.get_tick_params()["labelbottom"] is False and strip.xaxis.get_tick_params()["labelbottom"]
-    assert main.get_xlabel() == "" and strip.get_xlabel() == r"Strike $K$"
-    # panel letters (a) and (b) only: the strip is part of (a), at the same height for both letters
-    letters = [(ax, t) for ax in (main, strip, b) for t in ax.texts if re.fullmatch(r"\([a-z]\)", t.get_text())]
+    main, b = _panels(fig)                                         # redesign 2026-11-02: two axes, no residual strip
+    pm, pb = main.get_position(), b.get_position()                 # redesign 2026-11-02: two axes, no residual strip
+    # redesign 2026-11-02: (a) and (b) stand side by side with the same bottom and top; (a) is the wider one
+    assert pb.y0 == pytest.approx(pm.y0) and pb.y1 == pytest.approx(pm.y1) and pb.x0 > pm.x1 and pm.width > pb.width  # redesign 2026-11-02: see above
+    # redesign 2026-11-02: each panel carries its own tick labels and x label (the strike axis is shared with nothing)
+    assert main.xaxis.get_tick_params()["labelbottom"] and b.xaxis.get_tick_params()["labelbottom"]   # redesign 2026-11-02: see above
+    assert not main.get_shared_x_axes().joined(main, b)            # redesign 2026-11-02: see above
+    assert main.get_xlabel() == r"Strike $K$" and b.get_xlabel() == r"Maturity $\tau$ (years)"   # redesign 2026-11-02: see above
+    # redesign 2026-11-02: panel letters (a) and (b) only, at the same height for both letters
+    letters = [(ax, t) for ax in (main, b) for t in ax.texts if re.fullmatch(r"\([a-z]\)", t.get_text())]   # redesign 2026-11-02: two axes
     assert [(id(ax), t.get_text()) for ax, t in letters] == [(id(main), "(a)"), (id(b), "(b)")]
-    assert not strip.texts
     fig.canvas.draw()
     rend = fig.canvas.get_renderer()
     ya, yb = (t.get_window_extent(rend).y0 for _, t in letters)
@@ -610,26 +592,26 @@ def test_layout_main_strip_and_full_height_panel_b(figure_dirs):
 def test_figure_structure_matches_the_specification(figure_dirs):
     data_dir, _ = figure_dirs
     fig, meta = R.make_figure(data_dir)
-    main, strip, b = _main_strip_b(fig)
+    main, b = _panels(fig)                                         # redesign 2026-11-02: two axes, no residual strip
     arr, _ = D.load_data(X.KEY, data_dir)
     K, peak = arr["a_K"], meta["panel_a"]["peak_density"]
     assert peak == arr["a_gA"].max()
-    # ---- main (a): NN solid, 16-run mean dashed, light band, shading; no dark band
+    # redesign 2026-11-02: main (a): NN solid, 16-run mean dashed, light band; no dark band, no shading
     assert main.get_ylabel() == r"Density $f(K)$ ($\times 10^{-4}$)"
     assert [t.get_text() for t in main.get_legend().get_texts()] == [
-        "NN density (price curvature)", LABEL_SIM, LABEL_SD, LABEL_OUTSIDE]
+        LABEL_FROM_PRICES, LABEL_FROM_VOL, LABEL_VARIATION]        # redesign 2026-11-02: the new legend wording
     assert S.tau_label(0.373) in [t.get_text() for t in main.texts]
     assert main.get_xlim() == pytest.approx(tuple(meta["panel_a"]["xlim"]))
     assert main.get_ylim()[0] == 0.0
     lines = {ln.get_label(): ln for ln in main.lines}
-    assert LABEL_SIM == f"{S.LABELS['lv_sim']} (16-run mean)"                  # the shared label plus the suffix
-    sim = lines[LABEL_SIM]
+    assert LABEL_FROM_VOL == R.LABEL_FROM_VOL and LABEL_FROM_PRICES == R.LABEL_FROM_PRICES   # redesign 2026-11-02: new wording
+    sim = lines[LABEL_FROM_VOL]                                    # redesign 2026-11-02: new wording
     assert sim.get_color() == S.ROLE["lv_sim"]["color"]
     assert list(sim._unscaled_dash_pattern[1]) == list(S.DASHED[1])           # tuple styles report "--"
     np.testing.assert_allclose(sim.get_xdata(), K, rtol=0, atol=0)
     np.testing.assert_allclose(sim.get_ydata(), 1e4 * arr["a_gB_mean"], rtol=1e-14, atol=0)   # the MEAN, not seed 42
     assert np.max(np.abs(sim.get_ydata() - 1e4 * arr["a_gB"])) > 0.05
-    nn_solid = lines["NN density (price curvature)"]
+    nn_solid = lines[LABEL_FROM_PRICES]                            # redesign 2026-11-02: new wording
     assert nn_solid.get_color() == S.ROLE["nn"]["color"] and nn_solid.get_linestyle() == "-"
     assert nn_solid.get_xdata().min() >= M.TRAINED_RANGE[0] - 1e-9          # solid only inside the range
     dotted = [ln for ln in main.lines if ln.get_color() == S.ROLE["nn"]["color"] and ln is not nn_solid]
@@ -643,84 +625,12 @@ def test_figure_structure_matches_the_specification(figure_dirs):
     np.testing.assert_allclose(lo, mean_m - 2 * sd_m, rtol=1e-12, atol=1e-12)
     assert tuple(polys[0].get_facecolor()[0][:3]) == to_rgb(S.ROLE["band"]["facecolor"])
     assert polys[0].get_zorder() < nn_solid.get_zorder()
-    # ---- residual strip: 100 (gA - mean) / peak, bands centred at zero, thin zero line, symmetric y range
-    ylim = meta["panel_a"]["residual_ylim_pct"]
-    assert strip.get_ylim() == pytest.approx((-ylim, ylim)) and ylim == pytest.approx(2.6)
-    assert list(strip.get_yticks()) == [-2.0, 0.0, 2.0]
-    assert strip.get_ylabel() == "Difference\n(% of peak)"
-    resid = 100 * (arr["a_gA"] - arr["a_gB_mean"]) / peak
-    half_sd = 100 * 2 * arr["a_gB_sd"] / peak
-    half_se = half_sd / 4.0
-    curve = [ln for ln in strip.lines if len(ln.get_xdata()) == K.size]
-    zero = [ln for ln in strip.lines if len(ln.get_xdata()) == 2]
-    assert len(curve) == 1 and len(zero) == 1
-    np.testing.assert_allclose(curve[0].get_xdata(), K, rtol=0, atol=0)
-    np.testing.assert_allclose(curve[0].get_ydata(), resid, rtol=1e-12, atol=1e-12)
-    assert curve[0].get_color() == S.ROLE["nn"]["color"] and curve[0].get_linestyle() == "-"
-    assert curve[0].get_linewidth() == pytest.approx(0.8)
-    np.testing.assert_allclose(zero[0].get_ydata(), [0.0, 0.0])
-    assert zero[0].get_linewidth() < 0.6 and zero[0].get_color() == S.ROLE["metric"]["color"]
-    sp = sorted([c for c in strip.collections if isinstance(c, PolyCollection)], key=lambda c: c.get_zorder())
-    assert len(sp) == 2
-    light, dark = sp
-    for coll, half in ((light, half_sd), (dark, half_se)):
-        lo, up = _band_edges(coll, K)
-        np.testing.assert_allclose(up, half, rtol=1e-12, atol=1e-12)
-        np.testing.assert_allclose(lo, -half, rtol=1e-12, atol=1e-12)
-    assert tuple(light.get_facecolor()[0][:3]) == to_rgb(S.ROLE["band"]["facecolor"])
-    assert to_rgb(dark.get_facecolor()[0][:3]) == to_rgb(R.BAND_SE_COLOUR) == to_rgb(S.ROLE["zero"]["color"])
-    assert _luma(light.get_facecolor()[0][:3]) - _luma(dark.get_facecolor()[0][:3]) > 0.2   # grayscale
-    assert light.get_zorder() < dark.get_zorder() < zero[0].get_zorder() < curve[0].get_zorder()
-    # the strip legend carries all three entries, in the order line, dark band, light band, at the package
-    # font size, split over two small legends (a single one cannot fit above the bands)
-    upper, lower = _strip_legends(strip)
-    assert [t.get_text() for t in upper.get_texts()] + [t.get_text() for t in lower.get_texts()] == [
-        LABEL_RESID, LABEL_SE, LABEL_SD_STRIP]
-    h_line, h_dark = upper.legend_handles
-    (h_light,) = lower.legend_handles
-    assert h_line.get_color() == curve[0].get_color() and h_line.get_linewidth() == pytest.approx(0.8)
-    assert tuple(h_dark.get_facecolor()[:3]) == to_rgb(R.BAND_SE_COLOUR)
-    assert tuple(h_light.get_facecolor()[:3]) == to_rgb(S.ROLE["band"]["facecolor"])
-    for lg in (upper, lower):
-        assert all(t.get_fontsize() == matplotlib.rcParams["legend.fontsize"] for t in lg.get_texts())
-    assert LABEL_SE == R.LABEL_BAND_SE.format(n=16) and LABEL_SD_STRIP == R.LABEL_BAND_SD_STRIP
-    # the dark band is clearly wider than the line (the whole point of the strip)
-    pts_per_pct = strip.get_position().height * fig.get_figheight() * 72.0 / (2 * ylim)
-    assert 2 * half_se.max() * pts_per_pct > 5 * curve[0].get_linewidth()
-    assert 2 * half_se.max() * pts_per_pct > 8.0
-    # ---- panel (b)
-    assert b.get_xlabel() == r"Maturity $\tau$ (years)" and b.get_ylabel() == r"KS distance ($\times 10^{-3}$)"
-    assert [t.get_text() for t in b.get_xticklabels()] == ["0.123", "0.200", "0.373", "0.603", "0.871"]
-    assert [t.get_text() for t in b.get_legend().get_texts()] == [
-        "single runs (40,000 paths each)", "mean of 16 runs", "MC sampling reference (median to 95th pct.)",
-        "reference mean"]
-    boxes = [p for p in b.patches if isinstance(p, Rectangle)]
-    assert len(boxes) == 5
-    for i, r in enumerate(boxes):
-        assert r.get_y() == pytest.approx(1e3 * arr["floor_median"][i])
-        assert r.get_y() + r.get_height() == pytest.approx(1e3 * arr["floor_q95"][i])
-        assert r.get_facecolor()[:3] == matplotlib.colors.to_rgb(S.ROLE["band"]["facecolor"])
-    dots = [ln for ln in b.lines if ln.get_marker() == "o"]
-    mean_pts = [ln for ln in b.lines if ln.get_marker() == "D"]
-    assert len(dots) == 5 and all(len(ln.get_ydata()) == 16 for ln in dots)
-    assert len(mean_pts) == 1
-    np.testing.assert_allclose(mean_pts[0].get_ydata(), 1e3 * arr["ks_seed_mean"])
-    for i, ln in enumerate(dots):
-        assert sorted(ln.get_ydata()) == pytest.approx(sorted(1e3 * arr["ks_seeds"][i]))
-        assert np.all(np.abs(ln.get_xdata() - i) <= R.JITTER_HALF + 1e-9)
-        assert ln.get_alpha() == pytest.approx(0.45)
-    # a short black tick across each box at the mean of the 16 reference values (floor.mean(axis=1))
-    ticks = [ln for ln in b.lines if len(ln.get_xdata()) == 2]
-    assert len(ticks) == 5
-    for i, ln in enumerate(ticks):
-        np.testing.assert_allclose(ln.get_ydata(), [1e3 * arr["floor"][i].mean()] * 2, rtol=1e-12)
-        np.testing.assert_allclose(ln.get_xdata(), [i - R.BOX_HALF, i + R.BOX_HALF])
-        assert ln.get_color() == S.ROLE["metric"]["color"] and ln.get_linewidth() == pytest.approx(1.0)
-        assert ln.get_marker() in ("None", None, "")                                # a line, not a marker
-    handles = b.get_legend().legend_handles
-    assert len(handles) == 4 and handles[3].get_linewidth() == pytest.approx(1.0) and handles[3].get_linestyle() == "-"
+    # redesign 2026-11-02: the residual strip (difference line, +-2 s.d. / +-2 s.e. bands, its legends) is removed, so is
+    # redesign 2026-11-02: panel (b) with its per-run dots, boxes and reference-mean ticks; (a) shares its strike axis with
+    # redesign 2026-11-02: nothing, and panel (b) is checked in test_panel_b_draws_the_difference_line_and_the_simulation_band_only
+    assert len(fig.axes) == 2 and not main.get_shared_x_axes().joined(main, b)   # redesign 2026-11-02: no residual strip
     # no open markers anywhere (open markers mean "excluded" in this figure set)
-    for ax in (main, strip, b):
+    for ax in (main, b):                                           # redesign 2026-11-02: two axes
         for ln in ax.lines + [h for lg in _legends(ax) for h in lg.get_lines()]:
             if ln.get_marker() not in (None, "", "None", "none", " "):
                 face = ln.get_markerfacecolor()
@@ -728,102 +638,137 @@ def test_figure_structure_matches_the_specification(figure_dirs):
     plt.close(fig)
 
 
-def test_the_shading_has_a_legend_entry_with_a_swatch_of_its_own_colour(figure_dirs):
-    """The very light block left of the trained strike range used to be unlabelled, and it looked like the swatch of
-    the light band (+-2 s.d.).  The main legend now labels it with a patch of its own colour; the two swatches differ."""
-    fig, meta = R.make_figure(figure_dirs[0])
-    main, strip, b = _main_strip_b(fig)
-    leg = main.get_legend()
-    assert [t.get_text() for t in leg.get_texts()][3] == LABEL_OUTSIDE == R.LABEL_OUTSIDE == "outside trained range"
-    h_nn, h_sim, h_band, h_shade = leg.legend_handles
-    shade_rgb, band_rgb = to_rgb(S.ROLE["shade"]["facecolor"]), to_rgb(S.ROLE["band"]["facecolor"])
-    # the shading in the plot: one block per axes (main and strip), the colour of the role, from the left edge of the
-    # window to the start of the trained range
-    blocks = [p for ax in (main, strip) for p in ax.patches if tuple(p.get_facecolor()[:3]) == shade_rgb]
-    assert len(blocks) == 2 and all(p.get_zorder() == 0 for p in blocks)
-    for p in blocks:
-        assert p.get_x() <= main.get_xlim()[0] and abs(p.get_x() + p.get_width() - M.TRAINED_RANGE[0]) < 1e-9
-    # the legend swatch is a patch of exactly that colour, without an outline: "a patch matching the shading"
-    assert isinstance(h_shade, Patch) and tuple(h_shade.get_facecolor()[:3]) == shade_rgb
-    assert to_rgba(h_shade.get_edgecolor())[3] == 0.0
-    # it is not the swatch of the light band: another colour, a visible step lighter; and it is visible on the page
-    assert isinstance(h_band, Patch) and tuple(h_band.get_facecolor()[:3]) == band_rgb != shade_rgb
-    assert _luma(shade_rgb) - _luma(band_rgb) > 0.05 and 1.0 - _luma(shade_rgb) > 0.04
-    # the four glyphs of the main legend all differ: solid blue line, black dashed line, band patch, shade patch
+def test_the_shading_and_its_legend_entry_are_gone(figure_dirs):    # redesign 2026-11-02: the shading is removed
+    fig, meta = R.make_figure(figure_dirs[0])                      # redesign 2026-11-02: see above
+    main, b = _panels(fig)                                         # redesign 2026-11-02: see above
+    leg = main.get_legend()                                        # redesign 2026-11-02: see above
+    shade_rgb, band_rgb = to_rgb(S.ROLE["shade"]["facecolor"]), to_rgb(S.ROLE["band"]["facecolor"])   # redesign 2026-11-02: see above
+    # redesign 2026-11-02: no block of any kind in the plot (the shading was an axvspan, a patch), none of its colour anywhere
+    assert not [p for ax in (main, b) for p in ax.patches]         # redesign 2026-11-02: see above
+    assert not [c for ax in (main, b) for c in ax.collections if shade_rgb in [tuple(f[:3]) for f in c.get_facecolor()]]   # redesign 2026-11-02: see above
+    # redesign 2026-11-02: no legend entry about a trained range, no swatch of the shading colour
+    for ax in (main, b):                                           # redesign 2026-11-02: see above
+        assert not [t for t in ax.get_legend().get_texts() if re.search("outside|trained", t.get_text())]   # redesign 2026-11-02: see above
+        assert shade_rgb not in [tuple(h.get_facecolor()[:3]) for h in ax.get_legend().legend_handles if isinstance(h, Patch)]   # redesign 2026-11-02: see above
+    # redesign 2026-11-02: the three glyphs of the main legend all differ: solid blue line, black dashed line, band patch
     sigs = [("Line2D", h.get_linestyle(), tuple(to_rgb(h.get_color()))) if isinstance(h, Line2D)
             else ("Patch", tuple(h.get_facecolor()[:3])) for h in leg.legend_handles]
-    assert len(set(sigs)) == 4, sigs
+    assert len(set(sigs)) == 3, sigs                               # redesign 2026-11-02: three glyphs now
+    h_nn, h_sim, h_band = leg.legend_handles                       # redesign 2026-11-02: three glyphs now
+    assert isinstance(h_band, Patch) and tuple(h_band.get_facecolor()[:3]) == band_rgb != shade_rgb   # redesign 2026-11-02: see above
     plt.close(fig)
 
 
-def test_legends_and_labels_overlap_neither_curves_nor_the_shaded_block(figure_dirs):
+def test_panel_b_draws_the_difference_line_and_the_simulation_band_only(figure_dirs):   # redesign 2026-11-02: new test
+    fig, meta = R.make_figure(figure_dirs[0])                      # redesign 2026-11-02: new test
+    main, b = _panels(fig)                                         # redesign 2026-11-02: new test
+    arr, _ = D.load_data(X.KEY, figure_dirs[0])                    # redesign 2026-11-02: new test
+    x = np.arange(5.0)                                             # redesign 2026-11-02: new test
+    # redesign 2026-11-02: plain axes: the five maturities as equally spaced categories, a distance axis from zero, unscaled
+    assert b.get_xlabel() == r"Maturity $\tau$ (years)" and b.get_ylabel() == "Difference" == R.LABEL_DIFFERENCE   # redesign 2026-11-02: new test
+    assert [t.get_text() for t in b.get_xticklabels()] == ["0.123", "0.200", "0.373", "0.603", "0.871"]   # redesign 2026-11-02: new test
+    assert list(b.get_xticks()) == [0, 1, 2, 3, 4] and b.get_ylim()[0] == 0.0   # redesign 2026-11-02: new test
+    fig.canvas.draw()                                              # redesign 2026-11-02: new test
+    top = b.get_ylim()[1]                                          # redesign 2026-11-02: new test
+    yticks = [t.get_text() for loc, t in zip(b.get_yticks(), b.get_yticklabels()) if -1e-12 <= loc <= top + 1e-12]   # redesign 2026-11-02: new test
+    assert yticks == ["0.000", "0.002", "0.004", "0.006", "0.008"]   # redesign 2026-11-02: new test
+    # redesign 2026-11-02: two items only: one line of five dots and one grey band; no per-run dots, boxes, ticks or notes
+    assert len(b.lines) == 1 and len(b.collections) == 1 and not b.patches   # redesign 2026-11-02: new test
+    assert [t.get_text() for t in b.texts] == ["(b)"]              # redesign 2026-11-02: new test
+    (line,) = b.lines                                              # redesign 2026-11-02: new test
+    (band,) = b.collections                                        # redesign 2026-11-02: new test
+    assert isinstance(band, PolyCollection)                        # redesign 2026-11-02: new test
+    assert line.get_label() == LABEL_DIFFERENCE and line.get_marker() == "o" and line.get_linestyle() == "-"   # redesign 2026-11-02: new test
+    assert line.get_color() == S.ROLE["metric"]["color"] and line.get_markerfacecolor() == line.get_color()   # redesign 2026-11-02: new test
+    np.testing.assert_allclose(line.get_xdata(), x, rtol=0, atol=0)   # redesign 2026-11-02: new test
+    np.testing.assert_allclose(line.get_ydata(), arr["ks_seed_mean"], rtol=1e-14, atol=0)   # redesign 2026-11-02: the run mean, unscaled
+    lo, up = _band_edges(band, x)                                  # redesign 2026-11-02: new test
+    np.testing.assert_allclose(lo, arr["floor_median"], rtol=1e-14, atol=0)   # redesign 2026-11-02: the spread already in data/
+    np.testing.assert_allclose(up, arr["floor_q95"], rtol=1e-14, atol=0)   # redesign 2026-11-02: the spread already in data/
+    assert tuple(band.get_facecolor()[0][:3]) == to_rgb(S.ROLE["band"]["facecolor"])   # redesign 2026-11-02: new test
+    assert band.get_zorder() < line.get_zorder()                   # redesign 2026-11-02: new test
+    # redesign 2026-11-02: what the picture must show: small at every maturity, slightly larger at the shortest one
+    y = line.get_ydata()                                           # redesign 2026-11-02: new test
+    assert y.max() < 0.01 and y.argmax() == 0                      # redesign 2026-11-02: small everywhere, largest at tau = 0.123
+    assert y[0] > up[0] + 1e-3 and y[0] < 1.5 * y[1:].max()        # redesign 2026-11-02: above the band there, by less than half again
+    assert np.all((y[2:] >= lo[2:]) & (y[2:] <= up[2:])) and abs(y[1] - up[1]) < 1e-4   # redesign 2026-11-02: inside it, on its edge at 0.200
+    # redesign 2026-11-02: the legend: the line with its dot, then the grey patch of the band
+    leg = b.get_legend()                                           # redesign 2026-11-02: new test
+    assert [t.get_text() for t in leg.get_texts()] == [LABEL_DIFFERENCE, LABEL_VARIATION]   # redesign 2026-11-02: new test
+    h_line, h_band = leg.legend_handles                            # redesign 2026-11-02: new test
+    assert h_line.get_marker() == "o" and h_line.get_color() == line.get_color() and h_line.get_linestyle() == "-"   # redesign 2026-11-02: new test
+    assert isinstance(h_band, Patch) and tuple(h_band.get_facecolor()[:3]) == to_rgb(S.ROLE["band"]["facecolor"])   # redesign 2026-11-02: new test
+    plt.close(fig)                                                 # redesign 2026-11-02: new test
+
+
+def test_the_plot_holds_only_the_short_legends_axis_labels_and_tau(figure_dirs):   # redesign 2026-11-02: new test
+    fig, meta = R.make_figure(figure_dirs[0])                      # redesign 2026-11-02: new test
+    main, b = _panels(fig)                                         # redesign 2026-11-02: new test
+    fig.canvas.draw()                                              # redesign 2026-11-02: new test
+    # redesign 2026-11-02: the whole inventory of words: two short legends, plain axis labels, two panel letters, the one note tau
+    assert [[t.get_text() for t in ax.get_legend().get_texts()] for ax in (main, b)] == [   # redesign 2026-11-02: new test
+        [LABEL_FROM_PRICES, LABEL_FROM_VOL, LABEL_VARIATION], [LABEL_DIFFERENCE, LABEL_VARIATION]]   # redesign 2026-11-02: new test
+    assert [(ax.get_xlabel(), ax.get_ylabel()) for ax in (main, b)] == [   # redesign 2026-11-02: new test
+        (r"Strike $K$", r"Density $f(K)$ ($\times 10^{-4}$)"), (r"Maturity $\tau$ (years)", "Difference")]   # redesign 2026-11-02: new test
+    assert sorted(t.get_text() for t in main.texts) == sorted(["(a)", S.tau_label(0.373)])   # redesign 2026-11-02: new test
+    assert [t.get_text() for t in b.texts] == ["(b)"]              # redesign 2026-11-02: new test
+    assert not fig.texts and not fig.legends                       # redesign 2026-11-02: new test
+    assert all(t.get_fontsize() == matplotlib.rcParams["legend.fontsize"] for ax in (main, b) for t in ax.get_legend().get_texts())   # redesign 2026-11-02: legends at the package font size
+    assert not [ax.get_title(loc) for ax in (main, b) for loc in ("left", "center", "right") if ax.get_title(loc)]   # redesign 2026-11-02: new test
+    # redesign 2026-11-02: none of the technical wording of the earlier versions is left anywhere, tick labels included
+    banned = re.compile(r"\bKS\b|reference mean|95th|16-run|Monte Carlo|\bMC\b|\bpct\b|outside trained|"   # redesign 2026-11-02: new test
+                        r"s\.d\.|s\.e\.|of peak|percentile|rounding|bracket|digital", re.IGNORECASE)   # redesign 2026-11-02: new test
+    for t in fig.findobj(Text):                                    # redesign 2026-11-02: new test
+        assert not banned.search(t.get_text()), t.get_text()       # redesign 2026-11-02: new test
+    plt.close(fig)                                                 # redesign 2026-11-02: new test
+
+
+def test_legends_and_labels_overlap_neither_curves_nor_the_band(figure_dirs):    # redesign 2026-11-02: no shaded block, no strip
     fig, meta = R.make_figure(figure_dirs[0])
     fig.canvas.draw()
     rend = fig.canvas.get_renderer()
-    main, strip, b = _main_strip_b(fig)
+    main, b = _panels(fig)                                         # redesign 2026-11-02: two axes, no residual strip
     arr, _ = D.load_data(X.KEY, figure_dirs[0])
 
     def inside(box, pts):
         return (pts[:, 0] >= box.x0) & (pts[:, 0] <= box.x1) & (pts[:, 1] >= box.y0) & (pts[:, 1] <= box.y1)
 
-    # ---- main: the legend sits above both curves and the light band, right of the shaded block, upper right
+    # redesign 2026-11-02: main: the legend sits above both curves and the light band, upper right
     leg = main.get_legend().get_window_extent(rend)
     K, mean, sd = arr["a_K"], 1e4 * arr["a_gB_mean"], 1e4 * arr["a_gB_sd"]
     for y in (1e4 * arr["a_gA"], mean, mean + 2 * sd):
         assert not inside(leg, main.transData.transform(np.column_stack([K, y]))).any()
     ax_box = main.get_window_extent(rend)
-    assert leg.x0 > main.transData.transform((M.TRAINED_RANGE[0], 0))[0]   # outside the shaded block
     assert leg.x0 > ax_box.x0 + 0.25 * ax_box.width and leg.x1 <= ax_box.x1 + 1 and leg.y1 <= ax_box.y1 + 1   # upper right
     assert leg.y0 > ax_box.y0 + 0.5 * ax_box.height                      # ... and in the upper half
     tau_box = next(t for t in main.texts if t.get_text() == S.tau_label(0.373)).get_window_extent(rend)
     assert tau_box.x0 < ax_box.x0 + 0.2 * ax_box.width and tau_box.y1 > ax_box.y0 + 0.8 * ax_box.height   # upper left
     assert not tau_box.overlaps(leg)
-    # the four rows (the swatch of the shading last) do not overlap each other, and every row, the swatch of the
-    # shading included, stands on the white page right of the shaded block -- not on the shading, whose colour it is
+    # redesign 2026-11-02: the three rows do not overlap each other
     rows = _legend_rows(main.get_legend(), rend)
-    assert [r.text.get_text() for r in rows][3] == LABEL_OUTSIDE and len(rows) == 4
+    assert [r.text.get_text() for r in rows] == [LABEL_FROM_PRICES, LABEL_FROM_VOL, LABEL_VARIATION]   # redesign 2026-11-02: three rows
     for upper_row, lower_row in zip(rows[:-1], rows[1:]):
         assert not upper_row.box.overlaps(lower_row.box) and upper_row.box.y0 >= lower_row.box.y1 - 0.5
-    block_right = main.transData.transform((M.TRAINED_RANGE[0], 0))[0]
-    assert all(r.box.x0 > block_right for r in rows)
-    # the fourth row made the legend taller, so the y range was raised: the legend still clears the highest point of
-    # the curves and the band beneath it by at least 3 pt (it had 2.5 pt with three rows)
+    # redesign 2026-11-02: the legend clears the highest point of the curves and the band beneath it by at least 3 pt
     under = main.transData.transform(np.column_stack([K, np.maximum(1e4 * arr["a_gA"], mean + 2 * sd)]))
     under = under[(under[:, 0] >= leg.x0) & (under[:, 0] <= leg.x1)]
     assert under.size and (leg.y0 - under[:, 1].max()) * 72.0 / fig.dpi >= 3.0
-    # ---- strip: the two compact legends lie inside the axes, in the left half, clear of both bands, the
-    #      difference line, the ticks and each other
-    upper, lower = _strip_legends(strip)
-    up, lo_ = upper.get_window_extent(rend), lower.get_window_extent(rend)
-    sbox = strip.get_window_extent(rend)
-    _, diff, half_sd, half_se = R.residual_pct(arr, meta)
-    ytick_px = matplotlib.rcParams["ytick.major.size"] * fig.dpi / 72.0
-    xtick_px = matplotlib.rcParams["xtick.major.size"] * fig.dpi / 72.0
-    assert not up.overlaps(lo_)
-    for name, bb, edges, above in (("upper", up, (half_sd, half_se, diff, -diff), True),
-                                   ("lower", lo_, (-half_sd, -half_se, diff, -diff), False)):
-        assert bb.x0 >= sbox.x0 and bb.x1 <= sbox.x1 and bb.y0 >= sbox.y0 and bb.y1 <= sbox.y1 + 1, name
-        assert bb.x1 < sbox.x0 + 0.5 * sbox.width, name                      # left half of the strip
-        for y in edges:
-            pts = strip.transData.transform(np.column_stack([K, y]))
-            under = (pts[:, 0] >= bb.x0) & (pts[:, 0] <= bb.x1)
-            if above:      # the legend sits above the upper edge of the bands and of the line
-                assert np.all(pts[under, 1] < bb.y0 - 0.5), f"{name} strip legend overlaps a band or the line"
-            else:          # the legend sits below the lower edge of the bands and of the line
-                assert np.all(pts[under, 1] > bb.y1 + 0.5), f"{name} strip legend overlaps a band or the line"
-        for t in strip.yaxis.get_major_ticks():                              # inward y ticks at the left spine
-            tick_y = strip.transData.transform((strip.get_xlim()[0], t.get_loc()))[1]
-            if bb.y0 <= tick_y <= bb.y1:
-                assert bb.x0 > sbox.x0 + ytick_px, f"{name} strip legend touches the y tick at {t.get_loc()}"
-    assert lo_.y0 > sbox.y0 + xtick_px                                       # above the inward x ticks
-    assert up.y1 <= sbox.y1 + 1 and up.y0 > sbox.y0 + 0.5 * sbox.height     # upper legend in the upper half
-    assert lo_.y1 < sbox.y0 + 0.5 * sbox.height                              # lower legend in the lower half
-    # ---- panel (b): legend clear of every point, box and tick
-    legb = b.get_legend().get_window_extent(rend)
-    for ln in b.lines:
-        assert not inside(legb, b.transData.transform(np.column_stack([ln.get_xdata(), ln.get_ydata()]))).any()
-    for r in (p for p in b.patches if isinstance(p, Rectangle)):
-        assert not r.get_window_extent(rend).overlaps(legb)
+    # redesign 2026-11-02: panel (b): the legend lies inside the axes, upper right, clear of the dots, the line and the band
+    legb, box_b = b.get_legend().get_window_extent(rend), b.get_window_extent(rend)   # redesign 2026-11-02: see above
+    assert legb.x0 >= box_b.x0 and legb.x1 <= box_b.x1 + 1 and legb.y0 >= box_b.y0 and legb.y1 <= box_b.y1 + 1   # redesign 2026-11-02: see above
+    assert legb.x0 > box_b.x0 + 0.25 * box_b.width and legb.y0 > box_b.y0 + 0.5 * box_b.height   # redesign 2026-11-02: upper right
+    (line,) = b.lines                                              # redesign 2026-11-02: see above
+    xs = np.linspace(0.0, 4.0, 801)                                # redesign 2026-11-02: the line and the band at every x, not only at the dots
+    curves = [np.interp(xs, line.get_xdata(), line.get_ydata()),   # redesign 2026-11-02: see above
+              np.interp(xs, np.arange(5.0), arr["floor_q95"]), np.interp(xs, np.arange(5.0), arr["floor_median"])]   # redesign 2026-11-02: see above
+    for ys in curves:                                              # redesign 2026-11-02: see above
+        pts = b.transData.transform(np.column_stack([xs, ys]))     # redesign 2026-11-02: see above
+        assert not inside(legb, pts).any()                         # redesign 2026-11-02: see above
+        under = pts[(pts[:, 0] >= legb.x0) & (pts[:, 0] <= legb.x1)]   # redesign 2026-11-02: see above
+        assert under.size and (legb.y0 - under[:, 1].max()) * 72.0 / fig.dpi >= 3.0   # redesign 2026-11-02: at least 3 pt clear
+    rows_b = _legend_rows(b.get_legend(), rend)                    # redesign 2026-11-02: see above
+    assert [r.text.get_text() for r in rows_b] == [LABEL_DIFFERENCE, LABEL_VARIATION]   # redesign 2026-11-02: see above
+    assert not rows_b[0].box.overlaps(rows_b[1].box) and rows_b[0].box.y0 >= rows_b[1].box.y1 - 0.5   # redesign 2026-11-02: see above
     plt.close(fig)
 
 

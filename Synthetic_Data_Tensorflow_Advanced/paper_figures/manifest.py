@@ -3,7 +3,7 @@
 Constants plus three tiny lookup helpers.  Stdlib only: every other module (style, data_io,
 prov, the extract and render stages) imports this one, so it must stay import-light.
 
-FIGURES is the numbered sequence (Main 1-5, Appendix A1-A2); SUPPLEMENTARY lists figures that sit
+FIGURES is the numbered sequence (Main 1-6, Appendix A1-A2); SUPPLEMENTARY lists figures that sit
 outside it (S1), so adding one never renumbers the others.  figure() and size() look in both.
 """
 import os
@@ -11,11 +11,13 @@ import os
 # ------------------------------------------------------------------ figures ----
 DOUBLE_COL_IN = 7.0
 SINGLE_COL_IN = 3.4
+SINGLE_WIDE_COL_IN = 3.6                 # Figure 6 only: the width of render/option_vs_dax.py (FIG_SIZE = (3.6, 2.7))
 
-_WIDTH_IN = {"double": DOUBLE_COL_IN, "single": SINGLE_COL_IN}
+_WIDTH_IN = {"double": DOUBLE_COL_IN, "single": SINGLE_COL_IN, "single_wide": SINGLE_WIDE_COL_IN}
 
 # Ordered; `number` is the label in the paper ("A1", "A2" = appendix).  `short_title` is a
 # plain-ASCII working title for logs / tables of contents, not the journal caption.
+# `width` is "double" (7.0 in), "single" (3.4 in) or "single_wide" (3.6 in, Figure 6 only).
 FIGURES = [
     dict(key="dax_rawfd", number="1", placement="main", out_stem="F1_dax_rawfd",
          width="double", height_in=2.7,
@@ -32,6 +34,9 @@ FIGURES = [
     dict(key="realised", number="5", placement="main", out_stem="F5_realised",
          width="single", height_in=2.6,
          short_title="Realised DAX vs 7 Aug 2001 risk-neutral densities"),
+    dict(key="option_vs_dax", number="6", placement="main", out_stem="F6_option_vs_dax",
+         width="single_wide", height_in=2.7,
+         short_title="Realised DAX closes vs option-implied density at the longest maturity"),
     dict(key="synth_benchmark", number="A1", placement="appendix",
          out_stem="A1_synth_benchmark", width="double", height_in=2.6,
          short_title="Synthetic benchmark: raw-quote FD vs NN density vs exact"),
@@ -132,12 +137,12 @@ def figure(key):
 
 
 def size(key):
-    """(width_in, height_in) of figure `key`: single / double column width, per-figure height."""
+    """(width_in, height_in) of figure `key`: single / double / single_wide column width, per-figure height."""
     f = figure(key)
     try:
         width = _WIDTH_IN[f["width"]]
     except KeyError:
-        raise ValueError(f"figure {key!r}: width must be 'single' or 'double', got {f['width']!r}") from None
+        raise ValueError(f"figure {key!r}: width must be one of {sorted(_WIDTH_IN)}, got {f['width']!r}") from None
     return (width, float(f["height_in"]))
 
 

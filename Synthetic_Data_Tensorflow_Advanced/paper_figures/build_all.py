@@ -1,7 +1,7 @@
-"""One-command build of the journal figure set: Main Figures 1-5 and Appendix Figures A1-A2, and the
+"""One-command build of the journal figure set: Main Figures 1-6 and Appendix Figures A1-A2, and the
 supplementary Figure S1 (manifest.SUPPLEMENTARY).
 
-    python -m paper_figures.build_all             # render 7 figures + S1, numbers, booklet, gray proofs, FIGURES.md
+    python -m paper_figures.build_all             # render 8 figures + S1, numbers, booklet, gray proofs, FIGURES.md
     python -m paper_figures.build_all --extract   # first re-run the stage-1 extractors (frozen models needed)
     python -m paper_figures.build_all --check     # build twice into temp copies and compare sha256
     python -m paper_figures.build_all --dry-run   # print the commands, run nothing
@@ -10,13 +10,14 @@ supplementary Figure S1 (manifest.SUPPLEMENTARY).
 
     extract     python -m paper_figures.extract.<key>   only with --extract; refuses clearly if the frozen
                 models are missing: F1 needs nbexpk7 (FWD_MODELS), A1 needs the restored synthetic runs
-                (FIG1_RUNS, restored from the HPC and verified against provenance/model_integrity_fig1_hpc.json)
-    render      python -m paper_figures.render.<key>    the 7 figures -> out/pdf, out/png (parallel); S1 is written by
+                (FIG1_RUNS, restored from the HPC and verified against provenance/model_integrity_fig1_hpc.json);
+                F6 reads data/realised.npz only and is extracted after F5, which writes that file
+    render      python -m paper_figures.render.<key>    the 8 figures -> out/pdf, out/png (parallel); S1 is written by
                                                         render.realised together with Figure 5 and is checked as well
     numbers     make_numbers.py                         -> out/paper_numbers.{tex,json}
     booklet     pdflatex x2 (SOURCE_DATE_EPOCH=0, TZ=UTC, LC_ALL=C, built in a temp dir)
                                                         -> out/forward_density_figures.pdf
-    gray        pdftoppm -gray -r 150                   -> out/gray/<out_stem>.png (the 7 figures and S1)
+    gray        pdftoppm -gray -r 150                   -> out/gray/<out_stem>.png (the 8 figures and S1)
     figures_md  make_figures_md.py                      -> FIGURES.md
 
 Nothing here trains, compiles or saves a model.  The render step re-draws the figures from data/ only; the
@@ -48,7 +49,7 @@ else:                                        # run as a script: make `paper_figu
 
 KEYS = [f["key"] for f in M.FIGURES]
 STEMS = {f["key"]: f["out_stem"] for f in M.FIGURES}
-# Supplementary figures (S1) sit outside the numbered sequence: KEYS stays the seven main and appendix figures, so no
+# Supplementary figures (S1) sit outside the numbered sequence: KEYS stays the eight main and appendix figures, so no
 # extractor or render command is added for them (render.realised writes S1 together with Figure 5).  The render check,
 # the grayscale proofs and the --check comparison cover them through these two names.
 SUPP_KEYS = [f["key"] for f in M.SUPPLEMENTARY]
@@ -176,7 +177,7 @@ def step_extract(tree, dry):
         preflight_models()
     for key in KEYS:
         run([sys.executable, "-m", f"paper_figures.extract.{key}"], tree.adv, what=f"extract {key}", dry=dry)
-    return "7 extractors"
+    return f"{len(KEYS)} extractors"
 
 
 # --------------------------------------------------------------------------------- render ----
