@@ -1,0 +1,81 @@
+{
+  "checks": {
+    "clipped_total_mass_before_renormalisation": 1.0003427475264988,
+    "integral_f_minus_one": 0.0,
+    "integral_g_minus_one": -1.1102230246251565e-16,
+    "mass_split_sum_minus_one": 0.0,
+    "quoted_range_ends_are_grid_nodes": true,
+    "raw_f_integral": 0.9996113144226291,
+    "tau_row": 4,
+    "tau_row_minus_requested": 0.0,
+    "tol": 1e-12
+  },
+  "conventions": "All levels are index points DISCOUNTED to the quote date, 7 Aug 2001, at the model rate r = 0.04. Realised: the close S_i with trading-day index i (i = 0 is 7 Aug 2001) is y_i = S_i exp(-r i/252), the package's trading-day index over 252 convention. Implied (tau = 0.871, the row of the unclipped neural-network density raw_f): f = max(raw_f, 0) is renormalised on the strike grid K with the trapezoid rule so that the integral of f dK is 1; the density in discounted units is g(y) = f(K) exp(r tau) at y = K exp(-r tau), evaluated on the strike grid, so that the trapezoid integral of g dy is the same 1. Quantile skewness is (q95 + q05 - 2 q50)/(q95 - q05) of the discounted values; realised quantiles are np.quantile(method='linear'), implied quantiles invert the cumulative trapezoid of g with np.interp. The quoted strike range at tau = 0.871 is manifest.QUOTED_RANGE multiplied by exp(-r tau); the implied masses below and above it are trapezoid sums of g on the grid nodes K <= 3600 and K >= 9000 (both are grid nodes), so that the mass below, the mass inside and the mass above add up to 1. The absolute clipped mass is the trapezoid integral on K of max(-raw_f, 0).",
+  "definitions": {
+    "clip_mass": "trapezoid integral on K of max(-raw_f, 0) for this maturity, in absolute value",
+    "g_dens": "max(raw_f, 0) renormalised to trapezoid integral 1 on K, times exp(r tau), at y_grid = K exp(-r tau)",
+    "mass_below_quotes": "trapezoid integral of g_dens on y_grid on the nodes K <= quoted_K_lo; mass_above_quotes: the nodes K >= quoted_K_hi; both as fractions, the *_pct keys in percent",
+    "qskew": "(q95 + q05 - 2 q50)/(q95 - q05) of the discounted values; _real: np.quantile(method='linear'), _impl: np.interp inversion of the cumulative trapezoid of g_dens on y_grid",
+    "quoted_lo": "manifest.QUOTED_RANGE[0.871][0] * exp(-r tau); quoted_hi: the same for the upper end",
+    "share_real_below_quotes": "number of discounted realised closes below quoted_lo, divided by n",
+    "y_real": "S_i exp(-r i/252), i = 0 the first close (7 Aug 2001), r = 0.04"
+  },
+  "derived": {
+    "clip_mass": 0.000731433103869703,
+    "discount_factor_tau": 0.9657599254845762,
+    "first_date": "2001-08-07",
+    "last_date": "2002-11-01",
+    "mass_above_quotes": 0.002398185590418561,
+    "mass_above_quotes_pct": 0.2398185590418561,
+    "mass_below_quotes": 0.041273750251465506,
+    "mass_below_quotes_pct": 4.12737502514655,
+    "mass_inside_quotes": 0.956328064158116,
+    "median_impl": 5860.9613865910715,
+    "median_real": 4726.987002104481,
+    "n": 316,
+    "n_real_below_quotes": 54,
+    "q05_impl": 3610.351887533996,
+    "q05_real": 2870.56865772965,
+    "q95_impl": 7531.238073120882,
+    "q95_real": 5256.625307764953,
+    "qskew_impl": -0.14801062439929003,
+    "qskew_real": -0.5560555482598155,
+    "quoted_K_hi": 9000.0,
+    "quoted_K_lo": 3600.0,
+    "quoted_hi": 8691.839329361186,
+    "quoted_lo": 3476.7357317444744,
+    "rate": 0.04,
+    "rate_pct": 4.0,
+    "share_real_below_quotes": 0.17088607594936708,
+    "share_real_below_quotes_pct": 17.088607594936708,
+    "tau": 0.871,
+    "y_real_max": 5752.509765625,
+    "y_real_min": 2477.8570537244545
+  },
+  "grid": {
+    "K_hi": 15000.0,
+    "K_lo": 100.0,
+    "dK": 2.5,
+    "n_K": 5961,
+    "n_real": 316,
+    "tail_probs": [
+      0.05,
+      0.5,
+      0.95
+    ],
+    "trading_days": 252.0
+  },
+  "key": "option_vs_dax",
+  "sources": {
+    "realised_npz": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/data/realised.npz",
+      "sha256": "6c48b6db427591965c14b24aec0990f2aa9f7c8e4b20303821fdd611645cf9a8"
+    }
+  },
+  "window": {
+    "note": "plot window of Main Figure 6, constants of extract/option_vs_dax.py; stored as the npz scalars x_lo and x_hi",
+    "unit": "discounted index points",
+    "x_hi": 8500.0,
+    "x_lo": 2000.0
+  }
+}
