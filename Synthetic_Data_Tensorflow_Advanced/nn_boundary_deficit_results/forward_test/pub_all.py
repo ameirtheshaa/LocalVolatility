@@ -35,7 +35,14 @@ RENDER_SCRIPTS = [
     "pub_extraction.py",   # fig3_extraction, fig4_stepsize
     "pub_realised.py",     # fig5_realised
     "pub_consistency.py",  # fig6_selfconsistency, figA1_residual
+    "pub_ivsmile.py",      # fig7_ivsmile
+    "pub_bsbench.py",      # fig8_bsbench
 ]
+
+# The one TF step for figs 7-8 (market reconstruction / BS benchmark), separate from
+# the older pub_compute.py cache: only runs with --recompute, same as pub_compute.py.
+IVBS_COMPUTE = "pub_compute_ivbs.py"
+IVBS_ANALYSIS = "pub_ivbs_analysis.py"   # TF-free, deterministic; always re-run
 
 
 def run(script):
@@ -48,6 +55,8 @@ def run(script):
 def main():
     if "--recompute" in sys.argv:
         run("pub_compute.py")
+        run(IVBS_COMPUTE)
+    run(IVBS_ANALYSIS)
     for script in RENDER_SCRIPTS:
         run(script)
     run("pub_captions.py")

@@ -312,7 +312,66 @@
 \end{frame}
 
 % ============================================================
-% 8. Closing
+% 8. Market reconstruction
+% ============================================================
+\begin{frame}{Turning the density back into calls}
+  \centering
+  \includegraphics[width=\figw\linewidth]{fig7_ivsmile.pdf}
+  \figcap{Figure 7.}{The recovered density integrated back into calls (RAW truncated
+    integral on $K\in[\FDKlo,\FDKhi]$ --- never $C_{NN}$ directly) and inverted to
+    implied vol, against the market smile it was extracted from, at three of the
+    \FDnmat\ quoted maturities (tick marks: the \FDnExcluded\ quotes below the
+    discounted intrinsic value, where no implied vol is defined). Overall RMSE
+    \FDivRmse\ vol points ($\FDivN$ invertible quotes of \FDquoteTotal\ calls,
+    \FDquoteActive\ Active $+$ \FDquoteInactive\ inactive --- neither the training
+    loader nor \texttt{load\_quotes} filters on Active, so all \FDquoteTotal\ are the
+    primary set here); in PRICE space, RMSE \FDpriceRmse\ index points (\FDpriceMax\
+    worst), \FDpriceRelRmse\ relative --- the large vol-point errors above sit at
+    deep-ITM, near-zero-vega strikes, where a tiny price miss is a large vol miss.
+    Signed wing error (mean, $|x|>0.15$): downside \FDwingDownMean\ vol points,
+    upside \FDwingUpMean. \red{Caveat:} this is an in-sample reconstruction, not a
+    prediction --- the same quotes calibrated the surface --- and there is no
+    bid/ask, so no within-spread fraction can be reported. The upside (OTM call)
+    wing is systematically under-priced by the calibrated surface itself
+    ($C_f\approx C_{NN}$ to $\le6\times10^{-4}$, so this is not an integration
+    artefact); Figure 8's thinner upside tail inherits this and is not read as a
+    market feature.}
+\end{frame}
+
+% ============================================================
+% 9. Economic benchmark
+% ============================================================
+\begin{frame}{Against a textbook lognormal}
+  \centering
+  \includegraphics[width=\figw\linewidth]{fig8_bsbench.pdf}
+  \figcap{Figure 8.}{(a) The recovered density against a Black-Scholes lognormal at
+    the ATM-forward vol ($\FDsigmaAtmLo$--$\FDsigmaAtmHi$ across maturities),
+    $\tau=0.373$ (widest quote range, restricted to the reliable support
+    $[3600,10000]$), in $g(x)=f(K)K$ so the log-moneyness Jacobian is explicit. The
+    headline shape statistic is quantile (Bowley) skew, not the central-moment
+    skew: on the FULL support the latter is contaminated by an extrapolated,
+    near-zero-mass dipole below $K{=}3600$ (at $\tau{=}0.123$ it supplies
+    \FDskewFracBelowBandTauShort\ of the total and flips its sign) --- Bowley skew is
+    robust to that: market \FDbowleyMktFull\ (full) / \FDbowleyMktCond\
+    (trained-band conditional) against BS's \FDbowleyBsFull\ / \FDbowleyBsCond,
+    consistently negative (left-skewed) versus BS's positive skew at every
+    maturity. (b) $Q(S_T<0.8F_T)$ against $\tau$, the DOWNSIDE-only headline result
+    (the calibrated surface under-prices OTM calls in the upside wing --- see
+    Figure 7 --- so the upside tail, $Q(S_T{>}1.2F_T)$, is confounded and not shown
+    here as an economic claim). The downside fit itself is good from
+    $\tau{\ge}0.2$ on, which is what licenses reading this panel economically there;
+    at $\tau=0.123$ (open red marker) $0.8F_T$ falls in the poorly-fit deep-ITM
+    downside wing (nearest-quote IV error \red{exceeds 3 vol points}), so that
+    point's ratio of \FDratioQEightTauShort$\times$ is \red{\FDratioQEightTauShortResolved}
+    and is not headlined. \red{Caveat:} this is an \emph{interpretation}, not a
+    validation --- the benchmark depends on the ATM-vol rule; the recovered density
+    itself carries a negative-mass fraction of up to \FDivNegFracWorst\ of grid
+    points (worst missing upper tail $\FDmissUpperWorst$), reported rather than
+    clipped.}
+\end{frame}
+
+% ============================================================
+% 10. Closing
 % ============================================================
 \begin{frame}{The claim}
   \small
