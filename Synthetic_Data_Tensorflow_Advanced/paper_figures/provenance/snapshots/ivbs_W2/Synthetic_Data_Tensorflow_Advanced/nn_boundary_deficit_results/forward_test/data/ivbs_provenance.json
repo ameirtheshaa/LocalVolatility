@@ -1,0 +1,66 @@
+{
+  "timestamp": "2026-09-24T11:52:39",
+  "model_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/models/nbexpk7",
+  "hash_before": {
+    "NN_phi_final.keras": {
+      "sha256": "72f94a0754a2a07e9642dc5ba55d8a6d869c6729dfd54729f1a560e2fd5a2e3a",
+      "mtime": 1785389160.9978013,
+      "size": 215939
+    },
+    "NN_eta_final.keras": {
+      "sha256": "dad28bf4cce30f9c547c0b2e0f1bc47deb0d485c424a7c9888803f7438d08509",
+      "mtime": 1785389160.9992769,
+      "size": 216021
+    },
+    "metadata.json": {
+      "sha256": "c1d58be9b62f273df32799ea744a7831726487cfdcdbab159d4227a55daa3c8d",
+      "mtime": 1785389160.9995298,
+      "size": 3124
+    }
+  },
+  "hash_after": {
+    "NN_phi_final.keras": {
+      "sha256": "72f94a0754a2a07e9642dc5ba55d8a6d869c6729dfd54729f1a560e2fd5a2e3a",
+      "mtime": 1785389160.9978013,
+      "size": 215939
+    },
+    "NN_eta_final.keras": {
+      "sha256": "dad28bf4cce30f9c547c0b2e0f1bc47deb0d485c424a7c9888803f7438d08509",
+      "mtime": 1785389160.9992769,
+      "size": 216021
+    },
+    "metadata.json": {
+      "sha256": "c1d58be9b62f273df32799ea744a7831726487cfdcdbab159d4227a55daa3c8d",
+      "mtime": 1785389160.9995298,
+      "size": 3124
+    }
+  },
+  "hashes_unchanged": true,
+  "numpy_version": "2.4.4",
+  "DKS_attempted": [
+    2.5,
+    1.25,
+    0.625
+  ],
+  "timings_s": {
+    "2.5": 0.2956531047821045,
+    "1.25": 0.44514894485473633,
+    "0.625": 0.7746989727020264
+  },
+  "dK_primary": 0.625,
+  "grid": {
+    "K_lo": 100.0,
+    "K_hi": 15000.0
+  },
+  "n_jacobian_points": 20,
+  "jac_max_relative_diff": 0.0015074690384294035,
+  "total_wall_s": 1.9988410472869873,
+  "taus": [
+    0.123,
+    0.2,
+    0.373,
+    0.603,
+    0.871
+  ],
+  "n_quotes_total": 217
+}

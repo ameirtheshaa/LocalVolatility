@@ -1,0 +1,928 @@
+{
+  "claims": {
+    "density_reprices_nn": true,
+    "in_sample": true,
+    "network_implied_cdf_negative_only_outside_quoted_strikes": true,
+    "nn_below_market_in_upside_wing_for_tau_ge_0p2": true,
+    "three_prices_below_intrinsic": true,
+    "upside_error_opposite_sign_at_0123": true,
+    "upside_shortfall_at_least_30pct_of_price_from_K_s": true
+  },
+  "constants": {
+    "S0": 5752.51,
+    "dK": 0.625,
+    "grid": [
+      100.0,
+      15000.0
+    ],
+    "n_grid": 23841,
+    "r": 0.04,
+    "taus": [
+      0.123,
+      0.2,
+      0.373,
+      0.603,
+      0.871
+    ],
+    "wing_x": 0.15
+  },
+  "deep_itm_0123": [
+    {
+      "K": 4100.0,
+      "iv_mkt_pct": 41.36282206935133,
+      "iv_nn_pct": 27.908202492428963,
+      "price_err": -2.070942382812518,
+      "price_err_rel_pct": -0.12365828418984064,
+      "res_nn_mkt_vp": -13.454619576922367,
+      "vega": 40.92074697237966,
+      "vega_per_volpt": 0.4092074697237966,
+      "x": -0.3435693075902304
+    },
+    {
+      "K": 4200.0,
+      "iv_mkt_pct": 39.64800438345793,
+      "iv_nn_pct": 31.062551241958268,
+      "price_err": -2.251530273437538,
+      "price_err_rel_pct": -0.14289687214202407,
+      "res_nn_mkt_vp": -8.585453141499661,
+      "vega": 48.872969368236085,
+      "vega_per_volpt": 0.48872969368236086,
+      "x": -0.3194717560111699
+    },
+    {
+      "K": 4300.0,
+      "iv_mkt_pct": 38.24680900766918,
+      "iv_nn_pct": 31.350962153077855,
+      "price_err": -2.595236328125111,
+      "price_err_rel_pct": -0.17573341387613045,
+      "res_nn_mkt_vp": -6.895846854591325,
+      "vega": 60.742544539910526,
+      "vega_per_volpt": 0.6074254453991053,
+      "x": -0.29594125860097575
+    },
+    {
+      "K": 4400.0,
+      "iv_mkt_pct": 36.83496482552548,
+      "iv_nn_pct": 31.062928334876123,
+      "price_err": -2.964213867187482,
+      "price_err_rel_pct": -0.2150872271921664,
+      "res_nn_mkt_vp": -5.772036490649363,
+      "vega": 75.18809736841527,
+      "vega_per_volpt": 0.7518809736841527,
+      "x": -0.272951740376277
+    },
+    {
+      "K": 4500.0,
+      "iv_mkt_pct": 35.17663190137837,
+      "iv_nn_pct": 30.525777877397882,
+      "price_err": -3.1242304687500564,
+      "price_err_rel_pct": -0.24417817664175484,
+      "res_nn_mkt_vp": -4.650854023980494,
+      "vega": 90.23593181909949,
+      "vega_per_volpt": 0.9023593181909949,
+      "x": -0.2504788845242184
+    },
+    {
+      "K": 4600.0,
+      "iv_mkt_pct": 33.98160584226758,
+      "iv_nn_pct": 29.85714607569826,
+      "price_err": -3.6942968749999636,
+      "price_err_rel_pct": -0.3126679481862623,
+      "res_nn_mkt_vp": -4.124459766569316,
+      "vega": 114.04870387654495,
+      "vega_per_volpt": 1.1404870387654495,
+      "x": -0.22849997780544318
+    }
+  ],
+  "derived": {
+    "checks": {
+      "C_f_vs_cache_max_abs": 0.0,
+      "C_nn_vs_cache_max_abs": 0.0,
+      "dense_defined_counts": [
+        113,
+        121,
+        121,
+        121,
+        121
+      ],
+      "iv_dens_vs_cache_max_abs": 0.0,
+      "iv_mkt_vs_cache_max_abs": 0.0,
+      "n_undefined_density": 3,
+      "n_undefined_market": 0,
+      "n_undefined_nn": 3,
+      "pooled_rmse_vs_w2_gap_vp": 0.0017161741631528393,
+      "rmse_vs_w2_density_rmse_max_gap_vp": 0.004125376878301612,
+      "tol_C": 1e-09,
+      "tol_iv": 1e-08,
+      "undefined_exactly": [
+        [
+          0.123,
+          3800.0
+        ],
+        [
+          0.123,
+          3900.0
+        ],
+        [
+          0.123,
+          4000.0
+        ]
+      ],
+      "wing_means_vs_w2_gap_vp": 0.0013253097837007122,
+      "wing_x_vs_w2": [
+        0.15,
+        41
+      ],
+      "x_vs_cache_max_abs": 0.0
+    },
+    "computed_here": [
+      "q_iv_mkt, q_iv_nn, q_iv_dens, q_C_f, q_x, q_vega, q_price_err, q_res_*",
+      "d_* (dense curve)",
+      "every number under overall, per_tau, undefined, upside_far_0373, upside_min, deep_itm_0123, itm_summary, claims, static_arbitrage, upside_shortfall"
+    ],
+    "definitions": {
+      "F": "S0 * exp(r * tau)",
+      "far_up_0123": "tau = 0.123 quotes with x > 0.2: NN above the market, in percent of the price",
+      "iv_dens": "Brent implied vol of C_f = e^{-r tau} * trapezoid of (S - K) f(S) over the 100..15000 grid, with the RAW unclipped density: no tail correction, no renormalisation",
+      "iv_mkt": "Brent implied vol of the market price",
+      "iv_nn": "Brent implied vol of the cached NN call price at the quote",
+      "price_err": "C_nn - market price, index points",
+      "res_dens_nn_vp": "100 * (iv_dens - iv_nn), vol points, where both are defined",
+      "res_nn_mkt_vp": "100 * (iv_nn - iv_mkt), vol points = model minus market",
+      "static_arbitrage": "Q(S <= K) = 1 + e^{r tau} (C_nn(K + h) - C_nn(K - h)) / (2 h) on the cached 0.625-spaced float32 grid, h = 10 (16 steps) and 20 (32 steps); negative = Q < -1e-5; C(K) - (S0 - K e^{-r tau}) = e^{-r tau} * integral of Q from 0 to K, so a negative Q far below the quotes can push a price under the lower bound",
+      "undefined_rule": "implied_vol is NaN unless discounted intrinsic + 1e-8 < price < S0 - 1e-8",
+      "undefined_span_x": "hatched span of the three undefined quotes: half a quote spacing left of the first, half the gap to the next quote right of the last",
+      "upside_shortfall": "K_s = smallest upside strike with (C_NN - P) / P <= -0.30 at every quote at K >= K_s; iv_lo / iv_hi = NN - market IV error of smallest / largest magnitude among those quotes, vol points",
+      "vega": "Black-Scholes vega at the market IV, index points per unit vol (divide by 100 for index points per vol point)",
+      "wing": "upside x > 0.15, downside x < -0.15, signed means of res_nn_mkt_vp",
+      "x": "log(K / F)"
+    },
+    "notes": {
+      "comparison": "in-sample: the quotes shown also calibrated the NN surface",
+      "density_vs_nn": "max |C_f - C_nn| = 6.29e-04 index points over all 217 quotes: the upside-wing misfit at tau = 0.373 and 0.871 is inherited from the market fit, not introduced by the density extraction"
+    },
+    "read_from_cache": [
+      "arrays K, f (raw unclipped density), C_nn (grid), quotes_K_i, quotes_P_i, C_nn_at_quotes_i of ivbs_arrays.npz"
+    ]
+  },
+  "figure": {
+    "height_in": 3.4,
+    "key": "ivsmile",
+    "number": "3",
+    "out_stem": "F3_ivsmile",
+    "placement": "main",
+    "short_title": "Density-reconstructed implied-vol smile vs market smile",
+    "width": "double"
+  },
+  "itm_summary": {
+    "K_first": 4100.0,
+    "K_last": 4600.0,
+    "all_underpriced": true,
+    "atm_quote_K": 5800.0,
+    "err_abs_max": 13.454619576922367,
+    "err_abs_min": 4.124459766569316,
+    "err_first": -13.454619576922367,
+    "err_last": -4.124459766569316,
+    "price_err_abs_max": 3.6942968749999636,
+    "price_err_abs_min": 2.070942382812518,
+    "price_err_abs_min_over_density_gap": 3291.684284195795,
+    "price_err_first": -2.070942382812518,
+    "price_err_last": -3.6942968749999636,
+    "vega_atm_per_volpt": 8.047672560160246,
+    "vega_first": 40.92074697237966,
+    "vega_last": 114.04870387654495,
+    "vega_max_over_atm": 0.1417163820023438,
+    "vega_per_volpt_first": 0.4092074697237966,
+    "vega_per_volpt_last": 1.1404870387654495
+  },
+  "key": "ivsmile",
+  "n_dense": 121,
+  "overall": {
+    "down": {
+      "max": 2.970075893969554,
+      "max_K": 3600.0,
+      "mean": -1.27958532165042,
+      "min": -13.454619576922367,
+      "min_K": 4100.0,
+      "n": 40
+    },
+    "mae": 0.9066409190096709,
+    "max_abs": 13.454619576922367,
+    "max_abs_Cf_minus_Cnn": 0.0006291436857281951,
+    "max_abs_dens_nn_vp": 0.04360459309111775,
+    "max_abs_dens_nn_vp_ex_tau123": 0.000225765817385426,
+    "n_defined": 214,
+    "n_quotes": 217,
+    "n_undefined": 3,
+    "price_mae_nn": 2.0261041131609696,
+    "price_max_abs_nn": 8.80390686035156,
+    "price_rmse_nn": 2.635955626504178,
+    "rmse": 1.7671976875473234,
+    "up": {
+      "max": 2.685825511369963,
+      "max_K": 8400.0,
+      "mean": -0.8157802649875402,
+      "min": -3.8639936807276594,
+      "min_K": 10000.0,
+      "n": 59
+    }
+  },
+  "panel_taus": [
+    0.123,
+    0.373,
+    0.871
+  ],
+  "per_tau": [
+    {
+      "F": 5780.8820873026125,
+      "K_hi": 8400.0,
+      "K_lo": 3800.0,
+      "down": {
+        "max": -2.252394722014012,
+        "max_K": 4900.0,
+        "mean": -5.731486468134139,
+        "min": -13.454619576922367,
+        "min_K": 4100.0,
+        "n": 9
+      },
+      "mae_nn_mkt_vp": 1.676884146982813,
+      "max_abs_Cf_minus_Cnn": 0.0006291436857281951,
+      "max_abs_dens_nn_vp": 0.04360459309111775,
+      "max_abs_nn_mkt_vp": 13.454619576922367,
+      "n_defined": 55,
+      "n_dense_undefined": 8,
+      "n_mkt_undefined": 0,
+      "n_quotes": 58,
+      "n_undefined": 3,
+      "price_max_abs_nn": 7.762640289306642,
+      "price_rmse_nn": 3.240242478494131,
+      "rmse_nn_mkt_vp": 2.8639453843997864,
+      "tau": 0.123,
+      "up": {
+        "max": 2.685825511369963,
+        "max_K": 8400.0,
+        "mean": 1.266872020419981,
+        "min": -0.05395934277747372,
+        "min_K": 6800.0,
+        "n": 15
+      },
+      "x_hi": 0.3736754245487754,
+      "x_lo": -0.4195552145681525
+    },
+    {
+      "F": 5798.714652184189,
+      "K_hi": 7000.0,
+      "K_lo": 4800.0,
+      "down": {
+        "max": -0.5173189966351521,
+        "max_K": 4800.0,
+        "mean": -0.6170403088752802,
+        "min": -0.7167616211154082,
+        "min_K": 4900.0,
+        "n": 2
+      },
+      "mae_nn_mkt_vp": 0.41158973141799715,
+      "max_abs_Cf_minus_Cnn": 0.00032411718331104566,
+      "max_abs_dens_nn_vp": 6.640127970247711e-05,
+      "max_abs_nn_mkt_vp": 1.134426301832217,
+      "n_defined": 31,
+      "n_dense_undefined": 0,
+      "n_mkt_undefined": 0,
+      "n_quotes": 31,
+      "n_undefined": 0,
+      "price_max_abs_nn": 8.80390686035156,
+      "price_rmse_nn": 3.005177480185339,
+      "rmse_nn_mkt_vp": 0.5012885579209171,
+      "tau": 0.2,
+      "up": {
+        "max": -0.5762154796659091,
+        "max_K": 7000.0,
+        "mean": -0.8953308770220945,
+        "min": -1.134426301832217,
+        "min_K": 6900.0,
+        "n": 3
+      },
+      "x_hi": 0.18827386775482052,
+      "x_lo": -0.18902036338664757
+    },
+    {
+      "F": 5838.980918173879,
+      "K_hi": 10000.0,
+      "K_lo": 3600.0,
+      "down": {
+        "max": 0.5770430042436214,
+        "max_K": 3600.0,
+        "mean": -0.2920847830356979,
+        "min": -0.6459188913402747,
+        "min_K": 4400.0,
+        "n": 13
+      },
+      "mae_nn_mkt_vp": 1.0651359051879525,
+      "max_abs_Cf_minus_Cnn": 0.00038534158738912083,
+      "max_abs_dens_nn_vp": 0.000225765817385426,
+      "max_abs_nn_mkt_vp": 3.8639936807276594,
+      "n_defined": 62,
+      "n_dense_undefined": 0,
+      "n_mkt_undefined": 0,
+      "n_quotes": 62,
+      "n_undefined": 0,
+      "price_max_abs_nn": 4.741443481445316,
+      "price_rmse_nn": 2.0851232002335096,
+      "rmse_nn_mkt_vp": 1.7042670005745084,
+      "tau": 0.373,
+      "up": {
+        "max": -0.3831434400554501,
+        "max_K": 7000.0,
+        "mean": -2.545918755423536,
+        "min": -3.8639936807276594,
+        "min_K": 10000.0,
+        "n": 22
+      },
+      "x_hi": 0.5380288116935529,
+      "x_lo": -0.4836224358384285
+    },
+    {
+      "F": 5892.947407830395,
+      "K_hi": 8000.0,
+      "K_lo": 3600.0,
+      "down": {
+        "max": 2.970075893969554,
+        "max_K": 3600.0,
+        "mean": 0.49143213758737625,
+        "min": -0.2560561964718655,
+        "min_K": 4400.0,
+        "n": 8
+      },
+      "mae_nn_mkt_vp": 0.3109543614287122,
+      "max_abs_Cf_minus_Cnn": 0.0004354754642008629,
+      "max_abs_dens_nn_vp": 0.00019365977964591607,
+      "max_abs_nn_mkt_vp": 2.970075893969554,
+      "n_defined": 33,
+      "n_dense_undefined": 0,
+      "n_mkt_undefined": 0,
+      "n_quotes": 33,
+      "n_undefined": 0,
+      "price_max_abs_nn": 5.275865234375033,
+      "price_rmse_nn": 2.227480378601302,
+      "rmse_nn_mkt_vp": 0.6371206190549293,
+      "tau": 0.603,
+      "up": {
+        "max": 0.3740694614810025,
+        "max_K": 7100.0,
+        "mean": -0.1776715149928096,
+        "min": -1.2248028689129358,
+        "min_K": 8000.0,
+        "n": 8
+      },
+      "x_hi": 0.3056852603793433,
+      "x_lo": -0.49282243583842844
+    },
+    {
+      "F": 5956.459621280766,
+      "K_hi": 9000.0,
+      "K_lo": 3600.0,
+      "down": {
+        "max": 1.6927451460711451,
+        "max_K": 3600.0,
+        "mean": 0.18746138046325797,
+        "min": -0.33819149707504104,
+        "min_K": 4800.0,
+        "n": 8
+      },
+      "mae_nn_mkt_vp": 0.38585838973504233,
+      "max_abs_Cf_minus_Cnn": 0.0003359167152439113,
+      "max_abs_dens_nn_vp": 2.8597284656983746e-05,
+      "max_abs_nn_mkt_vp": 2.42307838192331,
+      "n_defined": 33,
+      "n_dense_undefined": 0,
+      "n_mkt_undefined": 0,
+      "n_quotes": 33,
+      "n_undefined": 0,
+      "price_max_abs_nn": 5.9098789062500146,
+      "price_rmse_nn": 2.3713071097813776,
+      "rmse_nn_mkt_vp": 0.6948561821601766,
+      "tau": 0.871,
+      "up": {
+        "max": 0.2869003176916407,
+        "max_K": 7600.0,
+        "mean": -0.637867142748913,
+        "min": -2.42307838192331,
+        "min_K": 9000.0,
+        "n": 11
+      },
+      "x_hi": 0.41274829603572677,
+      "x_lo": -0.5035424358384284
+    }
+  ],
+  "sources": {
+    "excluded_quotes": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/excluded_quotes.csv",
+      "role": "check",
+      "sha256": "eab89e535dc708e30a2dabdb950c59912d411d260ab0d90e47852dfe3c10e938"
+    },
+    "iv_metrics_by_maturity": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_metrics_by_maturity.csv",
+      "role": "check",
+      "sha256": "4c6c901473a4bf1264fedb333a64710284a342d38c8ce91a94005386a06e989d"
+    },
+    "iv_reconstruction_by_quote": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_reconstruction_by_quote.csv",
+      "role": "check",
+      "sha256": "55c90d597749527957a033640b4a2bcc57c85404b22e2d8197bf5543a29a4210"
+    },
+    "ivbs_arrays": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_arrays.npz",
+      "role": "data",
+      "sha256": "d0ceece63f28a882d8ca324112728f7a482f90c22b225a7c52a846cb342bf63b"
+    },
+    "ivbs_core_vendored": {
+      "path": "vendor/ivbs_core.py",
+      "role": "vendored",
+      "sha256": "beb8ef460487427ef5fc071c37a200578b26303aa34ea729b2f8b2259e46a56c"
+    },
+    "ivbs_metrics": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_metrics.json",
+      "role": "check",
+      "sha256": "bbdfa2429f856afd1c0166da903a105d100162456892512849d37afcbe9dd356"
+    },
+    "pub_ivbs_analysis": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py",
+      "role": "definition",
+      "sha256": "19ab270caf7d384b9c8399dda77f95e1fe60618f02ef0bdd580fc5432a792d36"
+    },
+    "pub_ivsmile": {
+      "path": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py",
+      "role": "reference",
+      "sha256": "de4a5ce053c9d8ef22bb93cd31b8b8b26aae80040e787a7e3cd4b46bdf7e9722"
+    }
+  },
+  "static_arbitrage": {
+    "all_neg_outside_quoted": true,
+    "all_neg_outside_quoted_3sigma": true,
+    "all_neg_outside_quoted_zero": true,
+    "h": 10.0,
+    "h_alt": 20.0,
+    "noise_sigma_Q_h10_max": 1.5258314114089996e-05,
+    "noise_sigma_Q_h10_max_bound": 1.6e-05,
+    "noise_sigma_Q_h10_min": 1.4110019901531913e-05,
+    "noise_sigmas": 3.0,
+    "noise_window": [
+      200.0,
+      3000.0
+    ],
+    "note": "the -1e-5 threshold is below one noise s.d. of the h = 10 difference (see threshold_over_noise_min); the 3-sigma variant moves the edges but not the conclusion",
+    "per_tau": [
+      {
+        "K_at_min": 835.625,
+        "K_at_min_h20": 815.0,
+        "K_neg_hi": 3448.75,
+        "K_neg_hi_3sigma": 3387.5,
+        "K_neg_hi_r10": 3450.0,
+        "K_neg_hi_r100": 3400.0,
+        "K_neg_hi_zero": 3488.75,
+        "K_neg_hi_zero_r100": 3500.0,
+        "K_neg_lo": 440.0,
+        "K_neg_lo_3sigma": 458.125,
+        "K_neg_lo_r10": 440.0,
+        "K_neg_lo_zero": 425.625,
+        "all_neg_outside_quoted": true,
+        "all_neg_outside_quoted_3sigma": true,
+        "all_neg_outside_quoted_zero": true,
+        "gap_neg_hi_to_lowest_quote": 351.25,
+        "h": 10.0,
+        "highest_quote": 8400.0,
+        "lowest_quote": 3800.0,
+        "n_neg": 4749,
+        "n_neg_3sigma": 4607,
+        "n_neg_inside_quoted": 0,
+        "n_neg_inside_quoted_3sigma": 0,
+        "n_neg_inside_quoted_zero": 0,
+        "n_neg_zero": 4813,
+        "noise_sigma_C": 0.0002013208691049424,
+        "noise_sigma_Q_h10": 1.4305746585344619e-05,
+        "noise_sigma_Q_h10_direct": 1.428875031533148e-05,
+        "q_at_lowest_quote": 0.0005145305230508379,
+        "q_min": -0.00029510717376157736,
+        "q_min_bound": -0.0003,
+        "q_min_h20": -0.0002705726981004908,
+        "q_min_over_noise": 20.628575516911294,
+        "tau": 0.123,
+        "threshold": -1e-05,
+        "threshold_over_noise": 0.699019791825783
+      },
+      {
+        "K_at_min": 855.625,
+        "K_at_min_h20": 805.625,
+        "K_neg_hi": 2773.75,
+        "K_neg_hi_3sigma": 2730.0,
+        "K_neg_hi_r10": 2770.0,
+        "K_neg_hi_r100": 2800.0,
+        "K_neg_hi_zero": 2773.75,
+        "K_neg_hi_zero_r100": 2800.0,
+        "K_neg_lo": 482.5,
+        "K_neg_lo_3sigma": 496.875,
+        "K_neg_lo_r10": 480.0,
+        "K_neg_lo_zero": 464.375,
+        "all_neg_outside_quoted": true,
+        "all_neg_outside_quoted_3sigma": true,
+        "all_neg_outside_quoted_zero": true,
+        "gap_neg_hi_to_lowest_quote": 2026.25,
+        "h": 10.0,
+        "highest_quote": 7000.0,
+        "lowest_quote": 4800.0,
+        "n_neg": 3567,
+        "n_neg_3sigma": 3470,
+        "n_neg_inside_quoted": 0,
+        "n_neg_inside_quoted_3sigma": 0,
+        "n_neg_inside_quoted_zero": 0,
+        "n_neg_zero": 3630,
+        "noise_sigma_C": 0.00021406575315804674,
+        "noise_sigma_Q_h10": 1.5258314114089996e-05,
+        "noise_sigma_Q_h10_direct": 1.4373097931868113e-05,
+        "q_at_lowest_quote": 0.05226587869241006,
+        "q_min": -0.0002552754696214521,
+        "q_min_bound": -0.00026,
+        "q_min_h20": -0.00023066531128401735,
+        "q_min_over_noise": 16.7302539266591,
+        "tau": 0.2,
+        "threshold": -1e-05,
+        "threshold_over_noise": 0.6553803995138423
+      },
+      {
+        "K_at_min": 959.375,
+        "K_at_min_h20": 1002.5,
+        "K_neg_hi": 1992.5,
+        "K_neg_hi_3sigma": 1943.75,
+        "K_neg_hi_r10": 1990.0,
+        "K_neg_hi_r100": 2000.0,
+        "K_neg_hi_zero": 2020.625,
+        "K_neg_hi_zero_r100": 2000.0,
+        "K_neg_lo": 538.75,
+        "K_neg_lo_3sigma": 594.375,
+        "K_neg_lo_r10": 540.0,
+        "K_neg_lo_zero": 538.75,
+        "all_neg_outside_quoted": true,
+        "all_neg_outside_quoted_3sigma": true,
+        "all_neg_outside_quoted_zero": true,
+        "gap_neg_hi_to_lowest_quote": 1607.5,
+        "h": 10.0,
+        "highest_quote": 10000.0,
+        "lowest_quote": 3600.0,
+        "n_neg": 2255,
+        "n_neg_3sigma": 2068,
+        "n_neg_inside_quoted": 0,
+        "n_neg_inside_quoted_3sigma": 0,
+        "n_neg_inside_quoted_zero": 0,
+        "n_neg_zero": 2280,
+        "noise_sigma_C": 0.00019659069158008022,
+        "noise_sigma_Q_h10": 1.4110019901531913e-05,
+        "noise_sigma_Q_h10_direct": 1.4143539613420103e-05,
+        "q_at_lowest_quote": 0.010133298716099803,
+        "q_min": -0.0002623522793714361,
+        "q_min_bound": -0.00027,
+        "q_min_h20": -0.00023757122813061748,
+        "q_min_over_noise": 18.59333163257642,
+        "tau": 0.373,
+        "threshold": -1e-05,
+        "threshold_over_noise": 0.7087162222155554
+      },
+      {
+        "K_at_min": 908.125,
+        "K_at_min_h20": 1001.875,
+        "K_neg_hi": 1556.875,
+        "K_neg_hi_3sigma": 1535.0,
+        "K_neg_hi_r10": 1560.0,
+        "K_neg_hi_r100": 1600.0,
+        "K_neg_hi_zero": 1595.0,
+        "K_neg_hi_zero_r100": 1600.0,
+        "K_neg_lo": 619.375,
+        "K_neg_lo_3sigma": 641.875,
+        "K_neg_lo_r10": 620.0,
+        "K_neg_lo_zero": 580.0,
+        "all_neg_outside_quoted": true,
+        "all_neg_outside_quoted_3sigma": true,
+        "all_neg_outside_quoted_zero": true,
+        "gap_neg_hi_to_lowest_quote": 2043.125,
+        "h": 10.0,
+        "highest_quote": 8000.0,
+        "lowest_quote": 3600.0,
+        "n_neg": 1422,
+        "n_neg_3sigma": 1340,
+        "n_neg_inside_quoted": 0,
+        "n_neg_inside_quoted_3sigma": 0,
+        "n_neg_inside_quoted_zero": 0,
+        "n_neg_zero": 1516,
+        "noise_sigma_C": 0.00019624615257300042,
+        "noise_sigma_Q_h10": 1.4215473699594246e-05,
+        "noise_sigma_Q_h10_direct": 1.4798118993116484e-05,
+        "q_at_lowest_quote": 0.023393544770526575,
+        "q_min": -0.00022848416692911044,
+        "q_min_bound": -0.00023,
+        "q_min_h20": -0.00022848416692911044,
+        "q_min_over_noise": 16.072919675946647,
+        "tau": 0.603,
+        "threshold": -1e-05,
+        "threshold_over_noise": 0.7034587950653682
+      },
+      {
+        "K_at_min": 1120.0,
+        "K_at_min_h20": 1033.75,
+        "K_neg_hi": 1441.875,
+        "K_neg_hi_3sigma": 1406.25,
+        "K_neg_hi_r10": 1440.0,
+        "K_neg_hi_r100": 1400.0,
+        "K_neg_hi_zero": 1441.875,
+        "K_neg_hi_zero_r100": 1400.0,
+        "K_neg_lo": 694.375,
+        "K_neg_lo_3sigma": 746.25,
+        "K_neg_lo_r10": 690.0,
+        "K_neg_lo_zero": 694.375,
+        "all_neg_outside_quoted": true,
+        "all_neg_outside_quoted_3sigma": true,
+        "all_neg_outside_quoted_zero": true,
+        "gap_neg_hi_to_lowest_quote": 2158.125,
+        "h": 10.0,
+        "highest_quote": 9000.0,
+        "lowest_quote": 3600.0,
+        "n_neg": 1140,
+        "n_neg_3sigma": 995,
+        "n_neg_inside_quoted": 0,
+        "n_neg_inside_quoted_3sigma": 0,
+        "n_neg_inside_quoted_zero": 0,
+        "n_neg_zero": 1140,
+        "noise_sigma_C": 0.0002023571561508958,
+        "noise_sigma_Q_h10": 1.4816116672487537e-05,
+        "noise_sigma_Q_h10_direct": 1.4193138683308282e-05,
+        "q_at_lowest_quote": 0.040978966313464205,
+        "q_min": -0.00026476509189943265,
+        "q_min_bound": -0.00027,
+        "q_min_h20": -0.00022684563305297445,
+        "q_min_over_noise": 17.870073363493578,
+        "tau": 0.871,
+        "threshold": -1e-05,
+        "threshold_over_noise": 0.6749406893217358
+      }
+    ],
+    "q_min_all": -0.00029510717376157736,
+    "q_min_all_bound": -0.0003,
+    "q_min_all_h20": -0.0002705726981004908,
+    "q_min_all_h20_bound": -0.00028,
+    "q_min_all_tau": 0.123,
+    "q_min_over_noise_min": 16.072919675946647,
+    "threshold": -1e-05,
+    "threshold_over_noise_min": 0.6553803995138423
+  },
+  "undefined": {
+    "C_f": [
+      1970.8564560198881,
+      1871.414960628103,
+      1772.0110240805836
+    ],
+    "C_nn": [
+      1970.8558349609375,
+      1871.4144287109375,
+      1772.010498046875
+    ],
+    "K": [
+      3800.0,
+      3900.0,
+      4000.0
+    ],
+    "discounted_intrinsic": [
+      1971.1600831744586,
+      1871.6508748369442,
+      1772.14166649943
+    ],
+    "gap_Cf": [
+      0.3036271545704494,
+      0.23591420884122272,
+      0.13064241884626426
+    ],
+    "gap_Cnn": [
+      0.30424821352107756,
+      0.2364461260067401,
+      0.13116845255490261
+    ],
+    "gap_max": 0.30424821352107756,
+    "gap_min": 0.13064241884626426,
+    "market_price": [
+      1972.486,
+      1873.137,
+      1773.828
+    ],
+    "price_err_nn": [
+      -1.6301650390626037,
+      -1.7225712890624436,
+      -1.8175019531249745
+    ],
+    "span_x": [
+      -0.4325429577697828,
+      -0.35591561388541615
+    ],
+    "tau": 0.123,
+    "x": [
+      -0.4195552145681525,
+      -0.3935797281648918,
+      -0.3682619201806019
+    ]
+  },
+  "upside_far_0373": {
+    "K": [
+      8200.0,
+      8400.0,
+      8600.0,
+      8800.0,
+      9000.0,
+      9200.0,
+      9400.0,
+      9600.0,
+      10000.0
+    ],
+    "K_from": 8200.0,
+    "P": [
+      0.485,
+      0.27,
+      0.157,
+      0.103,
+      0.05,
+      0.034,
+      0.022,
+      0.01,
+      0.005
+    ],
+    "P_max": 0.485,
+    "max": -3.4695659247605812,
+    "mean": -3.7101736396019103,
+    "min": -3.8639936807276594,
+    "n": 9,
+    "price_err": [
+      -0.45390768595039843,
+      -0.2563921003416181,
+      -0.15044863556325436,
+      -0.09972335665673017,
+      -0.04836960644461215,
+      -0.03318406939832494,
+      -0.021584307748591526,
+      -0.00978931009536609,
+      -0.00494783975489554
+    ],
+    "price_err_max": -0.00494783975489554,
+    "price_err_min": -0.45390768595039843,
+    "res_vp": [
+      -3.7194873496310956,
+      -3.7195564490593385,
+      -3.704970749387737,
+      -3.8384837751450047,
+      -3.547496797340899,
+      -3.7213061884849576,
+      -3.806701841879925,
+      -3.4695659247605812,
+      -3.8639936807276594
+    ],
+    "vega_per_volpt_max": 0.2703752313238517
+  },
+  "upside_min": [
+    {
+      "K": 6800.0,
+      "res_vp": -0.05395934277747372,
+      "tau": 0.123
+    },
+    {
+      "K": 6900.0,
+      "res_vp": -1.134426301832217,
+      "tau": 0.2
+    },
+    {
+      "K": 10000.0,
+      "res_vp": -3.8639936807276594,
+      "tau": 0.373
+    },
+    {
+      "K": 8000.0,
+      "res_vp": -1.2248028689129358,
+      "tau": 0.603
+    },
+    {
+      "K": 9000.0,
+      "res_vp": -2.42307838192331,
+      "tau": 0.871
+    }
+  ],
+  "upside_shortfall": {
+    "far_up_0123": {
+      "K": [
+        7100.0,
+        7200.0,
+        7300.0,
+        7400.0,
+        7500.0,
+        7600.0,
+        7700.0,
+        7800.0,
+        7900.0,
+        8000.0,
+        8200.0,
+        8400.0
+      ],
+      "K_from": 7100.0,
+      "P_max": 0.234,
+      "P_max_bound": 0.24,
+      "P_min": 0.001,
+      "all_nn_above_market": true,
+      "iv_hi": 2.685825511369963,
+      "iv_lo": 0.5201984232827472,
+      "iv_max": 2.685825511369963,
+      "iv_min": 0.5201984232827472,
+      "n": 12,
+      "rel_excess_pct_max": 656.1118807643652,
+      "rel_excess_pct_min": 31.85967492242144,
+      "x_from": 0.2
+    },
+    "per_tau": [
+      {
+        "K": [
+          7200.0,
+          7300.0,
+          7400.0,
+          7500.0,
+          7600.0,
+          7700.0,
+          7800.0,
+          7900.0,
+          8000.0,
+          8200.0,
+          8400.0,
+          8600.0,
+          8800.0,
+          9000.0,
+          9200.0,
+          9400.0,
+          9600.0,
+          10000.0
+        ],
+        "K_s": 7200.0,
+        "P_max": 7.642,
+        "P_max_bound": 7.65,
+        "P_min": 0.005,
+        "iv_hi": -3.8639936807276594,
+        "iv_lo": -1.130147185900482,
+        "iv_max": -1.130147185900482,
+        "iv_min": -3.8639936807276594,
+        "n": 18,
+        "price_err_max": -0.00494783975489554,
+        "price_err_min": -2.6610350265502927,
+        "rel_shortfall_pct_max": 98.9567950979108,
+        "rel_shortfall_pct_min": 33.20398073613223,
+        "tau": 0.373,
+        "x_s": 0.20952474472151678
+      },
+      {
+        "K": [
+          8400.0,
+          8600.0,
+          8800.0,
+          9000.0
+        ],
+        "K_s": 8400.0,
+        "P_max": 6.438,
+        "P_max_bound": 6.44,
+        "P_min": 2.636,
+        "iv_hi": -2.42307838192331,
+        "iv_lo": -0.8913206777478283,
+        "iv_max": -0.8913206777478283,
+        "iv_min": -2.42307838192331,
+        "n": 4,
+        "price_err_max": -1.9788385853767396,
+        "price_err_min": -2.138666925430298,
+        "rel_shortfall_pct_max": 75.06974906588542,
+        "rel_shortfall_pct_min": 31.82462577902778,
+        "tau": 0.871,
+        "x_s": 0.34375542454877533
+      }
+    ],
+    "rule": "K_s = smallest upside strike (K > F) such that every quote at K >= K_s has (C_NN - P) / P <= -0.3; shortfall = 100 (P - C_NN) / P",
+    "rule_all_taus": [
+      {
+        "K_s": null,
+        "tau": 0.123
+      },
+      {
+        "K_s": null,
+        "tau": 0.2
+      },
+      {
+        "K_s": 7200.0,
+        "tau": 0.373
+      },
+      {
+        "K_s": 8000.0,
+        "tau": 0.603
+      },
+      {
+        "K_s": 8400.0,
+        "tau": 0.871
+      }
+    ],
+    "threshold_rel": -0.3
+  }
+}

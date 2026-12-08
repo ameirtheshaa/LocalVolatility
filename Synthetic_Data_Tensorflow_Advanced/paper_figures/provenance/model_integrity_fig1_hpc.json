@@ -1,0 +1,298 @@
+{
+  "created_utc": "2026-10-25T11:20:33.502129+00:00",
+  "note": "Corrected baseline for the synthetic Fig-A1 models. The first baseline (model_integrity_baseline.json, commit 3ff34fc) hashed Dropbox online-only placeholders (0-byte files carrying the com.dropbox.placeholder xattr) in the main checkout, not model bytes. These are byte-for-byte copies of the original HPC training outputs, verified file-by-file against sha256sum run on the HPC; recorded BEFORE any inference.",
+  "source": {
+    "host": "NTU HPC (hpc)",
+    "path": "~/LocalVolatility-experiments/density_sweep_20260924/runs",
+    "training_job": "PBS array 3935453 (CPU), 2026-09-24"
+  },
+  "dirs": {
+    "fig1_noise_sweep": {
+      "path": null,
+      "files": [
+        {
+          "rel": "s0.000_seed1/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "b0771114b3cad67648a41a88efd4935bce6de106da8cd5a81935bcf9128a0e5b"
+        },
+        {
+          "rel": "s0.000_seed1/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "b0771114b3cad67648a41a88efd4935bce6de106da8cd5a81935bcf9128a0e5b"
+        },
+        {
+          "rel": "s0.000_seed1/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "4a23756c8727156bbe1fd0d431ad2c40d6c16566e77f2ac4113abcdfbfdbcbc5"
+        },
+        {
+          "rel": "s0.000_seed1/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "4a23756c8727156bbe1fd0d431ad2c40d6c16566e77f2ac4113abcdfbfdbcbc5"
+        },
+        {
+          "rel": "s0.000_seed1/metadata.json",
+          "size": 2847,
+          "sha256": "30cfe6a5f51b45631d8974024a5298cd68c5cca31dae7f0c5db6d6d5b592956a"
+        },
+        {
+          "rel": "s0.000_seed1/quotes_source.npz",
+          "size": 13482,
+          "sha256": "b8c400c545a36d9dc075f5752b5b65a38527d9d8ba9e274e95a13ce8065acf45"
+        },
+        {
+          "rel": "s0.000_seed1/training_data.npz",
+          "size": 6458,
+          "sha256": "a2dbee343ac392e074578bbf14f8f1f7c43281f4918a403a9cfd820e207f63a2"
+        },
+        {
+          "rel": "s0.000_seed2/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "371ade6ff4f2edbc73571b2be7b68458c1c0929f31a221fef0cd617c5cd37c3f"
+        },
+        {
+          "rel": "s0.000_seed2/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "371ade6ff4f2edbc73571b2be7b68458c1c0929f31a221fef0cd617c5cd37c3f"
+        },
+        {
+          "rel": "s0.000_seed2/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "cc8525d43bcf511e8fefe660918ef41f9addb55ce9c6705d6f7eb42c75207d2c"
+        },
+        {
+          "rel": "s0.000_seed2/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "cc8525d43bcf511e8fefe660918ef41f9addb55ce9c6705d6f7eb42c75207d2c"
+        },
+        {
+          "rel": "s0.000_seed2/metadata.json",
+          "size": 2847,
+          "sha256": "5197886f29cf8143bc9b5e39d7d0491955668c3022c6e4d23ac392389bc42c7e"
+        },
+        {
+          "rel": "s0.000_seed2/quotes_source.npz",
+          "size": 13482,
+          "sha256": "b7b2422a86a41258a3b352f763c2056093851b0d165ffa1aa9d124e2a67e13ea"
+        },
+        {
+          "rel": "s0.000_seed2/training_data.npz",
+          "size": 6458,
+          "sha256": "a2dbee343ac392e074578bbf14f8f1f7c43281f4918a403a9cfd820e207f63a2"
+        },
+        {
+          "rel": "s0.001_seed1/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "3b6caf9319e7fb33b6974c10cc07aea93079faea4807212b5eced72aeb7c2ce0"
+        },
+        {
+          "rel": "s0.001_seed1/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "3b6caf9319e7fb33b6974c10cc07aea93079faea4807212b5eced72aeb7c2ce0"
+        },
+        {
+          "rel": "s0.001_seed1/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "a9c7bc2ae130b8509be3b52396d4a494064fba4759d0e9b320e30365d91c4370"
+        },
+        {
+          "rel": "s0.001_seed1/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "a9c7bc2ae130b8509be3b52396d4a494064fba4759d0e9b320e30365d91c4370"
+        },
+        {
+          "rel": "s0.001_seed1/metadata.json",
+          "size": 2847,
+          "sha256": "1e9624c35658bf19abbf4fb31e32acfab946d2fd280ce902a04b48abf37e745a"
+        },
+        {
+          "rel": "s0.001_seed1/quotes_source.npz",
+          "size": 13490,
+          "sha256": "75580c02d53a1cf0118516ba46db048e708f0e4bd3243ca6f414e3871816fc74"
+        },
+        {
+          "rel": "s0.001_seed1/training_data.npz",
+          "size": 6458,
+          "sha256": "33d6d8bd0631ec46f7695b076af2a823a0db324af7923fd560235bd772ca23f4"
+        },
+        {
+          "rel": "s0.001_seed2/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "ddb0b5cfd4ca427fe4c203740a2105114dd6058f2227c7f90913dbd2ced01642"
+        },
+        {
+          "rel": "s0.001_seed2/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "ddb0b5cfd4ca427fe4c203740a2105114dd6058f2227c7f90913dbd2ced01642"
+        },
+        {
+          "rel": "s0.001_seed2/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "c40b44962cf9e6b11091d82c7bb6f45ea3e4335826f1898e620c30a7242486c2"
+        },
+        {
+          "rel": "s0.001_seed2/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "c40b44962cf9e6b11091d82c7bb6f45ea3e4335826f1898e620c30a7242486c2"
+        },
+        {
+          "rel": "s0.001_seed2/metadata.json",
+          "size": 2847,
+          "sha256": "6aaa25715becb263d3e93d0cff0f9cac6da0f187ffa9826ada56819d7f095056"
+        },
+        {
+          "rel": "s0.001_seed2/quotes_source.npz",
+          "size": 13490,
+          "sha256": "c279a275407ba0b26a3dcec109c19f920b76217a646dc0fa5b2f51b8bed5b8a7"
+        },
+        {
+          "rel": "s0.001_seed2/training_data.npz",
+          "size": 6458,
+          "sha256": "22798692166608097f9248a6659aa94317898e33e96116a7153a63adc7f70e95"
+        },
+        {
+          "rel": "s0.003_seed1/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "e3fafd31e00f710700fd82475a1122f6ed74977d779627b2c2ba61160abb5e4b"
+        },
+        {
+          "rel": "s0.003_seed1/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "e3fafd31e00f710700fd82475a1122f6ed74977d779627b2c2ba61160abb5e4b"
+        },
+        {
+          "rel": "s0.003_seed1/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "1970495cf115cb882076c7557701c1c6fd5936fe3275bad40fa42a7112120e5b"
+        },
+        {
+          "rel": "s0.003_seed1/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "1970495cf115cb882076c7557701c1c6fd5936fe3275bad40fa42a7112120e5b"
+        },
+        {
+          "rel": "s0.003_seed1/metadata.json",
+          "size": 2847,
+          "sha256": "e77770cf6db2daffa942e283e1590f683bc327d6a2803791e94f23d9558dc7ed"
+        },
+        {
+          "rel": "s0.003_seed1/quotes_source.npz",
+          "size": 13490,
+          "sha256": "21f3d940a3bf2bde35e901d94ba677c12fe915bc632c91c9064856c8a3c6dbe5"
+        },
+        {
+          "rel": "s0.003_seed1/training_data.npz",
+          "size": 6458,
+          "sha256": "9b677bfa19fd7c432c5b5087b8078bae63b09368aff69f7131187827f0cd96e0"
+        },
+        {
+          "rel": "s0.003_seed2/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "ff9a9ab6521329ea56f67e44ae3574e181ed2aba9b23454c8deb67c9aab06399"
+        },
+        {
+          "rel": "s0.003_seed2/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "ff9a9ab6521329ea56f67e44ae3574e181ed2aba9b23454c8deb67c9aab06399"
+        },
+        {
+          "rel": "s0.003_seed2/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "9b631cd957e182f56d4bedc8aa7d18e708ada48328332c7e172bc4e159cf7b2d"
+        },
+        {
+          "rel": "s0.003_seed2/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "9b631cd957e182f56d4bedc8aa7d18e708ada48328332c7e172bc4e159cf7b2d"
+        },
+        {
+          "rel": "s0.003_seed2/metadata.json",
+          "size": 2847,
+          "sha256": "8d9ff4a5f9dd325c2826978ef01b05e345cccd76589e4fa306ae2d5fdbf2d4d5"
+        },
+        {
+          "rel": "s0.003_seed2/quotes_source.npz",
+          "size": 13490,
+          "sha256": "47f204dc4be537b44f3dd1c8f05d28b087135fb08825c94218d366a59028b276"
+        },
+        {
+          "rel": "s0.003_seed2/training_data.npz",
+          "size": 6458,
+          "sha256": "e3832a96206e1c1741e108be380f9d20f8ee5531fcb75b7aed3c034b4ac8cb36"
+        },
+        {
+          "rel": "s0.010_seed1/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "e87ca8e3783546a0ed6d72f8866026e99db897d0dfd7c70da0202ba7ae9aac81"
+        },
+        {
+          "rel": "s0.010_seed1/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "e87ca8e3783546a0ed6d72f8866026e99db897d0dfd7c70da0202ba7ae9aac81"
+        },
+        {
+          "rel": "s0.010_seed1/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "a62fd5e68ba7f69035000adef5ca979fe3835e39bdf4168259152190174b4fbd"
+        },
+        {
+          "rel": "s0.010_seed1/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "a62fd5e68ba7f69035000adef5ca979fe3835e39bdf4168259152190174b4fbd"
+        },
+        {
+          "rel": "s0.010_seed1/metadata.json",
+          "size": 2847,
+          "sha256": "01ce10abc40300186b0c7b1cc1d49c1962a4746d232901bd45c65dbef4530bbc"
+        },
+        {
+          "rel": "s0.010_seed1/quotes_source.npz",
+          "size": 13486,
+          "sha256": "7eda933fb24645e54afa07cce071984cfe0b2f532960703114b8be00c03846c0"
+        },
+        {
+          "rel": "s0.010_seed1/training_data.npz",
+          "size": 6458,
+          "sha256": "bd4711328a195feb54002c4b4109ad10ec3f1692a8f2d330b975773e78570685"
+        },
+        {
+          "rel": "s0.010_seed2/NN_eta_30000.keras",
+          "size": 216045,
+          "sha256": "71429f072c67357ea77ccb85f2bf81a0030e20f5a5ae77ea067737928f38d9c2"
+        },
+        {
+          "rel": "s0.010_seed2/NN_eta_final.keras",
+          "size": 216045,
+          "sha256": "71429f072c67357ea77ccb85f2bf81a0030e20f5a5ae77ea067737928f38d9c2"
+        },
+        {
+          "rel": "s0.010_seed2/NN_phi_30000.keras",
+          "size": 215963,
+          "sha256": "3a1f20add9e2c991cedfbf3dcdd13b885e027717f9fa30e162ef1806d344e10f"
+        },
+        {
+          "rel": "s0.010_seed2/NN_phi_final.keras",
+          "size": 215963,
+          "sha256": "3a1f20add9e2c991cedfbf3dcdd13b885e027717f9fa30e162ef1806d344e10f"
+        },
+        {
+          "rel": "s0.010_seed2/metadata.json",
+          "size": 2847,
+          "sha256": "51bd183f8bec2af071e7486daeb6fc626512c4ce7552cf86872fd7e8bb05b970"
+        },
+        {
+          "rel": "s0.010_seed2/quotes_source.npz",
+          "size": 13486,
+          "sha256": "e45e1bf42c1964d0f84f0155ef9825940577740d2032e46371bc61f0ad014b04"
+        },
+        {
+          "rel": "s0.010_seed2/training_data.npz",
+          "size": 6458,
+          "sha256": "4de3d0d886b1ae4fc16586986f17c99ca0451e067a01e8fd63fc76e81aa5d463"
+        }
+      ],
+      "locate_with": "FIG1_RUNS environment variable (no recorded path: the verified copy lived in a temporary session cache)",
+      "restore_from": "NTU HPC: ~/LocalVolatility-experiments/density_sweep_20260924/runs (or the Dropbox copy once made available offline)"
+    }
+  }
+}

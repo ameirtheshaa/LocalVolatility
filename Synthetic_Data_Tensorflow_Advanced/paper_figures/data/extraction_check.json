@@ -1,0 +1,208 @@
+{
+  "K_range": [
+    100.0,
+    15000.0
+  ],
+  "S0": 5752.51,
+  "Tmax": 0.871,
+  "arrays": {
+    "band_hi": "max over maturities",
+    "band_lo": "min over maturities",
+    "hs": "finite-difference steps (index points)",
+    "overall_max": "max over maturities and strikes (not plotted)",
+    "overall_mean": "mean over maturities of the mean relative difference",
+    "per_tau": "mean relative difference per maturity (rows) and step (columns)",
+    "taus": "maturities"
+  },
+  "at_h_max": {
+    "band_hi": 0.018097639788816698,
+    "band_lo": 0.007878706709411492,
+    "mean": 0.012630211614309536
+  },
+  "at_h_min": {
+    "band_hi": 38.0614677503915,
+    "band_lo": 12.280370639397614,
+    "mean": 25.86624147816956
+  },
+  "at_h_star": {
+    "band_hi": 0.0001942349410261366,
+    "band_lo": 0.00013156007257827251,
+    "max": 0.002163152037471304,
+    "mean": 0.00015112903948676784
+  },
+  "atm": {
+    "K_above": 5850.0,
+    "K_below": 5800.0,
+    "forward": 5838.980918173879,
+    "gaps_nearby": [
+      50.0,
+      50.0,
+      50.0
+    ],
+    "n_quotes": 62,
+    "spacing": 50.0,
+    "tau": 0.373
+  },
+  "atm_spacing": 50.0,
+  "atm_spacing_equals_h_star": true,
+  "best_err": 0.00015112903948676784,
+  "derived": {
+    "at_h_*": "values of the cached sweep at the smallest step, at h* and at the largest step",
+    "atm, atm_spacing, atm_spacing_equals_h_star": "not in the fig3 cache: the gap between the two tau = 0.373 quotes that bracket the forward S0 exp(r tau), from the strike ladder Kq_2 of the pinned fig2 cache; the flag compares it with h* and is recorded as found, never forced",
+    "band_lo, band_hi": "min / max over maturities of per_tau (not in the cache)",
+    "h_star, i_star, best_err, at_h_star.*": "recomputed from the cached mean error",
+    "ranges.*": "min / max over maturities of the cached diagnostics (retained mass is the unclipped integral of the density over K in [100, 15000])",
+    "slopes.*": "refit with numpy (degree-1 polynomial fit of log error on log h) over h in [0.1, 1] and [200, h_max]; equal to the cached d2surface.fit_slope values to 1e-9"
+  },
+  "diagnostics": [
+    {
+      "min_f_extrapolated": -1.9684366097017886e-06,
+      "min_f_in_domain": 4.5795477069010697e-10,
+      "neg_frac_extrapolated": 0.09382352941176471,
+      "neg_frac_in_domain": 0.0,
+      "retained_mass": 0.9995335339519942,
+      "tau": 0.123
+    },
+    {
+      "min_f_extrapolated": -1.713755139569884e-06,
+      "min_f_in_domain": 5.10122532533564e-10,
+      "neg_frac_extrapolated": 0.1261764705882353,
+      "neg_frac_in_domain": 0.0,
+      "retained_mass": 0.9995717791063031,
+      "tau": 0.2
+    },
+    {
+      "min_f_extrapolated": -1.4007687728519657e-06,
+      "min_f_in_domain": 6.518735722774659e-10,
+      "neg_frac_extrapolated": 0.11323529411764706,
+      "neg_frac_in_domain": 0.0,
+      "retained_mass": 0.9996109676978513,
+      "tau": 0.373
+    },
+    {
+      "min_f_extrapolated": -1.2929531712224772e-06,
+      "min_f_in_domain": 1.6466229462931129e-09,
+      "neg_frac_extrapolated": 0.10029411764705883,
+      "neg_frac_in_domain": 0.0,
+      "retained_mass": 0.9996379163398628,
+      "tau": 0.603
+    },
+    {
+      "min_f_extrapolated": -1.3176282106785443e-06,
+      "min_f_in_domain": 2.3641252014835318e-07,
+      "neg_frac_extrapolated": 0.10147058823529412,
+      "neg_frac_in_domain": 0.0,
+      "retained_mass": 0.9996113144226291,
+      "tau": 0.871
+    }
+  ],
+  "figure": {
+    "height_in": 2.6,
+    "key": "extraction_check",
+    "number": "A2",
+    "out_stem": "A2_extraction_check",
+    "placement": "appendix",
+    "short_title": "Derivative extraction: autodiff vs finite-difference step sweep",
+    "width": "single"
+  },
+  "h_max": 800.0,
+  "h_min": 0.1,
+  "h_star": 50.0,
+  "i_star": 8,
+  "key": "extraction_check",
+  "metric": {
+    "band": "min and max over the five maturities",
+    "definition": "per maturity: mean over K in [K_lo, K_hi] of |FD_h - AD| / max_K |AD|; FD_h = central second difference of the network's own call price with step h, AD = nested-tape autodiff d2C/dK2 of the same network",
+    "h_unit": "index points",
+    "mean_line": "mean over the five maturities"
+  },
+  "n_h": 13,
+  "n_tau": 5,
+  "r": 0.04,
+  "ranges": {
+    "min_f_extrap_max": -1.2929531712224772e-06,
+    "min_f_extrap_min": -1.9684366097017886e-06,
+    "min_f_in_domain_max": 2.3641252014835318e-07,
+    "min_f_in_domain_min": 4.5795477069010697e-10,
+    "neg_frac_extrap_max": 0.1261764705882353,
+    "neg_frac_extrap_min": 0.09382352941176471,
+    "neg_frac_in_domain_max": 0.0,
+    "neg_pct_extrap_max": 12.61764705882353,
+    "neg_pct_extrap_min": 9.382352941176471,
+    "neg_pct_in_domain_max": 0.0,
+    "retained_mass_max": 0.9996379163398628,
+    "retained_mass_min": 0.9995335339519942
+  },
+  "reference_checks": {
+    "inputs_screened_for_placeholders": 3,
+    "pinned_caches_verified": 3
+  },
+  "slopes": {
+    "round": {
+      "abs_diff": 0.0,
+      "cached": -1.9728837179177976,
+      "expected_exponent": -2.0,
+      "h_hi": 1.0,
+      "h_lo": 0.1,
+      "n_points": 4,
+      "slope": -1.9728837179177976
+    },
+    "trunc": {
+      "abs_diff": 0.0,
+      "cached": 1.8972018760897182,
+      "expected_exponent": 2.0,
+      "h_hi": 800.0,
+      "h_lo": 200.0,
+      "n_points": 3,
+      "slope": 1.8972018760897182
+    }
+  },
+  "sources": {
+    "d2surface": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/d2surface.py",
+      "role": "h_sweep (metric definition) and fit_slope (slope rule)",
+      "sha256": "e56727220e74b2d7e04e3755c7cca1ac9dc2c3f7d8b6ecc6096601a6519b40d7"
+    },
+    "fig2_data": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz",
+      "role": "pinned cache of Figure 1: the tau = 0.373 quote strikes (Kq_2) behind the at-the-money spacing",
+      "sha256": "e04933f81ffabd95ac29e6de34e57c947790c8f7c6327b8c18988533aa93a4f7"
+    },
+    "fig3_data": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig3_data.npz",
+      "role": "pinned cache: step sweep (hs, overall_mean, overall_max, per_tau)",
+      "sha256": "4158720b5780b61130130a4076d448ad4e00577b60d23b17980e22d863b3f42d"
+    },
+    "fig3_script": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/density_validation/fig3_extraction.py",
+      "role": "script that generated the pinned fig3 cache (reference)",
+      "sha256": "2d6049b56562a36e99979d9acdac31b13e4b256837abc4d45c467a1b0707afc4"
+    },
+    "fig3_stats": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig3_stats.json",
+      "role": "pinned cache: slopes, h*, diagnostics asserted against",
+      "sha256": "f594e3bff2aca49c6b031e94d03d9d989361a6fdd2eabd4a953898c218f2233c"
+    }
+  },
+  "taus": [
+    0.123,
+    0.2,
+    0.373,
+    0.603,
+    0.871
+  ],
+  "trained_range": [
+    3600.0,
+    10000.0
+  ],
+  "verified_against_cache": [
+    "slope_round (1e-9)",
+    "slope_trunc (1e-9)",
+    "h_star",
+    "best_err",
+    "overall_mean = mean over maturities of per_tau (1e-12)",
+    "npz vs json copies of hs / overall_mean / overall_max",
+    "worst_retained_mass"
+  ],
+  "worst_retained_mass": 0.9995335339519942
+}

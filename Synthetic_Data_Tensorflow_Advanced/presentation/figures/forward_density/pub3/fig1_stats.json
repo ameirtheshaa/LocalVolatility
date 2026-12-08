@@ -1,0 +1,2120 @@
+{
+  "runs_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep",
+  "runs_glob": "s{level:.3f}_seed{seed}",
+  "levels": [
+    0.0,
+    0.001,
+    0.003,
+    0.01
+  ],
+  "seeds": [
+    1,
+    2
+  ],
+  "plot_level": 0.001,
+  "plot_seed": 1,
+  "plot_tau": 0.373,
+  "missing_runs": [],
+  "assertions": [
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.0,
+      "seed": 1,
+      "expected": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "actual": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.0,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.000_seed1",
+      "expected": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "actual": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.0,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.000_seed1",
+      "quote_file_sha": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "run_quotes_source_sha": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "passed": true
+    },
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.0,
+      "seed": 2,
+      "expected": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "actual": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.0,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.000_seed2",
+      "expected": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "actual": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.0,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.000_seed2",
+      "quote_file_sha": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "run_quotes_source_sha": "d1f17818b1ce48450aea9ffd59f9de570e46236a4836ed2d730eaa79534b7743",
+      "passed": true
+    },
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.001,
+      "seed": 1,
+      "expected": "8572823398ad26ee313aa209ddba0838de6664f9ebb90140938e5233418058c0",
+      "actual": "8572823398ad26ee313aa209ddba0838de6664f9ebb90140938e5233418058c0",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.001,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.001_seed1",
+      "expected": "8572823398ad26ee313aa209ddba0838de6664f9ebb90140938e5233418058c0",
+      "actual": "8572823398ad26ee313aa209ddba0838de6664f9ebb90140938e5233418058c0",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.001,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.001_seed1",
+      "quote_file_sha": "8572823398ad26ee313aa209ddba0838de6664f9ebb90140938e5233418058c0",
+      "run_quotes_source_sha": "8572823398ad26ee313aa209ddba0838de6664f9ebb90140938e5233418058c0",
+      "passed": true
+    },
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.001,
+      "seed": 2,
+      "expected": "5ec68c9e8be49dc6f3f6fc29870035401a56f9cb6f9493fcfc2aa7888c82f14e",
+      "actual": "5ec68c9e8be49dc6f3f6fc29870035401a56f9cb6f9493fcfc2aa7888c82f14e",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.001,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.001_seed2",
+      "expected": "5ec68c9e8be49dc6f3f6fc29870035401a56f9cb6f9493fcfc2aa7888c82f14e",
+      "actual": "5ec68c9e8be49dc6f3f6fc29870035401a56f9cb6f9493fcfc2aa7888c82f14e",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.001,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.001_seed2",
+      "quote_file_sha": "5ec68c9e8be49dc6f3f6fc29870035401a56f9cb6f9493fcfc2aa7888c82f14e",
+      "run_quotes_source_sha": "5ec68c9e8be49dc6f3f6fc29870035401a56f9cb6f9493fcfc2aa7888c82f14e",
+      "passed": true
+    },
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.003,
+      "seed": 1,
+      "expected": "a6aeb2f2d4f66b8ba9910d87a52910451a714dfd41ab364c86b512e97ddd487e",
+      "actual": "a6aeb2f2d4f66b8ba9910d87a52910451a714dfd41ab364c86b512e97ddd487e",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.003,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.003_seed1",
+      "expected": "a6aeb2f2d4f66b8ba9910d87a52910451a714dfd41ab364c86b512e97ddd487e",
+      "actual": "a6aeb2f2d4f66b8ba9910d87a52910451a714dfd41ab364c86b512e97ddd487e",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.003,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.003_seed1",
+      "quote_file_sha": "a6aeb2f2d4f66b8ba9910d87a52910451a714dfd41ab364c86b512e97ddd487e",
+      "run_quotes_source_sha": "a6aeb2f2d4f66b8ba9910d87a52910451a714dfd41ab364c86b512e97ddd487e",
+      "passed": true
+    },
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.003,
+      "seed": 2,
+      "expected": "0251b97cd5f52b90f4e4a21583bb40667e91f9a2afb6e13ceb72380ef9ea5fbc",
+      "actual": "0251b97cd5f52b90f4e4a21583bb40667e91f9a2afb6e13ceb72380ef9ea5fbc",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.003,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.003_seed2",
+      "expected": "0251b97cd5f52b90f4e4a21583bb40667e91f9a2afb6e13ceb72380ef9ea5fbc",
+      "actual": "0251b97cd5f52b90f4e4a21583bb40667e91f9a2afb6e13ceb72380ef9ea5fbc",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.003,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.003_seed2",
+      "quote_file_sha": "0251b97cd5f52b90f4e4a21583bb40667e91f9a2afb6e13ceb72380ef9ea5fbc",
+      "run_quotes_source_sha": "0251b97cd5f52b90f4e4a21583bb40667e91f9a2afb6e13ceb72380ef9ea5fbc",
+      "passed": true
+    },
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.01,
+      "seed": 1,
+      "expected": "f0560afca5fb7d21c6e37eada3301a61624d13ec06c90c1fabc9810085eef67e",
+      "actual": "f0560afca5fb7d21c6e37eada3301a61624d13ec06c90c1fabc9810085eef67e",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.01,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.010_seed1",
+      "expected": "f0560afca5fb7d21c6e37eada3301a61624d13ec06c90c1fabc9810085eef67e",
+      "actual": "f0560afca5fb7d21c6e37eada3301a61624d13ec06c90c1fabc9810085eef67e",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.01,
+      "seed": 1,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.010_seed1",
+      "quote_file_sha": "f0560afca5fb7d21c6e37eada3301a61624d13ec06c90c1fabc9810085eef67e",
+      "run_quotes_source_sha": "f0560afca5fb7d21c6e37eada3301a61624d13ec06c90c1fabc9810085eef67e",
+      "passed": true
+    },
+    {
+      "check": "quote_file_sha_C_obs",
+      "level": 0.01,
+      "seed": 2,
+      "expected": "ab9a8bfc01e46ece3b1d68539b149658ecd2c10c2929e71e67b04c91d20bee93",
+      "actual": "ab9a8bfc01e46ece3b1d68539b149658ecd2c10c2929e71e67b04c91d20bee93",
+      "passed": true
+    },
+    {
+      "check": "run_quotes_source_sha_C_obs",
+      "level": 0.01,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.010_seed2",
+      "expected": "ab9a8bfc01e46ece3b1d68539b149658ecd2c10c2929e71e67b04c91d20bee93",
+      "actual": "ab9a8bfc01e46ece3b1d68539b149658ecd2c10c2929e71e67b04c91d20bee93",
+      "passed": true
+    },
+    {
+      "check": "run_and_quote_file_same_observations",
+      "level": 0.01,
+      "seed": 2,
+      "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.010_seed2",
+      "quote_file_sha": "ab9a8bfc01e46ece3b1d68539b149658ecd2c10c2929e71e67b04c91d20bee93",
+      "run_quotes_source_sha": "ab9a8bfc01e46ece3b1d68539b149658ecd2c10c2929e71e67b04c91d20bee93",
+      "passed": true
+    }
+  ],
+  "per_level": {
+    "0.000": {
+      "per_seed": {
+        "1": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.000_seed1",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 0.004259943487879803,
+                "neg_count": 0,
+                "n_pts": 56,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.011772335614100503,
+                "neg_count": 3,
+                "n_pts": 56,
+                "neg_mass": 0.0008150703444041046
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.4903166256869205,
+                "vs_exact": 0.49031662568877593,
+                "injected_noise": 2.1038162148781033e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.012426207481953068,
+                "neg_frac": 0.07,
+                "retained_mass": 0.9976718510566873,
+                "neg_mass": 0.0007821013500818417,
+                "min_f_over_true_peak": -0.004602158900366524,
+                "K_neg": [
+                  4131.3656828414205,
+                  4451.225612806404
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.9976827059552104
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 0.0019067642357217557,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.0013518866388172392,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.3865068023856451,
+                "vs_exact": 0.3865068023722579,
+                "injected_noise": 6.309246890603941e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.0016792549948406472,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8802796630263136,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2170082810399196,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.9989046575004055
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 0.00231545119133004,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.006880071788918467,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.9173603672929331,
+                "vs_exact": 0.9173603672949279,
+                "injected_noise": 4.3650048515449554e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.007329805263812293,
+                "neg_frac": 0.0,
+                "retained_mass": 0.988061949799542,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.011847371524364153,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9977180654148005
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 0.001713007314702245,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.010955321722363883,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.411519289053354,
+                "vs_exact": 1.4115192890314643,
+                "injected_noise": 1.1876405291486302e-10
+              },
+              "B_dense": {
+                "rel_L1": 0.011077866969043058,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8326388588617646,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.30638083204849703,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9952594241153128
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 0.0011794703336779036,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.009246471944730768,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.1130568867014472,
+                "vs_exact": 1.1130568867105597,
+                "injected_noise": 2.5008862465313757e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.01013635593887489,
+                "neg_frac": 0.0,
+                "retained_mass": 0.7814735911598103,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2361233458928226,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 0.9983681240322195
+              }
+            }
+          ]
+        },
+        "2": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.000_seed2",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 0.004259943487879803,
+                "neg_count": 0,
+                "n_pts": 56,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.014065164716732605,
+                "neg_count": 5,
+                "n_pts": 56,
+                "neg_mass": 0.0007680948223948128
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.494401766601231,
+                "vs_exact": 1.4944017665985243,
+                "injected_noise": 2.1038162148781033e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.014247042327361199,
+                "neg_frac": 0.113,
+                "retained_mass": 0.9964735598209653,
+                "neg_mass": 0.0009330287972083575,
+                "min_f_over_true_peak": -0.0030122374980258927,
+                "K_neg": [
+                  3800.0,
+                  4317.75887943972
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.9964844016818049
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 0.0019067642357217557,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.0022257225524520093,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.49219093593402047,
+                "vs_exact": 0.4921909359476696,
+                "injected_noise": 6.309246890603941e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.0025221298065063098,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8800479525464215,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.21535918043209507,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.998641722109214
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 0.00231545119133004,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.009798751789258176,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.848204550650008,
+                "vs_exact": 0.8482045506494159,
+                "injected_noise": 4.3650048515449554e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.01046370569560995,
+                "neg_frac": 0.0,
+                "retained_mass": 0.9865387267888883,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.01176887938074914,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9961799562752947
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 0.001713007314702245,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.013649009367165444,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.196880255277011,
+                "vs_exact": 1.1968802552619355,
+                "injected_noise": 1.1876405291486302e-10
+              },
+              "B_dense": {
+                "rel_L1": 0.013425355948502896,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8324448570037095,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.30307439362006083,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9950275322507064
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 0.0011794703336779036,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.015851539148441476,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.6796764053673383,
+                "vs_exact": 1.6796764053779227,
+                "injected_noise": 2.5008862465313757e-11
+              },
+              "B_dense": {
+                "rel_L1": 0.0173026895761589,
+                "neg_frac": 0.0,
+                "retained_mass": 0.7804084170521031,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.22616014411790916,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 0.9970073155702202
+              }
+            }
+          ]
+        }
+      },
+      "pooled": {
+        "A_rel_L1": {
+          "median": 0.0019067642357217557,
+          "min": 0.0011794703336779036,
+          "max": 0.004259943487879803,
+          "n": 10
+        },
+        "A_neg_frac": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 10
+        },
+        "B_at_quotes_rel_L1": {
+          "median": 0.01037703675581103,
+          "min": 0.0013518866388172392,
+          "max": 0.015851539148441476,
+          "n": 10
+        },
+        "B_dense_rel_L1": {
+          "median": 0.010770786332326504,
+          "min": 0.0016792549948406472,
+          "max": 0.0173026895761589,
+          "n": 10
+        },
+        "B_dense_neg_frac": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.113,
+          "n": 10
+        },
+        "B_dense_mass_ratio": {
+          "median": 0.9973450107627153,
+          "min": 0.9950275322507064,
+          "max": 0.9989046575004055,
+          "n": 10
+        },
+        "B_price_rmse_vs_observed": {
+          "median": 1.01520862699719,
+          "min": 0.3865068023856451,
+          "max": 1.6796764053673383,
+          "n": 10
+        },
+        "B_price_rmse_vs_exact": {
+          "median": 1.0152086270027438,
+          "min": 0.3865068023722579,
+          "max": 1.6796764053779227,
+          "n": 10
+        },
+        "injected_price_noise_rms": {
+          "median": 4.3650048515449554e-11,
+          "min": 2.1038162148781033e-11,
+          "max": 1.1876405291486302e-10,
+          "n": 10
+        }
+      }
+    },
+    "0.001": {
+      "per_seed": {
+        "1": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.001_seed1",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 0.712244047713859,
+                "neg_count": 6,
+                "n_pts": 56,
+                "neg_mass": 0.018858287196184285
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.009147198307118343,
+                "neg_count": 3,
+                "n_pts": 56,
+                "neg_mass": 0.0006623494012349073
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.8045478756449929,
+                "vs_exact": 0.6657285663125945,
+                "injected_noise": 0.4566827210098739
+              },
+              "B_dense": {
+                "rel_L1": 0.009711196439637668,
+                "neg_frac": 0.0705,
+                "retained_mass": 0.9970926677349053,
+                "neg_mass": 0.0006648883724895565,
+                "min_f_over_true_peak": -0.0038804326525923413,
+                "K_neg": [
+                  4103.751875937969,
+                  4425.912956478239
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.997103516331781
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 0.7848172226205261,
+                "neg_count": 4,
+                "n_pts": 29,
+                "neg_mass": 0.07607889202065357
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.0025185779504860394,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.7104203374243283,
+                "vs_exact": 0.2728297333158893,
+                "injected_noise": 0.7163966356175361
+              },
+              "B_dense": {
+                "rel_L1": 0.0028877871145030023,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8798808368346691,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2169956517806697,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.9984520861675666
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 1.6502179703377609,
+                "neg_count": 14,
+                "n_pts": 60,
+                "neg_mass": 0.48206086959771877
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.008614039159763198,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.1921380261051238,
+                "vs_exact": 0.9484154809049004,
+                "injected_noise": 0.9173129251520712
+              },
+              "B_dense": {
+                "rel_L1": 0.009299099254180366,
+                "neg_frac": 0.0,
+                "retained_mass": 0.9878626944107786,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.011738529542931503,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9975168627462423
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 1.336557948030439,
+                "neg_count": 9,
+                "n_pts": 31,
+                "neg_mass": 0.2510991671552105
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.01117689483305723,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 2.3962006615807527,
+                "vs_exact": 1.5939376131069154,
+                "injected_noise": 1.7893967581205765
+              },
+              "B_dense": {
+                "rel_L1": 0.011126128031292523,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8327619155200314,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.3062013244641605,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9954065146546704
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 1.1928036417576222,
+                "neg_count": 7,
+                "n_pts": 31,
+                "neg_mass": 0.2330703573922668
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.009044282009456348,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 2.2291389511073127,
+                "vs_exact": 1.1111341127396424,
+                "injected_noise": 1.9180300316052246
+              },
+              "B_dense": {
+                "rel_L1": 0.009907709145907394,
+                "neg_frac": 0.0,
+                "retained_mass": 0.7818687506256254,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.23510382301944951,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 0.9988729582569998
+              }
+            }
+          ]
+        },
+        "2": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.001_seed2",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 0.5474792221957293,
+                "neg_count": 4,
+                "n_pts": 56,
+                "neg_mass": 0.04217466831337804
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.010658558855459717,
+                "neg_count": 2,
+                "n_pts": 56,
+                "neg_mass": 4.1610595309160355e-05
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.9291206798624997,
+                "vs_exact": 0.8349474672951255,
+                "injected_noise": 0.3877042817359862
+              },
+              "B_dense": {
+                "rel_L1": 0.010822002506237011,
+                "neg_frac": 0.044,
+                "retained_mass": 0.9965171317406989,
+                "neg_mass": 3.790663341903341e-05,
+                "min_f_over_true_peak": -0.0003505203121057383,
+                "K_neg": [
+                  4032.416208104052,
+                  4232.616308154077
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.996527974075611
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 0.7255783000410826,
+                "neg_count": 4,
+                "n_pts": 29,
+                "neg_mass": 0.09699237790931556
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.004429758933831521,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 0.719913075271818,
+                "vs_exact": 0.4544850079360874,
+                "injected_noise": 0.6893909639793933
+              },
+              "B_dense": {
+                "rel_L1": 0.00465928565989701,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8782296334587499,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2171152087682349,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.9965783694250764
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 2.102184034150128,
+                "neg_count": 16,
+                "n_pts": 60,
+                "neg_mass": 0.6487912057193732
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.009402354109752873,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.59961072469405,
+                "vs_exact": 1.1224222679305056,
+                "injected_noise": 1.1600818496988807
+              },
+              "B_dense": {
+                "rel_L1": 0.010269488112856079,
+                "neg_frac": 0.0,
+                "retained_mass": 0.986767371641186,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.011669973215090368,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9964108356242543
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 1.0303111204190156,
+                "neg_count": 6,
+                "n_pts": 31,
+                "neg_mass": 0.2033933198594552
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.011539517151869004,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.7829723702072333,
+                "vs_exact": 1.2376041308600947,
+                "injected_noise": 1.400878784057102
+              },
+              "B_dense": {
+                "rel_L1": 0.011192774701805403,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8324143224764637,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.3036578439775118,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9949910341030654
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 1.2198156939544107,
+                "neg_count": 7,
+                "n_pts": 31,
+                "neg_mass": 0.2522696949767865
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.01274459916201655,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 2.49301525788947,
+                "vs_exact": 1.4858773332019017,
+                "injected_noise": 1.7053661452544757
+              },
+              "B_dense": {
+                "rel_L1": 0.014049191410593114,
+                "neg_frac": 0.0,
+                "retained_mass": 0.7796859644464991,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.22680973158261625,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 0.9960843494447896
+              }
+            }
+          ]
+        }
+      },
+      "pooled": {
+        "A_rel_L1": {
+          "median": 1.111557381088319,
+          "min": 0.5474792221957293,
+          "max": 2.102184034150128,
+          "n": 10
+        },
+        "A_neg_frac": {
+          "median": 0.2096774193548387,
+          "min": 0.07142857142857142,
+          "max": 0.2903225806451613,
+          "n": 10
+        },
+        "B_at_quotes_rel_L1": {
+          "median": 0.009274776208435608,
+          "min": 0.0025185779504860394,
+          "max": 0.01274459916201655,
+          "n": 10
+        },
+        "B_dense_rel_L1": {
+          "median": 0.010088598629381737,
+          "min": 0.0028877871145030023,
+          "max": 0.014049191410593114,
+          "n": 10
+        },
+        "B_dense_neg_frac": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0705,
+          "n": 10
+        },
+        "B_dense_mass_ratio": {
+          "median": 0.9965531717503437,
+          "min": 0.9949910341030654,
+          "max": 0.9988729582569998,
+          "n": 10
+        },
+        "B_price_rmse_vs_observed": {
+          "median": 1.395874375399587,
+          "min": 0.7104203374243283,
+          "max": 2.49301525788947,
+          "n": 10
+        },
+        "B_price_rmse_vs_exact": {
+          "median": 1.0297747968222715,
+          "min": 0.2728297333158893,
+          "max": 1.5939376131069154,
+          "n": 10
+        },
+        "injected_price_noise_rms": {
+          "median": 1.038697387425476,
+          "min": 0.3877042817359862,
+          "max": 1.9180300316052246,
+          "n": 10
+        }
+      }
+    },
+    "0.003": {
+      "per_seed": {
+        "1": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.003_seed1",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 2.2900882011579866,
+                "neg_count": 11,
+                "n_pts": 56,
+                "neg_mass": 0.7889198202683081
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.008640243502547532,
+                "neg_count": 2,
+                "n_pts": 56,
+                "neg_mass": 0.00019783627817969023
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.5806437243314275,
+                "vs_exact": 0.7593854899070956,
+                "injected_noise": 1.3898484656414667
+              },
+              "B_dense": {
+                "rel_L1": 0.009362723387832755,
+                "neg_frac": 0.0465,
+                "retained_mass": 0.99890109944095,
+                "neg_mass": 0.00022907869681212467,
+                "min_f_over_true_peak": -0.0019827812958467107,
+                "K_neg": [
+                  4184.292146073037,
+                  4395.9979989995
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.9989119677139773
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 2.880654677683567,
+                "neg_count": 10,
+                "n_pts": 29,
+                "neg_mass": 0.8134638787232855
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.0035024515741820133,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 2.1114491307348433,
+                "vs_exact": 0.16145581415560994,
+                "injected_noise": 2.0996447694925386
+              },
+              "B_dense": {
+                "rel_L1": 0.0036798238312086874,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8798364453470778,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.21638201010622996,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.9984017125583935
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 6.311061661367006,
+                "neg_count": 29,
+                "n_pts": 60,
+                "neg_mass": 2.587521174669059
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.007909054723711135,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 3.1614978165028917,
+                "vs_exact": 0.6517646223345559,
+                "injected_noise": 3.150899244528258
+              },
+              "B_dense": {
+                "rel_L1": 0.008802211407948266,
+                "neg_frac": 0.0,
+                "retained_mass": 0.9894676854878601,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.011695408354215297,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9991375390537943
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 2.500591869822373,
+                "neg_count": 9,
+                "n_pts": 31,
+                "neg_mass": 0.6443870987963721
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.007529931625615593,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 4.1936770794894045,
+                "vs_exact": 0.6804593047360545,
+                "injected_noise": 4.223025885108321
+              },
+              "B_dense": {
+                "rel_L1": 0.007428336459859603,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8350603691655918,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.30393141556437486,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9981538734012504
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 2.8901618788872603,
+                "neg_count": 10,
+                "n_pts": 31,
+                "neg_mass": 0.8152004115312019
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.010327335519390126,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 5.21291080795705,
+                "vs_exact": 2.879184036030433,
+                "injected_noise": 5.773891257646537
+              },
+              "B_dense": {
+                "rel_L1": 0.010905241638396708,
+                "neg_frac": 0.0,
+                "retained_mass": 0.7844606296523086,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2317622858761227,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 1.0021842018241018
+              }
+            }
+          ]
+        },
+        "2": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.003_seed2",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 2.2106871945834445,
+                "neg_count": 16,
+                "n_pts": 56,
+                "neg_mass": 0.6619853246110693
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.014464619042439482,
+                "neg_count": 5,
+                "n_pts": 56,
+                "neg_mass": 0.0007706257958278817
+              },
+              "B_price_rmse": {
+                "vs_observed": 1.5802939516742878,
+                "vs_exact": 1.002190388357757,
+                "injected_noise": 1.4453128027065907
+              },
+              "B_dense": {
+                "rel_L1": 0.014513640135016194,
+                "neg_frac": 0.1135,
+                "retained_mass": 0.9966132773500779,
+                "neg_mass": 0.0007791207163778386,
+                "min_f_over_true_peak": -0.003132461206883879,
+                "K_neg": [
+                  3827.613806903452,
+                  4347.6738369184595
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.9966241207310762
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 3.667741105999432,
+                "neg_count": 9,
+                "n_pts": 29,
+                "neg_mass": 1.2263613071522999
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.0036832157154249724,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 2.8378601506679146,
+                "vs_exact": 0.5046098720585505,
+                "injected_noise": 2.8405242223638894
+              },
+              "B_dense": {
+                "rel_L1": 0.0038622879453876764,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8790574474258372,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2159111258363477,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.9975177381984325
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 4.386710570762747,
+                "neg_count": 21,
+                "n_pts": 60,
+                "neg_mass": 1.7050002717429158
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.008817451069816719,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 2.6645781765995484,
+                "vs_exact": 0.6816261302509001,
+                "injected_noise": 2.473529805721215
+              },
+              "B_dense": {
+                "rel_L1": 0.009270620997602268,
+                "neg_frac": 0.0,
+                "retained_mass": 0.9867623563479452,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.011898085035740693,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9964057713176379
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 1.9909597599814484,
+                "neg_count": 9,
+                "n_pts": 31,
+                "neg_mass": 0.4958038749721508
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.014001351178817428,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 3.517588329436182,
+                "vs_exact": 1.1805594395047183,
+                "injected_noise": 3.1897065016504493
+              },
+              "B_dense": {
+                "rel_L1": 0.014024440524758278,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8339402914468703,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.3015985775933573,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9968150361689561
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 2.2476143721761104,
+                "neg_count": 14,
+                "n_pts": 31,
+                "neg_mass": 0.48198208282952154
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.018663999445191953,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 5.478268876034186,
+                "vs_exact": 2.4676879189094265,
+                "injected_noise": 5.616166365385614
+              },
+              "B_dense": {
+                "rel_L1": 0.02020524138492141,
+                "neg_frac": 0.0,
+                "retained_mass": 0.7810721877555983,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2252578764344004,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 0.9978553128916043
+              }
+            }
+          ]
+        }
+      },
+      "pooled": {
+        "A_rel_L1": {
+          "median": 2.69062327375297,
+          "min": 1.9909597599814484,
+          "max": 6.311061661367006,
+          "n": 10
+        },
+        "A_neg_frac": {
+          "median": 0.3164627363737486,
+          "min": 0.19642857142857142,
+          "max": 0.48333333333333334,
+          "n": 10
+        },
+        "B_at_quotes_rel_L1": {
+          "median": 0.008728847286182125,
+          "min": 0.0035024515741820133,
+          "max": 0.018663999445191953,
+          "n": 10
+        },
+        "B_dense_rel_L1": {
+          "median": 0.009316672192717512,
+          "min": 0.0036798238312086874,
+          "max": 0.02020524138492141,
+          "n": 10
+        },
+        "B_dense_neg_frac": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.1135,
+          "n": 10
+        },
+        "B_dense_mass_ratio": {
+          "median": 0.9980045931464274,
+          "min": 0.9964057713176379,
+          "max": 1.0021842018241018,
+          "n": 10
+        },
+        "B_price_rmse_vs_observed": {
+          "median": 2.999678983585403,
+          "min": 1.5802939516742878,
+          "max": 5.478268876034186,
+          "n": 10
+        },
+        "B_price_rmse_vs_exact": {
+          "median": 0.7205058100789978,
+          "min": 0.16145581415560994,
+          "max": 2.879184036030433,
+          "n": 10
+        },
+        "injected_price_noise_rms": {
+          "median": 2.9957117334460737,
+          "min": 1.3898484656414667,
+          "max": 5.773891257646537,
+          "n": 10
+        }
+      }
+    },
+    "0.010": {
+      "per_seed": {
+        "1": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.010_seed1",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 6.241022475378372,
+                "neg_count": 25,
+                "n_pts": 56,
+                "neg_mass": 2.5802804013777347
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.01156973194962657,
+                "neg_count": 3,
+                "n_pts": 56,
+                "neg_mass": 0.0004302231756268771
+              },
+              "B_price_rmse": {
+                "vs_observed": 3.469185260678895,
+                "vs_exact": 0.9396039709746012,
+                "injected_noise": 3.408290555046748
+              },
+              "B_dense": {
+                "rel_L1": 0.012005327152220318,
+                "neg_frac": 0.0675,
+                "retained_mass": 0.9977327983479105,
+                "neg_mass": 0.00044054226549870406,
+                "min_f_over_true_peak": -0.002700300298150512,
+                "K_neg": [
+                  4076.1380690345172,
+                  4384.492246123062
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.997743653909554
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 7.410070729399199,
+                "neg_count": 12,
+                "n_pts": 29,
+                "neg_mass": 2.811645440722962
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.0033244327380586055,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 7.403991123260572,
+                "vs_exact": 0.8924172908399454,
+                "injected_noise": 7.2989510502736055
+              },
+              "B_dense": {
+                "rel_L1": 0.003575462349460905,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8806257049264674,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.21511108565038695,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.9992973314201523
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 15.537302060254147,
+                "neg_count": 30,
+                "n_pts": 60,
+                "neg_mass": 7.107821224131812
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.011228242786500328,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 10.276268211211034,
+                "vs_exact": 1.7494140047304996,
+                "injected_noise": 10.470446293096158
+              },
+              "B_dense": {
+                "rel_L1": 0.011635757063381477,
+                "neg_frac": 0.0,
+                "retained_mass": 0.9872542972437686,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.011234092650241176,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9969025198453784
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 5.30386458968831,
+                "neg_count": 12,
+                "n_pts": 31,
+                "neg_mass": 1.8113641452888425
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.016940291975925413,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 9.538244046785213,
+                "vs_exact": 2.1285338868125967,
+                "injected_noise": 10.359909410523587
+              },
+              "B_dense": {
+                "rel_L1": 0.016941683558702923,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8290764594406193,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.30796450475087395,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9910012615774694
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 10.779556181778455,
+                "neg_count": 15,
+                "n_pts": 31,
+                "neg_mass": 3.6041594963148897
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.013777723879641478,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 16.328074196341053,
+                "vs_exact": 1.0677192083839595,
+                "injected_noise": 16.349838606995476
+              },
+              "B_dense": {
+                "rel_L1": 0.014969411909570381,
+                "neg_frac": 0.0,
+                "retained_mass": 0.7792581758148164,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2394115995115328,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 0.9955378299737202
+              }
+            }
+          ]
+        },
+        "2": {
+          "K_min": 3600.0,
+          "K_max": 10000.0,
+          "r": 0.04,
+          "run_dir": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep/s0.010_seed2",
+          "per_maturity": [
+            {
+              "tau": 0.123,
+              "n_quotes": 58,
+              "A": {
+                "rel_L1": 6.818121821517439,
+                "neg_count": 23,
+                "n_pts": 56,
+                "neg_mass": 2.943221288064831
+              },
+              "quoted_range": [
+                3800.0,
+                8400.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9999891198890607,
+                "mass_K_ge_50": 0.9999999914596785
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.0226837733624214,
+                "neg_count": 6,
+                "n_pts": 56,
+                "neg_mass": 0.0010552712555428718
+              },
+              "B_price_rmse": {
+                "vs_observed": 4.161661951974996,
+                "vs_exact": 1.4599094140414461,
+                "injected_noise": 4.105686550045202
+              },
+              "B_dense": {
+                "rel_L1": 0.02300254747164305,
+                "neg_frac": 0.132,
+                "retained_mass": 0.9952185611760554,
+                "neg_mass": 0.0012541742875958669,
+                "min_f_over_true_peak": -0.0030874169676811504,
+                "K_neg": [
+                  3800.0,
+                  4405.202601300651
+                ],
+                "true_in_domain_mass": 0.9999891198890607,
+                "retained_mass_ratio": 0.9952293893822219
+              }
+            },
+            {
+              "tau": 0.2,
+              "n_quotes": 31,
+              "A": {
+                "rel_L1": 7.382246799823652,
+                "neg_count": 14,
+                "n_pts": 29,
+                "neg_mass": 2.63145757632748
+              },
+              "quoted_range": [
+                4800.0,
+                7000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8812449280485573,
+                "mass_K_ge_50": 0.9999999861082658
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.015805030813190107,
+                "neg_count": 0,
+                "n_pts": 29,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 6.621820205106571,
+                "vs_exact": 3.388510657536414,
+                "injected_noise": 6.9244801705568815
+              },
+              "B_dense": {
+                "rel_L1": 0.015610817565798922,
+                "neg_frac": 0.0,
+                "retained_mass": 0.8728122669049239,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.22208776911020814,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8812449280485573,
+                "retained_mass_ratio": 0.9904309677420705
+              }
+            },
+            {
+              "tau": 0.373,
+              "n_quotes": 62,
+              "A": {
+                "rel_L1": 17.380000277006815,
+                "neg_count": 28,
+                "n_pts": 60,
+                "neg_mass": 8.062755761695167
+              },
+              "quoted_range": [
+                3600.0,
+                10000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.9903217993639877,
+                "mass_K_ge_50": 0.999999974080751
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.02341155773066862,
+                "neg_count": 0,
+                "n_pts": 60,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 10.355780437939881,
+                "vs_exact": 2.8113378176267774,
+                "injected_noise": 9.948066176845295
+              },
+              "B_dense": {
+                "rel_L1": 0.0241147006079453,
+                "neg_frac": 0.0,
+                "retained_mass": 0.984490663370279,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.009863201815870346,
+                "K_neg": null,
+                "true_in_domain_mass": 0.9903217993639877,
+                "retained_mass_ratio": 0.9941118775761034
+              }
+            },
+            {
+              "tau": 0.603,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 14.329167997003767,
+                "neg_count": 14,
+                "n_pts": 31,
+                "neg_mass": 5.210439423810462
+              },
+              "quoted_range": [
+                3600.0,
+                8000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.8366048476274397,
+                "mass_K_ge_50": 0.9999999558792827
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.030996254858487896,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 17.96053077029222,
+                "vs_exact": 5.981062624774741,
+                "injected_noise": 19.489921339621894
+              },
+              "B_dense": {
+                "rel_L1": 0.031471162285364965,
+                "neg_frac": 0.0,
+                "retained_mass": 0.829284519086153,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.316395605816154,
+                "K_neg": null,
+                "true_in_domain_mass": 0.8366048476274397,
+                "retained_mass_ratio": 0.9912499568200606
+              }
+            },
+            {
+              "tau": 0.871,
+              "n_quotes": 33,
+              "A": {
+                "rel_L1": 9.086844819289263,
+                "neg_count": 15,
+                "n_pts": 31,
+                "neg_mass": 2.937366761485981
+              },
+              "quoted_range": [
+                3600.0,
+                9000.0
+              ],
+              "truth_sanity": {
+                "in_domain_mass": 0.7827509436134505,
+                "mass_K_ge_50": 0.99999931012806
+              },
+              "B_at_quote_strikes": {
+                "rel_L1": 0.03344559476495243,
+                "neg_count": 0,
+                "n_pts": 31,
+                "neg_mass": 0.0
+              },
+              "B_price_rmse": {
+                "vs_observed": 18.012602638056716,
+                "vs_exact": 10.617253623921645,
+                "injected_noise": 20.257953665333183
+              },
+              "B_dense": {
+                "rel_L1": 0.035534294436883516,
+                "neg_frac": 0.0,
+                "retained_mass": 0.780529331454749,
+                "neg_mass": 0.0,
+                "min_f_over_true_peak": 0.2832822515707983,
+                "K_neg": null,
+                "true_in_domain_mass": 0.7827509436134505,
+                "retained_mass_ratio": 0.9971617892296037
+              }
+            }
+          ]
+        }
+      },
+      "pooled": {
+        "A_rel_L1": {
+          "median": 8.248457774344232,
+          "min": 5.30386458968831,
+          "max": 17.380000277006815,
+          "n": 10
+        },
+        "A_neg_frac": {
+          "median": 0.45913978494623653,
+          "min": 0.3870967741935484,
+          "max": 0.5,
+          "n": 10
+        },
+        "B_at_quotes_rel_L1": {
+          "median": 0.016372661394557758,
+          "min": 0.0033244327380586055,
+          "max": 0.03344559476495243,
+          "n": 10
+        },
+        "B_dense_rel_L1": {
+          "median": 0.016276250562250922,
+          "min": 0.003575462349460905,
+          "max": 0.035534294436883516,
+          "n": 10
+        },
+        "B_dense_neg_frac": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.132,
+          "n": 10
+        },
+        "B_dense_mass_ratio": {
+          "median": 0.9953836096779711,
+          "min": 0.9904309677420705,
+          "max": 0.9992973314201523,
+          "n": 10
+        },
+        "B_price_rmse_vs_observed": {
+          "median": 9.907256128998124,
+          "min": 3.469185260678895,
+          "max": 18.012602638056716,
+          "n": 10
+        },
+        "B_price_rmse_vs_exact": {
+          "median": 1.938973945771548,
+          "min": 0.8924172908399454,
+          "max": 10.617253623921645,
+          "n": 10
+        },
+        "injected_price_noise_rms": {
+          "median": 10.15398779368444,
+          "min": 3.408290555046748,
+          "max": 20.257953665333183,
+          "n": 10
+        }
+      }
+    }
+  },
+  "plot_n_offscale_fd_points": 23,
+  "plot_uncluttered_negfrac_annotation": false
+}

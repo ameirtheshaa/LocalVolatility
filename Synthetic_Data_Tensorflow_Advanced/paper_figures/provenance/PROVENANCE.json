@@ -1,0 +1,818 @@
+{
+  "created_utc": "2026-10-25T10:42:04.319146+00:00",
+  "target_worktree": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/charming-elbakyan-3612f2",
+  "target_branch": "claude/forward-density-validation-figs-d4c052",
+  "target_head_before_snapshot": "a42b3f515729b9ab7f0b8168f03bae5f34d06d5b",
+  "policy": "copy (never move); working-tree bytes authoritative; sources not modified",
+  "sources": {
+    "selfconsistency_W1": {
+      "worktree": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1",
+      "purpose": "Paper Figure 2 (price-curvature density vs simulated local-vol terminal law)",
+      "branch": "claude/nn-d2-diagnostic-redesign-fe4ce1",
+      "head": "8b475c6cae9cfdaef1a48a981bd7d993f0bebfd5",
+      "status_short": " M Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py\n",
+      "files": [
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency.py",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency.py",
+          "sha256": "53e1e402544dec089fe1342ac909b0e348a9eb525e85c05de5e2e26adc16d20a",
+          "size": 9680,
+          "mtime_utc": "2026-09-24T03:59:52.639009+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "fc87dcf2111f4c3b0ca742cf19fd9e54a821027e",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency_compute.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency_compute.py",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_selfconsistency_compute.py",
+          "sha256": "078b50f3eab39bb3e59b248ba297bbbc88420db10a592ecf57e6c2418280dd4f",
+          "size": 12536,
+          "mtime_utc": "2026-09-24T03:44:18.668971+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "dd3e337dfa938e63fa201c8a28c1971e3540d61b",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_stats.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_stats.py",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_stats.py",
+          "sha256": "a587f84176c9efa28802cc55e8c291b0122806f8ad7eabad2f887c323872615d",
+          "size": 8873,
+          "mtime_utc": "2026-09-24T03:43:24.523666+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "0cb9060370deb263628d957669ac143f224a562c",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/tests/test_selfconsistency_stats.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/tests/test_selfconsistency_stats.py",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/tests/test_selfconsistency_stats.py",
+          "sha256": "2ebf93bce8b7781c0d89bfdca1d73bc5491f8c0158ce6173645715df5e3b8922",
+          "size": 5087,
+          "mtime_utc": "2026-09-24T03:43:27.929549+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "d1e9df6f9006a1d6153f18c7814c191d2e9202a0",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py",
+          "sha256": "ba76a21e0576a0ac1a12aca71902f0823d6f02f242b9b9134887d4e5cdf98d00",
+          "size": 2553,
+          "mtime_utc": "2026-09-24T03:46:58.797553+00:00",
+          "status": "unstaged-modified",
+          "head_blob": "90972533672e22f3f8ad9136c0afe5f7a8568555",
+          "index_blob": "90972533672e22f3f8ad9136c0afe5f7a8568555",
+          "worktree_blob": "2d00dc8b432166ba40f3c08601b5da72ad6e80c4",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_data.json",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_data.json",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_data.json",
+          "sha256": "902508d56d66bf21be200b45e8c81fd73bfd494474d865117f84db09aafbf5de",
+          "size": 22099,
+          "mtime_utc": "2026-09-24T03:59:19.295165+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "2401f00fad0183da5f28e4be53fcc44538e2bf89",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_curves.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_curves.csv",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/selfconsistency_curves.csv",
+          "sha256": "92f1a5070cce82fb81cb6362ac551ac21000cb687ae5c4004b516bed4ea82c2e",
+          "size": 2475482,
+          "mtime_utc": "2026-09-24T03:59:19.193995+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "8ed19818c98eb787282331239f5c5a9077356e55",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency.pdf",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency.pdf",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency.pdf",
+          "sha256": "34292d5a81c2bf0fec1077f7433eb1eb273ed2b8fe430230af55d7328136b025",
+          "size": 114023,
+          "mtime_utc": "2026-09-24T03:59:53.152902+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "8136ff9b9089b43cd334bd4e33d40a354d9e6a45",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency.png",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency.png",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency.png",
+          "sha256": "a4241f657d3665e14bb48a9e166b4d04f6a7d3d628747ae7d7425b7c648b38e3",
+          "size": 151459,
+          "mtime_utc": "2026-09-24T03:59:53.215298+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "18cb9b7e423dce4058884cc23bf8f3db50d564e4",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/figS_selfconsistency_all.pdf",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/figS_selfconsistency_all.pdf",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/figS_selfconsistency_all.pdf",
+          "sha256": "5bf142db50711f56478d608d078678268a6eae6437710a442fca4a4f9c26ed4f",
+          "size": 908821,
+          "mtime_utc": "2026-09-24T03:59:53.533293+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "bb1a8c23dc43cc044dee9941a3bec0c4fc59d8a2",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/figS_selfconsistency_all.png",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/figS_selfconsistency_all.png",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/figS_selfconsistency_all.png",
+          "sha256": "d4999cd6ab353b09a10b0696ec0d398babb843ef61e0d0911144bcbf7efdf64e",
+          "size": 288897,
+          "mtime_utc": "2026-09-24T03:59:53.644163+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "cc0d797003b79c8fdc35e007ac5cbc046090c237",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/nn-d2-diagnostic-redesign-fe4ce1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency_numbers.tex",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency_numbers.tex",
+          "copy": "provenance/snapshots/selfconsistency_W1/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig_selfconsistency_numbers.tex",
+          "sha256": "7e5cef0ed261fec846d1b976aef4e9d80d33696900f19d6ca146273f04a2f6cc",
+          "size": 683,
+          "mtime_utc": "2026-09-24T03:59:53.645023+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "d69f59ecafa3f9a7a8cff8a41ef9411bb37bfd88",
+          "authoritative": "working-tree bytes"
+        }
+      ],
+      "staged_patch": "provenance/patches/selfconsistency_W1_staged.patch",
+      "staged_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged_patch": "provenance/patches/selfconsistency_W1_unstaged.patch",
+      "unstaged_patch_sha256": "24de35a91e62652865591ab5c929ceaed3d81ceceb20e2020fe2255c57d359d4",
+      "post_copy_check": "status and all source hashes unchanged"
+    },
+    "ivbs_W2": {
+      "worktree": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e",
+      "purpose": "Paper Figures 3-4 (density-reconstructed IV smile; Black-Scholes benchmark)",
+      "branch": "claude/forward-density-analyses-11678e",
+      "head": "8b475c6cae9cfdaef1a48a981bd7d993f0bebfd5",
+      "status_short": "AM Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md\nA  Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/ivbs_core.py\nM  Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py\nA  Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py\nMM Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py\nA  Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_compute_ivbs.py\nA  Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py\nA  Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py\n M Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex\n M Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf\n M Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex\nA  tests/test_ivbs_core.py\n",
+      "files": [
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/ivbs_core.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/ivbs_core.py",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/ivbs_core.py",
+          "sha256": "beb8ef460487427ef5fc071c37a200578b26303aa34ea729b2f8b2259e46a56c",
+          "size": 13945,
+          "mtime_utc": "2026-09-24T04:09:21.541481+00:00",
+          "status": "staged-new",
+          "head_blob": null,
+          "index_blob": "8b168aad0dd7208f6bc2bd96cf67e6121f88d0f6",
+          "worktree_blob": "8b168aad0dd7208f6bc2bd96cf67e6121f88d0f6",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivsmile.py",
+          "sha256": "de4a5ce053c9d8ef22bb93cd31b8b8b26aae80040e787a7e3cd4b46bdf7e9722",
+          "size": 3995,
+          "mtime_utc": "2026-09-24T04:13:25.430097+00:00",
+          "status": "staged-new",
+          "head_blob": null,
+          "index_blob": "c8e307be09122190a7068d21798c4c352977007b",
+          "worktree_blob": "c8e307be09122190a7068d21798c4c352977007b",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_bsbench.py",
+          "sha256": "8592835f7f5b24e51ae8267cdd0558d0e04d6ec8be12453999d9eb704d93ccfa",
+          "size": 5762,
+          "mtime_utc": "2026-09-24T04:15:40.626114+00:00",
+          "status": "staged-new",
+          "head_blob": null,
+          "index_blob": "c631f9ea43249a8847eb68262588ca5f558f3e40",
+          "worktree_blob": "c631f9ea43249a8847eb68262588ca5f558f3e40",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_compute_ivbs.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_compute_ivbs.py",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_compute_ivbs.py",
+          "sha256": "37adc70733d476e699566abc4e5a1b0a1170b015a090cefafe701800ee44f58c",
+          "size": 9442,
+          "mtime_utc": "2026-09-24T03:52:27.419882+00:00",
+          "status": "staged-new",
+          "head_blob": null,
+          "index_blob": "7d2cd894e93b43aba12e896ad624d70997cfbbe0",
+          "worktree_blob": "7d2cd894e93b43aba12e896ad624d70997cfbbe0",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_ivbs_analysis.py",
+          "sha256": "19ab270caf7d384b9c8399dda77f95e1fe60618f02ef0bdd580fc5432a792d36",
+          "size": 28331,
+          "mtime_utc": "2026-09-24T04:12:31.784836+00:00",
+          "status": "staged-new",
+          "head_blob": null,
+          "index_blob": "6c53dfce5a1c1e50770dd602cb540a11b91d1f28",
+          "worktree_blob": "6c53dfce5a1c1e50770dd602cb540a11b91d1f28",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py",
+          "sha256": "4112446993902065d5d2f274c176cf9b58535537c4360faddf6ef23764cf96f5",
+          "size": 10124,
+          "mtime_utc": "2026-09-24T04:20:56.213872+00:00",
+          "status": "staged+modified",
+          "head_blob": "7361376f20c7aac543551aa220a08b8321ba1268",
+          "index_blob": "ebb9b290ad278f392a6bea17437210b5c441f631",
+          "worktree_blob": "3bd40e2173fa9a926bc9c2ab840d53aa75ad326c",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_all.py",
+          "sha256": "8f99cbd94567531afbf9b76dff2e0e51d1f956387db7c0b76cf86151d569b5eb",
+          "size": 2889,
+          "mtime_utc": "2026-09-24T03:59:38.958532+00:00",
+          "status": "staged",
+          "head_blob": "90972533672e22f3f8ad9136c0afe5f7a8568555",
+          "index_blob": "17f974628a2523a928099af8741e2fb937608783",
+          "worktree_blob": "17f974628a2523a928099af8741e2fb937608783",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_arrays.npz",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_arrays.npz",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_arrays.npz",
+          "sha256": "d0ceece63f28a882d8ca324112728f7a482f90c22b225a7c52a846cb342bf63b",
+          "size": 3000069,
+          "mtime_utc": "2026-09-24T03:52:39.407570+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "a5bbe77b48b64cceb9f532b4dc29a15f80870d2b",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_metrics.json",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_metrics.json",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_metrics.json",
+          "sha256": "bbdfa2429f856afd1c0166da903a105d100162456892512849d37afcbe9dd356",
+          "size": 12124,
+          "mtime_utc": "2026-09-24T04:19:38.835509+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "52c29dc85b4ce8d280e59db5995627059aef82ee",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_provenance.json",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_provenance.json",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/ivbs_provenance.json",
+          "sha256": "09b47e0f18b52dbabdb2eb0bff9903d141f7bb6387576d7a52ffd1e084ad8988",
+          "size": 1831,
+          "mtime_utc": "2026-09-24T03:52:39.408911+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "c764ded55c3fdf04ebf9184c4eb5ede534cd9d4e",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_reconstruction_by_quote.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_reconstruction_by_quote.csv",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_reconstruction_by_quote.csv",
+          "sha256": "55c90d597749527957a033640b4a2bcc57c85404b22e2d8197bf5543a29a4210",
+          "size": 57228,
+          "mtime_utc": "2026-09-24T04:19:38.831860+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "a1509bcbfde00990d941f76e500c91225356d475",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_metrics_by_maturity.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_metrics_by_maturity.csv",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/iv_metrics_by_maturity.csv",
+          "sha256": "4c6c901473a4bf1264fedb333a64710284a342d38c8ce91a94005386a06e989d",
+          "size": 1414,
+          "mtime_utc": "2026-09-24T04:19:38.832704+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "09311bfa9ed7aa1e9b1d5fede8e5ad845c6c623b",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/moments_quantiles_tails.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/moments_quantiles_tails.csv",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/moments_quantiles_tails.csv",
+          "sha256": "00d0dcb9c1c347ae50463bac89558f67d2060ba5172d6b2db3122b0f95df34ff",
+          "size": 6006,
+          "mtime_utc": "2026-09-24T04:19:38.834796+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "ca548251c98d41b36a95df55c6bf714cb2ad15f3",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/bs_benchmark_params.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/bs_benchmark_params.csv",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/bs_benchmark_params.csv",
+          "sha256": "23b84fd8c926c7a7eca7572ae562afb11f4a33f30c51691ebb73125a10dac4b5",
+          "size": 565,
+          "mtime_utc": "2026-09-24T04:19:38.833380+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "25e7e95f06c0eb612f1cb3a99f8bebd745a3699a",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/density_diagnostics.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/density_diagnostics.csv",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/density_diagnostics.csv",
+          "sha256": "e024a5f6286b92f3d9b15bc2d60128bde088e1d8d5b7cc64da580724068538f2",
+          "size": 1016,
+          "mtime_utc": "2026-09-24T04:19:38.833128+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "cbb86af4af5abf3e4e32639b5d14f75926c38d4a",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/excluded_quotes.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/excluded_quotes.csv",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/excluded_quotes.csv",
+          "sha256": "eab89e535dc708e30a2dabdb950c59912d411d260ab0d90e47852dfe3c10e938",
+          "size": 505,
+          "mtime_utc": "2026-09-24T04:19:38.835211+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "0c4372590240caac61c9b049aa95db7c639a0690",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/grid_convergence.csv",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/grid_convergence.csv",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/grid_convergence.csv",
+          "sha256": "7c348ff6f469ec757a2b31c42664ed7b8888a4034bba49b1d44d9c28b862c9d2",
+          "size": 379,
+          "mtime_utc": "2026-09-24T04:19:38.834959+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "875f47cd3039876848760bd4ce9b8a287982e02e",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/tests/test_ivbs_core.py",
+          "rel": "tests/test_ivbs_core.py",
+          "copy": "provenance/snapshots/ivbs_W2/tests/test_ivbs_core.py",
+          "sha256": "6166dad22092d6b07c2b58ddeda7837200f8a68aa2e2df45b2f7487c06993388",
+          "size": 10396,
+          "mtime_utc": "2026-09-24T04:09:58.877427+00:00",
+          "status": "staged-new",
+          "head_blob": null,
+          "index_blob": "a70f99ccfa8c3d4c22e0f7daea9b6e707559bda3",
+          "worktree_blob": "a70f99ccfa8c3d4c22e0f7daea9b6e707559bda3",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md",
+          "sha256": "682ba59361cfeff5f78da497d94d6a06d4df5e76469e31c34598c3ec134013af",
+          "size": 20693,
+          "mtime_utc": "2026-09-24T04:23:01.808557+00:00",
+          "status": "staged-new+modified",
+          "head_blob": null,
+          "index_blob": "d865bd6f80c99038fe2eb8979e25ba55288ecae4",
+          "worktree_blob": "736206b0c915413ebef2d43a941a061b219bc311",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex",
+          "sha256": "2c0493f8bc2f87b76ad071eb42e38f6cafed72d25a98218464e351966021501b",
+          "size": 22900,
+          "mtime_utc": "2026-09-24T04:20:56.214373+00:00",
+          "status": "unstaged-modified",
+          "head_blob": "02569aa5514a1ce936d94260ef6696fa2db12b2e",
+          "index_blob": "02569aa5514a1ce936d94260ef6696fa2db12b2e",
+          "worktree_blob": "13c22710133bb0b22fbeb73da5924b7df60fd609",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf",
+          "sha256": "071f4e990c1f38c1defe9d01b9d537ba5d83d8d7132d75e58115451f563d6da7",
+          "size": 624663,
+          "mtime_utc": "2026-09-24T04:21:14.887081+00:00",
+          "status": "unstaged-modified",
+          "head_blob": "365d6835ebcb55cef5d4f4c4eacb07c39c1da2d0",
+          "index_blob": "365d6835ebcb55cef5d4f4c4eacb07c39c1da2d0",
+          "worktree_blob": "72cc41cfdf5122ebf2bd532d6e1df95777fcc49b",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex",
+          "sha256": "a804730974d251084aac4ede774a53d80122b855207e889295c1d15ba7a4f850",
+          "size": 3070,
+          "mtime_utc": "2026-09-24T04:21:05.528524+00:00",
+          "status": "unstaged-modified",
+          "head_blob": "cb5f5faa72cc8c3519c6a36c98e9c6e8a54ced99",
+          "index_blob": "cb5f5faa72cc8c3519c6a36c98e9c6e8a54ced99",
+          "worktree_blob": "cd4a52c2572a5e5b2aa5cc027dadc797909da0f4",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig7_ivsmile.pdf",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig7_ivsmile.pdf",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig7_ivsmile.pdf",
+          "sha256": "bf0edee0714d42b50645a26940e2362386682f5f54a5631a56cea230db12eb11",
+          "size": 28560,
+          "mtime_utc": "2026-09-24T04:19:44.025142+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "ab5c9473e0cc6b9c23c8026e8c7a3b83fe2e08ca",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig7_ivsmile.png",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig7_ivsmile.png",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig7_ivsmile.png",
+          "sha256": "44ed9e336d66e50833b7f4092d88e682528262128555368113051cee0bf4d903",
+          "size": 166797,
+          "mtime_utc": "2026-09-24T04:19:44.076545+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "b958379f3f48c69a29852a54d24cd27ace3d23ab",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig8_bsbench.pdf",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig8_bsbench.pdf",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig8_bsbench.pdf",
+          "sha256": "1325529def482a74f4f8ea6138ab48a79ffcaef323a0a8ba9be3c709175c589f",
+          "size": 22894,
+          "mtime_utc": "2026-09-24T04:19:44.892264+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "b99897cec64b9c3c4ad7dac6de0b28986c69dadc",
+          "authoritative": "working-tree bytes"
+        },
+        {
+          "source_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/.claude/worktrees/forward-density-analyses-11678e/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig8_bsbench.png",
+          "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig8_bsbench.png",
+          "copy": "provenance/snapshots/ivbs_W2/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig8_bsbench.png",
+          "sha256": "f743f39d1596706881028b39589116a1f1735f3c27f1c2dda3a5752d91ee3c92",
+          "size": 147629,
+          "mtime_utc": "2026-09-24T04:19:44.944539+00:00",
+          "status": "gitignored",
+          "head_blob": null,
+          "index_blob": null,
+          "worktree_blob": "e8ec8f5ee97577309ac30439e0ccf5b504405763",
+          "authoritative": "working-tree bytes"
+        }
+      ],
+      "staged_patch": "provenance/patches/ivbs_W2_staged.patch",
+      "staged_patch_sha256": "9e2b1755a8ff73c0408dd0f10342f15559405ce52a7a4c7552fb32d5307b07b3",
+      "unstaged_patch": "provenance/patches/ivbs_W2_unstaged.patch",
+      "unstaged_patch_sha256": "e9c376585f0eaa84dc67f60f65e2a280804833eac831a3de6a81cbddb458e5fa",
+      "post_copy_check": "status and all source hashes unchanged"
+    }
+  },
+  "w0_caches": [
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig1_data.npz",
+      "archive_path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig1_data.npz",
+      "sha256": "7a8a1b13e60a2e41725797ca34a175f48292942cffd7f789a59fcb737a75a597",
+      "size": 792618,
+      "mtime_utc": "2026-09-25T01:29:09.987777+00:00",
+      "git_status": "gitignored (force-added by the provenance commit)",
+      "generating_script": "Synthetic_Data_Tensorflow_Advanced/density_validation/fig1_eval.py",
+      "generating_commit": "8222fd8",
+      "generating_script_sha256_at_commit": "73c33e099aed2d6e800e61b62fcab9d321241f2f2f16680386b7896bb4b7028b",
+      "generating_script_sha256_now": "73c33e099aed2d6e800e61b62fcab9d321241f2f2f16680386b7896bb4b7028b",
+      "generation_command": "cd Synthetic_Data_Tensorflow_Advanced/density_validation && FIG1_RUNS=<MAIN>/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep python fig1_eval.py --plot",
+      "env_inputs": [
+        "FIG1_RUNS",
+        "FIG1_DIR (default density_validation/fig1_data)"
+      ],
+      "model_dir": "fig1_noise_sweep",
+      "model_dir_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep"
+    },
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+      "archive_path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz",
+      "sha256": "e04933f81ffabd95ac29e6de34e57c947790c8f7c6327b8c18988533aa93a4f7",
+      "size": 305490,
+      "mtime_utc": "2026-09-24T08:47:55.780412+00:00",
+      "git_status": "gitignored (force-added by the provenance commit)",
+      "generating_script": "Synthetic_Data_Tensorflow_Advanced/density_validation/fig2_dax.py",
+      "generating_commit": "8222fd8",
+      "generating_script_sha256_at_commit": "22b8803b7d271bae56bfbb84b0633f5c55ed2fadf188711aeafb637570376fab",
+      "generating_script_sha256_now": "22b8803b7d271bae56bfbb84b0633f5c55ed2fadf188711aeafb637570376fab",
+      "generation_command": "cd Synthetic_Data_Tensorflow_Advanced/density_validation && FWD_MODELS=<MAIN>/.../dax_expk/models FWD_DATA=<MAIN>/.../dax_expk/data python fig2_dax.py",
+      "env_inputs": [
+        "FWD_MODELS",
+        "FWD_DATA"
+      ],
+      "model_dir": "nbexpk7",
+      "model_dir_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/models/nbexpk7"
+    },
+    {
+      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig3_data.npz",
+      "archive_path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig3_data.npz",
+      "sha256": "4158720b5780b61130130a4076d448ad4e00577b60d23b17980e22d863b3f42d",
+      "size": 2126,
+      "mtime_utc": "2026-09-25T01:16:38.184004+00:00",
+      "git_status": "gitignored (force-added by the provenance commit)",
+      "generating_script": "Synthetic_Data_Tensorflow_Advanced/density_validation/fig3_extraction.py",
+      "generating_commit": "8222fd8",
+      "generating_script_sha256_at_commit": "2d6049b56562a36e99979d9acdac31b13e4b256837abc4d45c467a1b0707afc4",
+      "generating_script_sha256_now": "2d6049b56562a36e99979d9acdac31b13e4b256837abc4d45c467a1b0707afc4",
+      "generation_command": "cd Synthetic_Data_Tensorflow_Advanced/density_validation && FWD_MODELS=<MAIN>/.../dax_expk/models FWD_DATA=<MAIN>/.../dax_expk/data python fig3_extraction.py",
+      "env_inputs": [
+        "FWD_MODELS",
+        "FWD_DATA"
+      ],
+      "model_dir": "nbexpk7",
+      "model_dir_path": "/Users/ameirshaa/Dropbox/School/Graduate/CERN/Temp_Files/Temp_Stuff/Git/LocalVolatility/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/models/nbexpk7"
+    }
+  ],
+  "shared_dependency_checks": {
+    "selfconsistency_W1": [
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/forward_test.py",
+        "source_sha256": "88531cf5f3b792f8f59de7ba266a32c03c29f69bb33cca4fd213796412901c1a",
+        "w0_sha256": "88531cf5f3b792f8f59de7ba266a32c03c29f69bb33cca4fd213796412901c1a",
+        "identical": true,
+        "source_status": "committed"
+      },
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/d2surface.py",
+        "source_sha256": "189a59460091aedee486ab8522e9d95b8fa847937e5ed6eb48e44cdfeefca635",
+        "w0_sha256": "e56727220e74b2d7e04e3755c7cca1ac9dc2c3f7d8b6ecc6096601a6519b40d7",
+        "identical": false,
+        "source_status": "committed",
+        "note": "d2surface.py differs from this branch only in a comment (main commit 54d7de9 reworded the np.trapz/np.trapezoid alias note, lines 60-63); code is identical, W1 and W2 copies are identical to each other."
+      },
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubstyle.py",
+        "source_sha256": "eb1a8811185f54aa09ed660af1a181ea0a03af24de8a2bbf47ff17aee7c603f7",
+        "w0_sha256": "eb1a8811185f54aa09ed660af1a181ea0a03af24de8a2bbf47ff17aee7c603f7",
+        "identical": true,
+        "source_status": "committed"
+      },
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig6_selfconsistency.pdf",
+        "source_sha256": "48a8bc6eb818d33c76395733b80c3074a440cc4aa85b1e0d2db731a7552b5c6d",
+        "w0_sha256": "48a8bc6eb818d33c76395733b80c3074a440cc4aa85b1e0d2db731a7552b5c6d",
+        "identical": true,
+        "source_status": "committed"
+      },
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fig6_selfconsistency.png",
+        "source_sha256": "9fb585024d92a394c648e131cd9b91b940398e0aaea4c591e0fb9e368a9306a6",
+        "w0_sha256": "9fb585024d92a394c648e131cd9b91b940398e0aaea4c591e0fb9e368a9306a6",
+        "identical": true,
+        "source_status": "committed"
+      }
+    ],
+    "ivbs_W2": [
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/forward_test.py",
+        "source_sha256": "88531cf5f3b792f8f59de7ba266a32c03c29f69bb33cca4fd213796412901c1a",
+        "w0_sha256": "88531cf5f3b792f8f59de7ba266a32c03c29f69bb33cca4fd213796412901c1a",
+        "identical": true,
+        "source_status": "committed"
+      },
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/d2surface.py",
+        "source_sha256": "189a59460091aedee486ab8522e9d95b8fa847937e5ed6eb48e44cdfeefca635",
+        "w0_sha256": "e56727220e74b2d7e04e3755c7cca1ac9dc2c3f7d8b6ecc6096601a6519b40d7",
+        "identical": false,
+        "source_status": "committed",
+        "note": "d2surface.py differs from this branch only in a comment (main commit 54d7de9 reworded the np.trapz/np.trapezoid alias note, lines 60-63); code is identical, W1 and W2 copies are identical to each other."
+      },
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubstyle.py",
+        "source_sha256": "eb1a8811185f54aa09ed660af1a181ea0a03af24de8a2bbf47ff17aee7c603f7",
+        "w0_sha256": "eb1a8811185f54aa09ed660af1a181ea0a03af24de8a2bbf47ff17aee7c603f7",
+        "identical": true,
+        "source_status": "committed"
+      },
+      {
+        "rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/data/dax_gdaxi_close.csv",
+        "source_sha256": "5c55ec5151db0d2bff73e8e7acaafd76929a297c9f7feb4e12248188a525219d",
+        "w0_sha256": "5c55ec5151db0d2bff73e8e7acaafd76929a297c9f7feb4e12248188a525219d",
+        "identical": true,
+        "source_status": "committed"
+      }
+    ]
+  },
+  "realised_W3": {
+    "created_utc": "2026-10-30T15:31:50.455803+00:00",
+    "purpose": "Main Figure 5 and Figure S1 (realised DAX path): inputs of extract/realised.py, kept inside the package so the extract runs from an archive",
+    "policy": "copy (never move); each copy is byte-identical to the git blob at HEAD of the source path; read-only; the sha256 values recorded in data/realised.json (sources) are those of the originals and do not change",
+    "source_branch": "claude/forward-density-validation-figs-d4c052",
+    "source_head": "9d4be19856ace98eba5bcb5e02b2ec39dcce5576",
+    "source_status_short": "",
+    "consumers": [
+      "extract/realised.py (manifest.FT_W3)"
+    ],
+    "files": [
+      {
+        "name": "pubfig_realised_data.npz",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+        "head_blob": "20eaf74edfad44e8a204511c2a1083b19d992910",
+        "copy_blob": "20eaf74edfad44e8a204511c2a1083b19d992910",
+        "blob_equal": true,
+        "sha256": "24475732da16a6feab408d9b8cc072259769177c5647832cdcec45dd3308150b",
+        "size": 788935,
+        "mtime_utc": "2026-10-25T10:40:44.356796+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz"
+      },
+      {
+        "name": "pubfig_realised_stats.json",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+        "head_blob": "e87229bff6bb81e136b2f05467d2b5d79219b479",
+        "copy_blob": "e87229bff6bb81e136b2f05467d2b5d79219b479",
+        "blob_equal": true,
+        "sha256": "2085ee42565753be9947c184faf2c52c657c57be56cc4066ff1cee683ab83385",
+        "size": 7397,
+        "mtime_utc": "2026-10-25T10:40:44.357303+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json"
+      },
+      {
+        "name": "pubfig_realised_compute.py",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+        "head_blob": "02af6baa41db8c0c418ede5a4ceb74a7ae304e02",
+        "copy_blob": "02af6baa41db8c0c418ede5a4ceb74a7ae304e02",
+        "blob_equal": true,
+        "sha256": "e8a4c4e8a8a23b697e7c700f3bff66e45cbe47f0b79a582050e7cd4164c51bfe",
+        "size": 21970,
+        "mtime_utc": "2026-10-25T10:40:44.352643+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py"
+      },
+      {
+        "name": "pubfig_realised_render.py",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+        "head_blob": "b007e9b109cb65cd7d2c3d2eb70820349debdf7d",
+        "copy_blob": "b007e9b109cb65cd7d2c3d2eb70820349debdf7d",
+        "blob_equal": true,
+        "sha256": "686377878554e5ee2991a773f9968f035f805028a3798fb580b464071fb36965",
+        "size": 13399,
+        "mtime_utc": "2026-10-25T10:40:44.357206+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py"
+      },
+      {
+        "name": "PUBFIG_REALISED.md",
+        "source_rel": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+        "head_blob": "d0b256fa60f344d70c40479044f0819df4631c81",
+        "copy_blob": "d0b256fa60f344d70c40479044f0819df4631c81",
+        "blob_equal": true,
+        "sha256": "b7b7d6c61fcc861211f5946f047dc2922f81b73b18bf8f5ccf177dd2f87378ab",
+        "size": 20020,
+        "mtime_utc": "2026-10-25T20:10:21.675101+00:00",
+        "copy": "provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+        "copy_rel": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md"
+      }
+    ],
+    "historical_source_paths": {
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+      "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md"
+    },
+    "note": "before this snapshot extract/realised.py read these five files from the repository path in `source_rel`; data/realised.json recorded that path string and now records the `copy_rel` one (sha256 unchanged)"
+  },
+  "synth_benchmark": {
+    "created_utc": "2026-10-30T15:31:50.455803+00:00",
+    "stored_data_frozen": true,
+    "stored_json_sha256": "9ee73634ab023211ffceb1c8358a6b9c2cb432def69888dcb3fa0e617c26885e",
+    "stored_npz_sha256": "d24374045645cd7761936e4c50f246fef380c40d3f6ec3c434f09e71f7ccd771",
+    "historical_source_paths": {
+      "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig1_data.npz": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig1_data.npz"
+    },
+    "stored_json_keys_with_the_old_path": [
+      "sources.fig1_cache.path",
+      "inference.guard.cache"
+    ],
+    "stored_json_descriptive_mentions": [
+      "inference.evaluations.2.grid (free text 'pub3/fig1_data.npz', not a path)"
+    ],
+    "note": "data/synth_benchmark.{npz,json} predate the move of the W0 caches into provenance/w0_caches/ and are FROZEN: regenerating them needs the restored fig1 model runs (0-byte placeholders on this machine), so the stored JSON still names the repository path above while extract/synth_benchmark.py now reads the byte-identical archive copy (sha256 identical, see w0_caches). The npz arrays are untouched. Every other path string in the stored JSON still points at a file that exists in the repository (pub3/fig1_stats.json, density_validation/*), which stays a repository-only input."
+  },
+  "data_json_path_changes": {
+    "created_utc": "2026-10-30T15:31:50.455803+00:00",
+    "note": "re-pointing the extracts at the archive copies (realised_W3, w0_caches) changed ONLY the source-path strings below in the regenerated data JSON; sha256 values and every array are unchanged. data/synth_benchmark.json is frozen and is recorded under `synth_benchmark` instead.",
+    "files": {
+      "realised": {
+        "json_sha256_before": "0ddd01d9f168956ef810e943460a47ab83cc5818e23c617ca0d2caa0acb48177",
+        "json_sha256_after": "efaa125af18fbf6f55c8c6b3dd3aa08151a6af909a40973debff07fff4d360df",
+        "npz_sha256_unchanged": "6c48b6db427591965c14b24aec0990f2aa9f7c8e4b20303821fdd611645cf9a8",
+        "path_strings": {
+          "sources.w3_compute_py.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py"
+          },
+          "sources.w3_data_npz.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz"
+          },
+          "sources.w3_notes_md.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md"
+          },
+          "sources.w3_render_py.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py"
+          },
+          "sources.w3_stats_json.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json"
+          }
+        }
+      },
+      "dax_rawfd": {
+        "json_sha256_before": "f720b439137f62dcda545dec2fc6595be52743718fd41d5e3d27accb2dfa10f4",
+        "json_sha256_after": "e1e3098e6898738a3d2203eed808007af8e1a2ed0970e3daff78ad27570012ce",
+        "npz_sha256_unchanged": "0f35f4e1f2ea4cf689deb6b5c7f209be56dd6d87962ae87070196abf53e5ccea",
+        "path_strings": {
+          "sources.fig2_data.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz"
+          }
+        }
+      },
+      "extraction_check": {
+        "json_sha256_before": "450f0da2ab9299f909bd68f864fa967bdb654d0aeda8ddef4b789e4d8a1ab777",
+        "json_sha256_after": "4c3f23303a47338700ad3d49359ffa29e9a1006a46f403ca706c5119a66f7a01",
+        "npz_sha256_unchanged": "849039a974e99a3023df14c01414d67ee99f1192de7eeb37cdb1815196c4de10",
+        "path_strings": {
+          "sources.fig2_data.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz"
+          },
+          "sources.fig3_data.path": {
+            "old": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig3_data.npz",
+            "new": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig3_data.npz"
+          }
+        }
+      }
+    }
+  }
+}

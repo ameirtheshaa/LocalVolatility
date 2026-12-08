@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+r"""Write validation_fig_numbers.tex: every number quoted in the Fig 1-3 captions, as LaTeX macros.
+
+Reads ONLY the three cached stats files written by fig1_eval.py, fig2_dax.py and
+fig3_extraction.py, so a caption can never quote a number the figure scripts did not compute.
+Macro prefixes: \VF1..., \VF2..., \VF3...  (usage: \input{validation_fig_numbers.tex}).
+"""
+import json
+import os
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUTDIR = os.path.join(os.path.dirname(HERE), "presentation", "figures", "forward_density", "pub3")
+
+
+def load(name):
+    with open(os.path.join(OUTDIR, name)) as f:
+        return json.load(f)
+
+
+def pct(x, nd=0):
+    return f"{100 * x:.{nd}f}\\%"
+
+
+def sci(x, nd):
+    """x as $a\\times10^{b}$ with nd decimals in the mantissa."""
+    e = int(np.floor(np.log10(abs(x))))
+    return f"${x / 10 ** e:.{nd}f}\\times10^{{{e}}}$"
+
+
+def main():
+    f1, f2, f3 = load("fig1_stats.json"), load("fig2_stats.json"), load("fig3_stats.json")
+    m = {}
+
+    # ---------------------------------------------------------------- Fig 1 ------------
+    level_name = {"0.000": "Zero", "0.001": "Low", "0.003": "Mid", "0.010": "High"}
+    b_negfrac_max, b_negmass_max, b_minf = 0.0, 0.0, 0.0
+    nn_medians = []
+    for lv, d in f1["per_level"].items():
+        tag = level_name[lv]
+        p = d["pooled"]
+        m[f"VFoneNoise{tag}"] = f"{100 * float(lv):g}"                       # vol points
+        m[f"VFoneFDerr{tag}"] = pct(p["A_rel_L1"]["median"], 1 if lv == "0.000" else 0)
+        m[f"VFoneNNerr{tag}"] = pct(p["B_dense_rel_L1"]["median"], 1)
+        nn_medians.append(p["B_dense_rel_L1"]["median"])
+        m[f"VFoneNNrmseExact{tag}"] = f"{p['B_price_rmse_vs_exact']['median']:.1f}"
+        m[f"VFoneNoiseRMS{tag}"] = f"{p['injected_price_noise_rms']['median']:.1f}"
+        m[f"VFoneNNerrMax{tag}"] = pct(p["B_dense_rel_L1"]["max"], 1)
+        neg = tot = 0
+        for s in d["per_seed"].values():
+            for r in s["per_maturity"]:
+                neg += r["A"]["neg_count"]
+                tot += r["A"]["n_pts"]
+                b_negfrac_max = max(b_negfrac_max, r["B_dense"]["neg_frac"])
+                b_negmass_max = max(b_negmass_max, r["B_dense"]["neg_mass"])
+                b_minf = min(b_minf, r["B_dense"]["min_f_over_true_peak"])
+        m[f"VFoneFDneg{tag}"] = f"{neg}/{tot}"
+        m[f"VFoneFDnegPct{tag}"] = pct(neg / tot)
+    m["VFoneNNnegFracMax"] = pct(b_negfrac_max)
+    m["VFoneNNnegMassMax"] = sci(b_negmass_max, 1)
+    m["VFoneNNnegDepthMax"] = pct(-b_minf, 1)
+    m["VFoneNNerrMedLo"], m["VFoneNNerrMedHi"] = pct(min(nn_medians), 1), pct(max(nn_medians), 1)
+    m["VFoneNseeds"] = str(len(f1["seeds"]))
+    m["VFoneOffscale"] = str(f1["plot_n_offscale_fd_points"])
+    m["VFonePlotNoise"] = f"{100 * f1['plot_level']:g}"
+    m["VFonePlotTau"] = f"{f1['plot_tau']:.3f}"
+    assert all(a["passed"] for a in f1["assertions"]), "fig1 provenance assertion failed"
+
+    # ---------------------------------------------------------------- Fig 2 ------------
+    P = f2["pooled"]
+    m["VFtwoFDnegRaw"] = f"{P['raw_fd_n_neg']}/{P['raw_fd_n_interior']}"
+    m["VFtwoFDnegBeyondRounding"] = str(P["raw_fd_n_neg_beyond_rounding"])
+    m["VFtwoFDzero"] = f"{P['raw_fd_n_indistinct_from_zero']}/{P['raw_fd_n_interior']}"
+    m["VFtwoFDnegMassFrac"] = sci(P["neg_mass_raw_fd_frac_pooled"], 0)
+    pm = f2["per_maturity"]
+    spikes = [r["spike_ratio"] for r in pm]
+    m["VFtwoSpikeMin"], m["VFtwoSpikeMax"] = f"{min(spikes):.1f}", f"{max(spikes):.1f}"
+    rmse = [r["nn_price_rmse"] for r in pm]
+    m["VFtwoPriceRMSEmin"], m["VFtwoPriceRMSEmax"] = f"{min(rmse):.1f}", f"{max(rmse):.1f}"
+    m["VFtwoNNnegInDomain"] = str(sum(r["nn_neg_in_domain"]["n_neg"] for r in pm))
+    ext = [r["nn_neg_extrapolated"]["frac"] for r in pm]
+    m["VFtwoNNnegExtrapMin"], m["VFtwoNNnegExtrapMax"] = pct(min(ext)), pct(max(ext))
+    m["VFtwoPlotTau"] = f"{f2['plot_tau']:.3f}"
+    m["VFtwoRoundEps"] = f"{f2['eps_round']:g}"
+    m["VFtwoKlo"], m["VFtwoKhi"] = f"{f2['K_train_lo']:.0f}", f"{f2['K_train_hi']:.0f}"
+
+    # ---------------------------------------------------------------- Fig 3 ------------
+    m["VFthreeSlopeRound"] = f"{f3['slope_round']:.2f}".replace("-", "$-$")
+    m["VFthreeSlopeTrunc"] = f"+{f3['slope_trunc']:.2f}"
+    m["VFthreeHstar"] = f"{f3['h_star']:g}"
+    m["VFthreeBestErr"] = sci(f3["best_err"], 1)
+    m["VFthreeMassWorst"] = f"{f3['worst_retained_mass']:.4f}"
+    m["VFthreeKlo"], m["VFthreeKhi"] = f"{f3['K_lo']:.0f}", f"{f3['K_hi']:.0f}"
+    d3 = f3["per_maturity_diagnostics"]
+    m["VFthreeNegExtrapMax"] = pct(max(r["neg_frac_extrapolated"] for r in d3))
+    m["VFthreeNegInDomainMax"] = pct(max(r["neg_frac_in_domain"] for r in d3))
+
+    for k in m:                                   # LaTeX macro names: letters only
+        assert k.isalpha(), k
+    out = os.path.join(OUTDIR, "validation_fig_numbers.tex")
+    with open(out, "w") as f:
+        f.write("% Generated by density_validation/make_numbers.py -- do not edit by hand.\n")
+        for k, v in m.items():
+            f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")
+    print(f"wrote {out} ({len(m)} macros)")
+    for k, v in m.items():
+        print(f"  \\{k} = {v}")
+
+
+if __name__ == "__main__":
+    main()

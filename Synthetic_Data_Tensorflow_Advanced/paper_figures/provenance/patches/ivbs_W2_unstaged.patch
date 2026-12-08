@@ -1,0 +1,256 @@
+diff --git a/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md b/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md
+index d865bd6..736206b 100644
+--- a/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md
++++ b/Synthetic_Data_Tensorflow_Advanced/docs/FORWARD_DENSITY_IV_BS.md
+@@ -45,7 +45,7 @@ the upside wing x>0.15 / downside wing x<−0.15. Pooled across all maturities:
+ mean **−0.82** vol points (n=59), downside mean **−1.28** (n=40, dominated by the
+ τ=0.123 outlier below).
+ 
+-**The upside wing is systematically under-priced, at every maturity, and this is
++**The upside wing is systematically under-priced at every maturity τ≥0.2 (at τ=0.123 it is slightly over-priced, +1.3 vol points), and this is
+ the calibrated surface's own doing, not an integration artefact of Figure 7's
+ reconstruction.** `C_f≈C_NN` to ≤6×10⁻⁴ currency units everywhere (see the
+ self-check below), so the reconstructed calls are, to that precision, exactly what
+@@ -247,34 +247,86 @@ full compute pass, all identical. Jacobian cross-check (autodiff ∂²C/∂K² v
+ finite difference of `call_nn`, 20 points per maturity in the trained band): max
+ relative disagreement 1.5e-3.
+ 
+-## What this is, and is not
+-
+-Per the study's five-question evidentiary structure: **Figures 1, 2 and 4 are
+-fidelity checks** (does the extraction machinery do what it claims), **Figure 3 is
+-qualitative** (does the shape look plausible), and **Figure 6 is an
+-internal-consistency check** (does the analytic density agree with an independent
+-Monte Carlo simulation of its own implied dynamics). **Figures 7 and 8 here are
+-also checks of specific, narrower claims, not independent validations of the model
+-overall:**
+-
+-- **Figure 7 is an in-sample reconstruction, not a prediction.** The same 217 quotes
+-  that calibrated the surface are the quotes being reconstructed against. There is
+-  no bid/ask in this dataset, so no within-spread fraction can be reported — only
+-  the RMSE/MAE/max against the single quoted price.
+-- **Figure 8 is an interpretation, not a validation.** The benchmark depends
+-  entirely on the ATM-vol rule (linear interpolation in log-moneyness between the
+-  two bracketing quotes) and is reported only where the relevant threshold
+-  (α·F_T for α∈{0.8,1.2}) falls inside the reliable support. A different ATM-vol
+-  convention (e.g. a smile fit instead of two-point interpolation) would shift
+-  every number in this figure's table by a small but nonzero amount; the point of
+-  the figure is the qualitative divergence pattern across maturity, not the
+-  precise ratio at any one τ.
+-
+-Neither figure should be read as "the LV surface correctly prices the market" in a
+-generalisation sense — both are checks that the density this study extracted is
+-self-consistent with the same prices it came from (Fig 7) and interpretable against
+-a textbook reference (Fig 8), which is what the two figures are captioned to claim
+-and no more.
++## Evidentiary structure (manuscript numbering)
++
++Manuscript figures map to deck figures as follows: **MS-1** raw differentiation test
++(deck Figs 2–4), **MS-2** internal self-consistency against the learned-LV SDE (deck
++Fig 6, A1), **MS-3** realised-DAX sanity check (deck Fig 5), **MS-4** market
++reconstruction (deck Fig 7, this note), **MS-5** economic benchmark (deck Fig 8, this
++note).
++
++- MS-1, MS-2 and MS-4 are validation/fidelity checks of different kinds.
++- MS-3 is a qualitative external sanity check (P-measure vs Q-measure).
++- MS-5 is an economic interpretation against a benchmark, **not** an independent
++  validation experiment.
++- The five should not be described collectively as "independent validations".
++
++## Proposed captions
++
++**Figure 4 (deck Fig 7).** *Implied-volatility smile reconstructed from the recovered
++risk-neutral density.* The density f_T(K)=e^{rT}∂²C_NN/∂K² is integrated numerically
++back into call prices, C_f(K)=e^{−rT}∫_K^U (S−K) f_T(S) dS, and inverted to
++Black–Scholes implied volatility (S0 = 5752.51, r = 4%, q = 0); circles show market
++quotes, inverted with the same solver. Panels: τ = 0.123, 0.373 and 0.871 years;
++x = log(K/F_T), F_T = S0e^{rT}. Across all 217 calls, the IV RMSE is 1.8 vol points
++(MAE 0.9) and the price RMSE is 2.6 index points. Three deep in-the-money quotes at
++τ = 0.123 (ticks) have reconstructed prices ≤2 points below the discounted intrinsic
++value, so their implied volatility is undefined. The quotes shown also entered the
++calibration.
++
++**Figure 5 (deck Fig 8).** *Recovered risk-neutral density against a matched
++Black–Scholes lognormal.* (a) τ = 0.373: the recovered density (solid) and the
++lognormal with the same S0, r, T, q = 0 and σ equal to the ATM-forward implied
++volatility (21.0%; dashed), shown as densities of x = log(S_T/F_T) on the calibrated
++strike band. (b) Q(S_T < 0.8F_T) against maturity. The open marker (τ = 0.123) lies
++in a poorly fitted part of the smile and is not considered resolved.
++
++## Manuscript sentences
++
++**Figure 4.** Integrating the recovered risk-neutral density back into option
++prices reproduces the market implied-volatility smile to an RMSE of 1.8 vol points
++(0.5–1.7 at τ ≥ 0.2) and 2.6 index points in price across all 217 calibration calls.
++In the central band the agreement is within 0.1–0.7 vol points. The larger
++discrepancies are confined to two places:
++- the deep in-the-money wing at the shortest maturity, where vega is small and price
++  errors of ≈2 index points translate into IV errors of up to 13 vol points;
++- the upside wing at τ ≥ 0.373, where the calibrated surface itself under-prices
++  out-of-the-money calls by up to ≈4 vol points.
++
++Because C_f agrees with C_NN to 6×10⁻⁴ index points, the density retains the
++option-price information of the calibrated surface. It carries its misfits as well.
++
++**Figure 5.** Relative to a constant-volatility lognormal at the ATM-forward vol, the
++recovered density is negatively skewed at every maturity (quantile skewness −0.15 to
++−0.17, against +0.06 to +0.17 for the lognormal). Probability mass moves from the
++central-left region towards both the mode just above the forward and the downside
++tail. The downside probability Q(S_T < 0.8F_T) is 4.6 times the lognormal value at
++τ = 0.2 and 1.6 times at τ = 0.373. The excess shrinks to near parity (1.03) at
++τ = 0.871. Both densities reproduce the forward to within 0.05%, as risk-neutrality
++requires.
++
++## Limitations
++
++**Figure 4.**
++- This is an in-sample reconstruction, not predictive validation, because the same
++  quotes calibrated the network.
++- The dataset carries a single price per quote, with no bid/ask, so no within-spread
++  fraction can be reported.
++- The reconstruction is only as good as C_NN. Its residual misfits (the short-τ deep
++  ITM wing and the upside wing at τ ≥ 0.373) are inherited, not introduced, by the
++  density.
++
++**Figure 5.**
++- This is a benchmark and interpretation, not a validation.
++- Its numbers depend on the pre-specified ATM-forward rule: two-point linear
++  interpolation in log-moneyness.
++- The recovered density's thinner right tail is confounded by the calibration's
++  under-pricing of OTM calls, so it is not claimed as a market feature.
++- Full-support central moments are contaminated by extrapolation below K = 3600, so
++  quantile-based skewness and band-conditional moments are the reported shape
++  statistics.
++- Tail probabilities are reported only for thresholds inside the calibrated band
++  that are also locally well fitted.
+ 
+ ## Files
+ 
+diff --git a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py
+index ebb9b29..3bd40e2 100644
+--- a/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py
++++ b/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pub_captions.py
+@@ -193,9 +193,9 @@ def main():
+                      and abs(float(rr["tau"]) - 0.123) < 1e-6]
+             if tau123:
+                 r0 = tau123[0]
+-                cmd("FDskewFracBelow3600Tau123", f"{100*float(r0['skew_frac_below_3600']):+.0f}\\%")
+-                cmd("FDratioQ08Tau123", f"{float(r0['ratio_Q0p8']):.1f}")
+-                cmd("FDratioQ08Tau123Resolved",
++                cmd("FDskewFracBelowBandTauShort", f"{100*float(r0['skew_frac_below_3600']):+.0f}\\%")
++                cmd("FDratioQEightTauShort", f"{float(r0['ratio_Q0p8']):.1f}")
++                cmd("FDratioQEightTauShortResolved",
+                     "resolved" if r0["ratio_Q0p8_resolved"] == "True" else "NOT resolved")
+ 
+     os.makedirs(OUTDIR, exist_ok=True)
+diff --git a/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex b/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex
+index cb5f5fa..cd4a52c 100644
+--- a/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex
++++ b/Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/fd_numbers.tex
+@@ -60,3 +60,31 @@
+ \newcommand{\FDqNegTot}{36}
+ \newcommand{\FDqIntTot}{207}
+ \newcommand{\FDnTauDense}{33}
++\newcommand{\FDivRmse}{1.77}
++\newcommand{\FDivMae}{0.91}
++\newcommand{\FDivMax}{13.41}
++\newcommand{\FDivN}{214}
++\newcommand{\FDivChecksPassed}{18/18}
++\newcommand{\FDsigmaAtmLo}{19.5\%}
++\newcommand{\FDsigmaAtmHi}{21.8\%}
++\newcommand{\FDivNegFracWorst}{7.2\%}
++\newcommand{\FDmissUpperWorst}{3.8\times 10^{-16}}
++\newcommand{\FDquoteTotal}{217}
++\newcommand{\FDquoteActive}{207}
++\newcommand{\FDquoteInactive}{10}
++\newcommand{\FDivWingWorst}{3.21}
++\newcommand{\FDivCentralBest}{0.06}
++\newcommand{\FDpriceRmse}{2.64}
++\newcommand{\FDpriceMae}{2.03}
++\newcommand{\FDpriceMax}{8.80}
++\newcommand{\FDpriceRelRmse}{70.1\%}
++\newcommand{\FDnExcluded}{3}
++\newcommand{\FDwingUpMean}{-0.82}
++\newcommand{\FDwingDownMean}{-1.28}
++\newcommand{\FDbowleyMktFull}{-0.16}
++\newcommand{\FDbowleyBsFull}{+0.11}
++\newcommand{\FDbowleyMktCond}{-0.14}
++\newcommand{\FDbowleyBsCond}{+0.11}
++\newcommand{\FDskewFracBelowBandTauShort}{+186\%}
++\newcommand{\FDratioQEightTauShort}{20.4}
++\newcommand{\FDratioQEightTauShortResolved}{NOT resolved}
+diff --git a/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf b/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf
+index 365d683..72cc41c 100644
+Binary files a/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf and b/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.pdf differ
+diff --git a/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex b/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex
+index 02569aa..13c2271 100644
+--- a/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex
++++ b/Synthetic_Data_Tensorflow_Advanced/presentation/journal_forward_density.tex
+@@ -312,7 +312,66 @@
+ \end{frame}
+ 
+ % ============================================================
+-% 8. Closing
++% 8. Market reconstruction
++% ============================================================
++\begin{frame}{Turning the density back into calls}
++  \centering
++  \includegraphics[width=\figw\linewidth]{fig7_ivsmile.pdf}
++  \figcap{Figure 7.}{The recovered density integrated back into calls (RAW truncated
++    integral on $K\in[\FDKlo,\FDKhi]$ --- never $C_{NN}$ directly) and inverted to
++    implied vol, against the market smile it was extracted from, at three of the
++    \FDnmat\ quoted maturities (tick marks: the \FDnExcluded\ quotes below the
++    discounted intrinsic value, where no implied vol is defined). Overall RMSE
++    \FDivRmse\ vol points ($\FDivN$ invertible quotes of \FDquoteTotal\ calls,
++    \FDquoteActive\ Active $+$ \FDquoteInactive\ inactive --- neither the training
++    loader nor \texttt{load\_quotes} filters on Active, so all \FDquoteTotal\ are the
++    primary set here); in PRICE space, RMSE \FDpriceRmse\ index points (\FDpriceMax\
++    worst), \FDpriceRelRmse\ relative --- the large vol-point errors above sit at
++    deep-ITM, near-zero-vega strikes, where a tiny price miss is a large vol miss.
++    Signed wing error (mean, $|x|>0.15$): downside \FDwingDownMean\ vol points,
++    upside \FDwingUpMean. \red{Caveat:} this is an in-sample reconstruction, not a
++    prediction --- the same quotes calibrated the surface --- and there is no
++    bid/ask, so no within-spread fraction can be reported. The upside (OTM call)
++    wing is systematically under-priced by the calibrated surface itself
++    ($C_f\approx C_{NN}$ to $\le6\times10^{-4}$, so this is not an integration
++    artefact); Figure 8's thinner upside tail inherits this and is not read as a
++    market feature.}
++\end{frame}
++
++% ============================================================
++% 9. Economic benchmark
++% ============================================================
++\begin{frame}{Against a textbook lognormal}
++  \centering
++  \includegraphics[width=\figw\linewidth]{fig8_bsbench.pdf}
++  \figcap{Figure 8.}{(a) The recovered density against a Black-Scholes lognormal at
++    the ATM-forward vol ($\FDsigmaAtmLo$--$\FDsigmaAtmHi$ across maturities),
++    $\tau=0.373$ (widest quote range, restricted to the reliable support
++    $[3600,10000]$), in $g(x)=f(K)K$ so the log-moneyness Jacobian is explicit. The
++    headline shape statistic is quantile (Bowley) skew, not the central-moment
++    skew: on the FULL support the latter is contaminated by an extrapolated,
++    near-zero-mass dipole below $K{=}3600$ (at $\tau{=}0.123$ it supplies
++    \FDskewFracBelowBandTauShort\ of the total and flips its sign) --- Bowley skew is
++    robust to that: market \FDbowleyMktFull\ (full) / \FDbowleyMktCond\
++    (trained-band conditional) against BS's \FDbowleyBsFull\ / \FDbowleyBsCond,
++    consistently negative (left-skewed) versus BS's positive skew at every
++    maturity. (b) $Q(S_T<0.8F_T)$ against $\tau$, the DOWNSIDE-only headline result
++    (the calibrated surface under-prices OTM calls in the upside wing --- see
++    Figure 7 --- so the upside tail, $Q(S_T{>}1.2F_T)$, is confounded and not shown
++    here as an economic claim). The downside fit itself is good from
++    $\tau{\ge}0.2$ on, which is what licenses reading this panel economically there;
++    at $\tau=0.123$ (open red marker) $0.8F_T$ falls in the poorly-fit deep-ITM
++    downside wing (nearest-quote IV error \red{exceeds 3 vol points}), so that
++    point's ratio of \FDratioQEightTauShort$\times$ is \red{\FDratioQEightTauShortResolved}
++    and is not headlined. \red{Caveat:} this is an \emph{interpretation}, not a
++    validation --- the benchmark depends on the ATM-vol rule; the recovered density
++    itself carries a negative-mass fraction of up to \FDivNegFracWorst\ of grid
++    points (worst missing upper tail $\FDmissUpperWorst$), reported rather than
++    clipped.}
++\end{frame}
++
++% ============================================================
++% 10. Closing
+ % ============================================================
+ \begin{frame}{The claim}
+   \small

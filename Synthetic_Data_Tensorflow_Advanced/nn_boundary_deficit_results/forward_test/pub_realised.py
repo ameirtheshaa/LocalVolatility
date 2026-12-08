@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Figure 5 (deck numbering): the risk-neutral density vs the realised DAX path.
+r"""Figure 5 (deck numbering): the risk-neutral density vs the realised DAX path; superseded for publication by paper_figures Figure 5.
 
 TWO panels, not four.  The working version carried a LOG-space row beside the level
 row, which invited the reader to compare them as equals.  They are not equals: the

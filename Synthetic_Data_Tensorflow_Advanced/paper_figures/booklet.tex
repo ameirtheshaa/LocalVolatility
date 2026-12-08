@@ -1,0 +1,143 @@
+% booklet.tex -- proof booklet of the journal figure set: Main Figures 1-6, Appendix Figures A1-A2 and the
+% supplementary Figure S1 (six A4 pages: F1 F2 | F3 F4 | F5 with Table 5 under it, centred | F6, centred | A1 A2 | S1).
+% Build:  python -m paper_figures.build_all   (pdflatex twice, from the paper_figures folder, with
+% SOURCE_DATE_EPOCH=0 TZ=UTC LC_ALL=C; the PDF is copied to out/forward_density_figures.pdf).
+% Inputs: out/paper_numbers.tex (every number, from make_numbers.py), captions.tex (the final captions,
+% \PFcapRealExt for S1), table5.tex (Table 5, the values behind Figures 5 and S1: \PFtabReal and its caption) and the
+% figure PDFs in out/pdf/ (paper order = manifest.FIGURES, then S1).
+%
+% Deterministic PDF: no creation / modification date, no trailer ID, no PTEX info entries.
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=-1
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=0.75in,right=0.75in,top=0.5in,bottom=0.5in,footskip=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\pdfinfo{/Title (Figures and captions in paper order)}
+
+\input{out/paper_numbers.tex}
+\input{captions.tex}
+\input{table5.tex}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\raggedbottom
+\emergencystretch=3em
+\setlength{\intextsep}{4pt}
+\setlength{\abovecaptionskip}{4pt}
+
+% Double-column figures are 7.0 in wide at natural size, which exceeds the 6.77 in text width of an A4
+% page with 0.75 in side margins: they are scaled to \linewidth (0.97x), so that two figures with their
+% 70-220 word captions share a page (top and bottom margins 0.5 in, page number 0.25 in below the text).
+% Single-column figures (3.4 in) are shown at natural size, with the caption set to the 3.4 in column width; Figure 6 (3.6 in, the
+% manifest width class single_wide) likewise, with the caption set to its own 3.6 in width.
+\newcommand{\PFcolwidth}{3.4in}
+\newcommand{\PFwidecolwidth}{3.6in}
+
+\begin{document}
+\pagestyle{plain}
+
+{\large\bfseries Figures and captions in paper order}\par\vspace{4pt}
+
+% ---------------------------------------------------------------------------------- main figures
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F1_dax_rawfd.pdf}
+  {\footnotesize\caption{\PFcapDax}\label{fig:dax}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F2_selfconsistency.pdf}
+  {\footnotesize\caption{\PFcapSelf}\label{fig:self}}
+\end{figure}
+\clearpage
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F3_ivsmile.pdf}
+  {\footnotesize\caption{\PFcapIvs}\label{fig:ivs}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/F4_bsbench.pdf}
+  {\footnotesize\caption{\PFcapBsb}\label{fig:bsb}}
+\end{figure}
+\clearpage
+
+% Figure 5 with Table 5 (the values behind Figures 5 and S1) under it, alone on their page, centred vertically (the spare space
+% is not filled with other content).  The table is numbered 5 (the paper's table numbering) and its caption is above it.
+\vspace*{\fill}
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{\PFcolwidth}
+    \includegraphics[width=\PFcolwidth]{out/pdf/F5_realised.pdf}\par\vspace{4pt}
+    {\footnotesize\caption{\PFcapReal}\label{fig:real}}
+  \end{minipage}
+\end{figure}
+\setcounter{table}{4}
+% Table 5 is set in script size with its rows at 0.9 of the line pitch: with the column headers and the estimator note added after the
+% third cold read (and the longer Figure 5 caption) it no longer fits under Figure 5 on page 3 at its earlier, larger size.
+\begin{table}[H]
+  \centering
+  \scriptsize\renewcommand{\arraystretch}{0.9}
+  \caption{\PFtabRealCaption}\label{tab:real}
+  \vspace{2pt}
+  \PFtabReal
+\end{table}
+\vspace*{\fill}
+\clearpage
+
+% Figure 6 (the realised DAX closes against the option-implied density) alone on its page, centred vertically like Figure 5; it is the
+% sixth main figure, so it comes after the Figure 5 page and before the appendix.
+\vspace*{\fill}
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{\PFwidecolwidth}
+    \includegraphics[width=\PFwidecolwidth]{out/pdf/F6_option_vs_dax.pdf}\par\vspace{4pt}
+    {\footnotesize\caption{\PFcapOption}\label{fig:option}}
+  \end{minipage}
+\end{figure}
+\vspace*{\fill}
+\clearpage
+
+% ------------------------------------------------------------------------------------- appendix
+\section*{Appendix}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{out/pdf/A1_synth_benchmark.pdf}
+  {\footnotesize\caption{\PFcapSynth}\label{fig:synth}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{\PFcolwidth}
+    \includegraphics[width=\PFcolwidth]{out/pdf/A2_extraction_check.pdf}\par\vspace{4pt}
+    {\footnotesize\caption{\PFcapExt}\label{fig:ext}}
+  \end{minipage}
+\end{figure}
+\clearpage
+
+% ------------------------------------------------------------------------------ supplementary
+\section*{Supplementary}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{\PFcolwidth}
+    \includegraphics[width=\PFcolwidth]{out/pdf/F5S_realised_extended_window.pdf}\par\vspace{4pt}
+    {\footnotesize\caption{\PFcapRealExt}\label{fig:realext}}
+  \end{minipage}
+\end{figure}
+
+\end{document}

@@ -1,0 +1,700 @@
+{
+  "S0": 5752.51,
+  "arrays": {
+    "Cnn_curve": "NN price curve",
+    "Cnn_q": "NN price at the quote strikes",
+    "Cq": "quoted call prices (index points)",
+    "K_curve": "strikes of the NN price curve",
+    "K_f": "strikes of the NN density (2.5 apart)",
+    "Kq": "quote strikes",
+    "Kq_int": "interior quote strikes",
+    "bound": "rounding bound at eps = 5e-4",
+    "fA": "raw second difference of the quotes e^{r tau} D2C (density units)",
+    "f_nn": "NN density, autodiff (density units, not scaled)",
+    "within": "1 if |fA| <= bound else 0"
+  },
+  "curve_range": [
+    3600.0,
+    10000.0
+  ],
+  "derived": {
+    "Cnn_q": "the same evaluation at the 62 quote strikes; equals the cached C_nn_at_quotes_2",
+    "K_curve, Cnn_curve": "not in the upstream caches: forward evaluation of the frozen network nbexpk7 at tau = 0.373 on K = 3600..10000 step 5 (inference only)",
+    "conservative.*": "counts at eps = 1e-3 are not in fig2_stats.json",
+    "inference.curve_vs_density": "consistency of panel (a) with panel (b): step-50 second difference of the inferred price curve against the cached autodiff density",
+    "per_tau[].K_max_fA, K_max_f_nn, max_fA, max_f_nn_trained": "locations / heights of the largest raw value and of the NN peak",
+    "per_tau[].longest_run_within": "extent of the longest run of consecutive interior strikes within quote precision of zero (quotes collinear there); max_dev_from_line = largest distance of those quotes from their least-squares line, n_exact_zero = exactly zero second differences",
+    "per_tau[].n_exact_zero": "raw second differences that are exactly zero",
+    "per_tau[].nn_neg.*.min_f": "minimum NN density per region, from the cached density grid",
+    "per_tau[].nn_neg.quoted": "NN negativity inside the quoted strike range is not in the caches",
+    "per_tau[].quoted_width": "highest minus lowest quoted strike (equal to the manifest range, asserted against the strike ladders of the cache)",
+    "ranges.*, pooled.*": "min / max / sums over the five maturities of the quantities above",
+    "rmse_rep_is_lowest, rep_is_widest_quoted_range": "why tau = 0.373 is the plotted maturity: strictly the lowest NN price RMSE and strictly the widest quoted strike range of the five maturities (recomputed from the cache)",
+    "sensitivity.*": "one-index-point sensitivity at the interior strike nearest the forward; shift = e^{r tau} * 2 * 1 / (h1 h2), peak = max NN density in the quoted range, ratio = shift / peak (a sensitivity, not a measured noise level)",
+    "within": "flag |fA| <= bound at the reference precision (eps = 5e-4), recomputed"
+  },
+  "eps": {
+    "conservative": 0.001,
+    "round": 0.0005
+  },
+  "f_window": [
+    3400.0,
+    10200.0
+  ],
+  "figure": {
+    "height_in": 2.7,
+    "key": "dax_rawfd",
+    "number": "1",
+    "out_stem": "F1_dax_rawfd",
+    "placement": "main",
+    "short_title": "DAX quotes: raw second differences vs NN density",
+    "width": "double"
+  },
+  "forward_rep": 5838.980918173879,
+  "i_rep": 2,
+  "inference": {
+    "K_first": 3600.0,
+    "K_last": 10000.0,
+    "K_step": 5.0,
+    "cache_inputs_screened_for_placeholders": 2,
+    "cached_quotes_equal_csv_quotes": true,
+    "call": "d2surface.call_nn(phi, S0, Tmax, tau, K)  (forward pass of the frozen network)",
+    "curve_vs_density": {
+      "h": 50.0,
+      "max": 0.0010170815680424234,
+      "mean": 0.00017344958695049146,
+      "n_points": 1261,
+      "tolerance_max": 0.01,
+      "tolerance_mean": 0.001,
+      "what": "e^{r tau} * central second difference of the NN price curve, step h, against the autodiff density, |difference| as a fraction of the NN peak"
+    },
+    "inputs_screened_for_placeholders": 4,
+    "max_abs_diff_curve_vs_quotes": 8.149072527885437e-10,
+    "max_rel_diff_at_quotes": 0.0,
+    "max_rel_diff_curve_vs_quotes": 1.960361902410804e-06,
+    "model": "nbexpk7",
+    "model_integrity_after": {
+      "fig1_noise_sweep": {
+        "path": "../../../Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep",
+        "status": "superseded"
+      },
+      "nbexpk7": {
+        "n_files": 3,
+        "path": "../../../Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/models/nbexpk7",
+        "status": "ok"
+      }
+    },
+    "model_integrity_before": {
+      "fig1_noise_sweep": {
+        "path": "../../../Synthetic_Data_Tensorflow_Advanced/models/runs/fig1_noise_sweep",
+        "status": "superseded"
+      },
+      "nbexpk7": {
+        "n_files": 3,
+        "path": "../../../Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/models/nbexpk7",
+        "status": "ok"
+      }
+    },
+    "model_integrity_note": "prov.check_model_dirs() summaries (paths relative to the worktree root, free-text messages dropped).  Only 'nbexpk7' (the DAX network evaluated here) gates the extraction; 'fig1_noise_sweep' belongs to Appendix A1 and reports 'superseded' because the default baseline for it records Dropbox placeholders (PROVENANCE_ADDENDUM D3).",
+    "n_points": 1281,
+    "n_quote_strikes_on_curve_grid": 62,
+    "n_quotes_checked": 62,
+    "passed": true,
+    "performed": true,
+    "pinned_caches_verified": 3,
+    "tau": 0.373,
+    "tensorflow_version": "2.19.0",
+    "tolerance_abs_curve_vs_quotes": 1e-08,
+    "tolerance_rel": 1e-06,
+    "training": "none: weights are loaded and evaluated, never fitted, compiled or saved"
+  },
+  "key": "dax_rawfd",
+  "n_calls": 217,
+  "n_interior_total": 207,
+  "n_tau": 5,
+  "per_tau": [
+    {
+      "K_max_fA": 6150.0,
+      "K_max_f_nn": 5882.5,
+      "conservative": {
+        "eps": 0.001,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 23,
+        "n_within": 33
+      },
+      "longest_run_within": {
+        "K_first": 5850.0,
+        "K_last": 6100.0,
+        "K_quote_hi": 6150.0,
+        "K_quote_lo": 5800.0,
+        "max_dev_from_line": 0.0004642857149548263,
+        "n_exact_zero": 0,
+        "n_interior": 6,
+        "n_quotes_collinear": 8,
+        "span": 350.0
+      },
+      "max_fA": 0.005430251220240972,
+      "max_f_nn_trained": 0.0010421642660378633,
+      "n_exact_zero": 5,
+      "n_interior": 56,
+      "n_neg_raw": 9,
+      "n_quotes": 58,
+      "nn_neg": {
+        "extrapolated": {
+          "frac": 0.09382352941176471,
+          "min_f": -1.9684366097017886e-06,
+          "n_neg": 319,
+          "n_pts": 3400,
+          "pct": 9.382352941176471
+        },
+        "quoted": {
+          "K_hi": 8400.0,
+          "K_lo": 3800.0,
+          "frac": 0.0,
+          "min_f": 6.905789229897748e-08,
+          "n_neg": 0,
+          "n_pts": 1841,
+          "pct": 0.0
+        },
+        "trained": {
+          "K_hi": 10000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 4.5795477069010697e-10,
+          "n_neg": 0,
+          "n_pts": 2561,
+          "pct": 0.0
+        }
+      },
+      "nn_price_rmse": 3.240242478494131,
+      "quoted_width": 4600.0,
+      "round": {
+        "eps": 0.0005,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 23,
+        "n_within": 33
+      },
+      "spike_ratio": 5.2105521146737175,
+      "tau": 0.123
+    },
+    {
+      "K_max_fA": 5800.0,
+      "K_max_f_nn": 5932.5,
+      "conservative": {
+        "eps": 0.001,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 12,
+        "n_within": 17
+      },
+      "longest_run_within": {
+        "K_first": 5550.0,
+        "K_last": 5750.0,
+        "K_quote_hi": 5800.0,
+        "K_quote_lo": 5500.0,
+        "max_dev_from_line": 0.00042857143034780165,
+        "n_exact_zero": 0,
+        "n_interior": 5,
+        "n_quotes_collinear": 7,
+        "span": 300.0
+      },
+      "max_fA": 0.005429260812526019,
+      "max_f_nn_trained": 0.0007924202297933386,
+      "n_exact_zero": 0,
+      "n_interior": 29,
+      "n_neg_raw": 7,
+      "n_quotes": 31,
+      "nn_neg": {
+        "extrapolated": {
+          "frac": 0.1261764705882353,
+          "min_f": -1.713755139569884e-06,
+          "n_neg": 429,
+          "n_pts": 3400,
+          "pct": 12.617647058823529
+        },
+        "quoted": {
+          "K_hi": 7000.0,
+          "K_lo": 4800.0,
+          "frac": 0.0,
+          "min_f": 3.648686865098509e-05,
+          "n_neg": 0,
+          "n_pts": 881,
+          "pct": 0.0
+        },
+        "trained": {
+          "K_hi": 10000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 5.10122532533564e-10,
+          "n_neg": 0,
+          "n_pts": 2561,
+          "pct": 0.0
+        }
+      },
+      "nn_price_rmse": 3.005177480185339,
+      "quoted_width": 2200.0,
+      "round": {
+        "eps": 0.0005,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 12,
+        "n_within": 17
+      },
+      "spike_ratio": 6.851491933695279,
+      "tau": 0.2
+    },
+    {
+      "K_max_fA": 6200.0,
+      "K_max_f_nn": 6017.5,
+      "conservative": {
+        "eps": 0.001,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 29,
+        "n_within": 31
+      },
+      "longest_run_within": {
+        "K_first": 5900.0,
+        "K_last": 6150.0,
+        "K_quote_hi": 6200.0,
+        "K_quote_lo": 5850.0,
+        "max_dev_from_line": 0.0003095238102446274,
+        "n_exact_zero": 0,
+        "n_interior": 6,
+        "n_quotes_collinear": 8,
+        "span": 350.0
+      },
+      "max_fA": 0.003180703832794666,
+      "max_f_nn_trained": 0.000574766598793582,
+      "n_exact_zero": 4,
+      "n_interior": 60,
+      "n_neg_raw": 15,
+      "n_quotes": 62,
+      "nn_neg": {
+        "extrapolated": {
+          "frac": 0.11323529411764706,
+          "min_f": -1.4007687728519657e-06,
+          "n_neg": 385,
+          "n_pts": 3400,
+          "pct": 11.323529411764707
+        },
+        "quoted": {
+          "K_hi": 10000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 6.518735722774659e-10,
+          "n_neg": 0,
+          "n_pts": 2561,
+          "pct": 0.0
+        },
+        "trained": {
+          "K_hi": 10000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 6.518735722774659e-10,
+          "n_neg": 0,
+          "n_pts": 2561,
+          "pct": 0.0
+        }
+      },
+      "nn_price_rmse": 2.0851232002335096,
+      "quoted_width": 6400.0,
+      "round": {
+        "eps": 0.0005,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 30,
+        "n_within": 30
+      },
+      "spike_ratio": 5.533905135529568,
+      "tau": 0.373
+    },
+    {
+      "K_max_fA": 5900.0,
+      "K_max_f_nn": 6137.5,
+      "conservative": {
+        "eps": 0.001,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 20,
+        "n_within": 11
+      },
+      "longest_run_within": {
+        "K_first": 5300.0,
+        "K_last": 5400.0,
+        "K_quote_hi": 5500.0,
+        "K_quote_lo": 5200.0,
+        "max_dev_from_line": 0.0003000000016299964,
+        "n_exact_zero": 0,
+        "n_interior": 2,
+        "n_quotes_collinear": 4,
+        "span": 300.0
+      },
+      "max_fA": 0.0012132126002551138,
+      "max_f_nn_trained": 0.0004423550694709944,
+      "n_exact_zero": 4,
+      "n_interior": 31,
+      "n_neg_raw": 2,
+      "n_quotes": 33,
+      "nn_neg": {
+        "extrapolated": {
+          "frac": 0.10029411764705883,
+          "min_f": -1.2929531712224772e-06,
+          "n_neg": 341,
+          "n_pts": 3400,
+          "pct": 10.029411764705882
+        },
+        "quoted": {
+          "K_hi": 8000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 2.830858246751595e-05,
+          "n_neg": 0,
+          "n_pts": 1761,
+          "pct": 0.0
+        },
+        "trained": {
+          "K_hi": 10000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 1.6466229462931129e-09,
+          "n_neg": 0,
+          "n_pts": 2561,
+          "pct": 0.0
+        }
+      },
+      "nn_price_rmse": 2.227480378601302,
+      "quoted_width": 4400.0,
+      "round": {
+        "eps": 0.0005,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 20,
+        "n_within": 11
+      },
+      "spike_ratio": 2.742621672011075,
+      "tau": 0.603
+    },
+    {
+      "K_max_fA": 6300.0,
+      "K_max_f_nn": 6305.0,
+      "conservative": {
+        "eps": 0.001,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 25,
+        "n_within": 6
+      },
+      "longest_run_within": {
+        "K_first": 5700.0,
+        "K_last": 5800.0,
+        "K_quote_hi": 5900.0,
+        "K_quote_lo": 5600.0,
+        "max_dev_from_line": 0.0003000000018573701,
+        "n_exact_zero": 0,
+        "n_interior": 2,
+        "n_quotes_collinear": 4,
+        "span": 300.0
+      },
+      "max_fA": 0.0009851309573884377,
+      "max_f_nn_trained": 0.0003530346655981267,
+      "n_exact_zero": 0,
+      "n_interior": 31,
+      "n_neg_raw": 3,
+      "n_quotes": 33,
+      "nn_neg": {
+        "extrapolated": {
+          "frac": 0.10147058823529412,
+          "min_f": -1.3176282106785443e-06,
+          "n_neg": 345,
+          "n_pts": 3400,
+          "pct": 10.147058823529411
+        },
+        "quoted": {
+          "K_hi": 9000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 7.557112642951469e-06,
+          "n_neg": 0,
+          "n_pts": 2161,
+          "pct": 0.0
+        },
+        "trained": {
+          "K_hi": 10000.0,
+          "K_lo": 3600.0,
+          "frac": 0.0,
+          "min_f": 2.3641252014835318e-07,
+          "n_neg": 0,
+          "n_pts": 2561,
+          "pct": 0.0
+        }
+      },
+      "nn_price_rmse": 2.3713071097813776,
+      "quoted_width": 5400.0,
+      "round": {
+        "eps": 0.0005,
+        "n_neg_beyond": 0,
+        "n_pos_beyond": 25,
+        "n_within": 6
+      },
+      "spike_ratio": 2.7904652244826607,
+      "tau": 0.871
+    }
+  ],
+  "pooled": {
+    "conservative": {
+      "eps": 0.001,
+      "n_neg_beyond": 0,
+      "n_pos_beyond": 109,
+      "n_within": 98
+    },
+    "n_exact_zero": 13,
+    "n_interior": 207,
+    "n_neg_raw": 36,
+    "nn_neg_extrapolated": 1819,
+    "nn_neg_quoted": 0,
+    "nn_neg_trained": 0,
+    "nn_pts_extrapolated": 17000,
+    "nn_pts_quoted": 9205,
+    "nn_pts_trained": 12805,
+    "round": {
+      "eps": 0.0005,
+      "n_neg_beyond": 0,
+      "n_pos_beyond": 110,
+      "n_within": 97
+    }
+  },
+  "quote_date": "7 August 2001",
+  "quoted_range": [
+    3600.0,
+    10000.0
+  ],
+  "r": 0.04,
+  "ranges": {
+    "nn_min_f_extrap_max": -1.2929531712224772e-06,
+    "nn_min_f_extrap_min": -1.9684366097017886e-06,
+    "nn_neg_extrap_frac_max": 0.1261764705882353,
+    "nn_neg_extrap_frac_min": 0.09382352941176471,
+    "nn_neg_extrap_pct_max": 12.61764705882353,
+    "nn_neg_extrap_pct_min": 9.382352941176471,
+    "nn_price_rmse_max": 3.240242478494131,
+    "nn_price_rmse_min": 2.0851232002335096,
+    "spike_ratio_max": 6.851491933695279,
+    "spike_ratio_min": 2.742621672011075
+  },
+  "rep": {
+    "K_max_fA": 6200.0,
+    "K_max_f_nn": 6017.5,
+    "conservative": {
+      "eps": 0.001,
+      "n_neg_beyond": 0,
+      "n_pos_beyond": 29,
+      "n_within": 31
+    },
+    "longest_run_within": {
+      "K_first": 5900.0,
+      "K_last": 6150.0,
+      "K_quote_hi": 6200.0,
+      "K_quote_lo": 5850.0,
+      "max_dev_from_line": 0.0003095238102446274,
+      "n_exact_zero": 0,
+      "n_interior": 6,
+      "n_quotes_collinear": 8,
+      "span": 350.0
+    },
+    "max_fA": 0.003180703832794666,
+    "max_f_nn_trained": 0.000574766598793582,
+    "n_exact_zero": 4,
+    "n_interior": 60,
+    "n_neg_raw": 15,
+    "n_quotes": 62,
+    "nn_neg": {
+      "extrapolated": {
+        "frac": 0.11323529411764706,
+        "min_f": -1.4007687728519657e-06,
+        "n_neg": 385,
+        "n_pts": 3400,
+        "pct": 11.323529411764707
+      },
+      "quoted": {
+        "K_hi": 10000.0,
+        "K_lo": 3600.0,
+        "frac": 0.0,
+        "min_f": 6.518735722774659e-10,
+        "n_neg": 0,
+        "n_pts": 2561,
+        "pct": 0.0
+      },
+      "trained": {
+        "K_hi": 10000.0,
+        "K_lo": 3600.0,
+        "frac": 0.0,
+        "min_f": 6.518735722774659e-10,
+        "n_neg": 0,
+        "n_pts": 2561,
+        "pct": 0.0
+      }
+    },
+    "nn_price_rmse": 2.0851232002335096,
+    "quoted_width": 6400.0,
+    "round": {
+      "eps": 0.0005,
+      "n_neg_beyond": 0,
+      "n_pos_beyond": 30,
+      "n_within": 30
+    },
+    "spike_ratio": 5.533905135529568,
+    "tau": 0.373
+  },
+  "rep_is_widest_quoted_range": true,
+  "rmse_rep_is_lowest": true,
+  "sensitivity": {
+    "per_tau": [
+      {
+        "K_atm": 5800.0,
+        "bound_conservative": 1.6078913969178983e-06,
+        "bound_conservative_over_peak": 0.0015428387340806035,
+        "bound_round": 8.039456984589491e-07,
+        "bound_round_over_peak": 0.0007714193670403018,
+        "forward": 5780.8820873026125,
+        "h1": 50.0,
+        "h2": 50.0,
+        "peak": 0.0010421642660378633,
+        "ratio": 0.7714193670403018,
+        "shift": 0.0008039456984589492,
+        "tau": 0.123
+      },
+      {
+        "K_atm": 5800.0,
+        "bound_conservative": 1.6128513368068376e-06,
+        "bound_conservative_over_peak": 0.002035348513537401,
+        "bound_round": 8.064256684034188e-07,
+        "bound_round_over_peak": 0.0010176742567687006,
+        "forward": 5798.714652184189,
+        "h1": 50.0,
+        "h2": 50.0,
+        "peak": 0.0007924202297933386,
+        "ratio": 1.0176742567687007,
+        "shift": 0.0008064256684034188,
+        "tau": 0.2
+      },
+      {
+        "K_atm": 5850.0,
+        "bound_conservative": 1.6240509741101199e-06,
+        "bound_conservative_over_peak": 0.00282558342380882,
+        "bound_round": 8.120254870550599e-07,
+        "bound_round_over_peak": 0.00141279171190441,
+        "forward": 5838.980918173879,
+        "h1": 50.0,
+        "h2": 50.0,
+        "peak": 0.000574766598793582,
+        "ratio": 1.4127917119044102,
+        "shift": 0.00081202548705506,
+        "tau": 0.373
+      },
+      {
+        "K_atm": 5900.0,
+        "bound_conservative": 4.097652960415814e-07,
+        "bound_conservative_over_peak": 0.0009263266645313083,
+        "bound_round": 2.048826480207907e-07,
+        "bound_round_over_peak": 0.00046316333226565417,
+        "forward": 5892.947407830395,
+        "h1": 100.0,
+        "h2": 100.0,
+        "peak": 0.0004423550694709944,
+        "ratio": 0.4631633322656542,
+        "shift": 0.00020488264802079074,
+        "tau": 0.603
+      },
+      {
+        "K_atm": 6000.0,
+        "bound_conservative": 4.1418160916057625e-07,
+        "bound_conservative_over_peak": 0.0011732037941907256,
+        "bound_round": 2.0709080458028813e-07,
+        "bound_round_over_peak": 0.0005866018970953628,
+        "forward": 5956.459621280766,
+        "h1": 100.0,
+        "h2": 100.0,
+        "peak": 0.0003530346655981267,
+        "ratio": 0.5866018970953628,
+        "shift": 0.00020709080458028813,
+        "tau": 0.871
+      }
+    ],
+    "rep": {
+      "K_atm": 5850.0,
+      "bound_conservative": 1.6240509741101199e-06,
+      "bound_conservative_over_peak": 0.00282558342380882,
+      "bound_round": 8.120254870550599e-07,
+      "bound_round_over_peak": 0.00141279171190441,
+      "forward": 5838.980918173879,
+      "h1": 50.0,
+      "h2": 50.0,
+      "peak": 0.000574766598793582,
+      "ratio": 1.4127917119044102,
+      "shift": 0.00081202548705506,
+      "tau": 0.373
+    }
+  },
+  "sensitivity_delta_index_points": 1.0,
+  "sources": {
+    "d2surface": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/d2surface.py",
+      "role": "forward evaluation of the frozen network",
+      "sha256": "e56727220e74b2d7e04e3755c7cca1ac9dc2c3f7d8b6ecc6096601a6519b40d7"
+    },
+    "derivs": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/density_validation/derivs.py",
+      "role": "second differences and rounding bound used for the recomputation",
+      "sha256": "71993d42151c6418cdfd12d9aa16017d239cdc42eb767ee9a2795bde668cc474"
+    },
+    "fig2_data": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/w0_caches/fig2_data.npz",
+      "role": "pinned cache: quotes, raw second differences, bounds, NN price at the quotes, NN density on the K grid",
+      "sha256": "e04933f81ffabd95ac29e6de34e57c947790c8f7c6327b8c18988533aa93a4f7"
+    },
+    "fig2_script": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/density_validation/fig2_dax.py",
+      "role": "script that generated the pinned fig2 cache (reference)",
+      "sha256": "22b8803b7d271bae56bfbb84b0633f5c55ed2fadf188711aeafb637570376fab"
+    },
+    "fig2_stats": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/presentation/figures/forward_density/pub3/fig2_stats.json",
+      "role": "pinned cache: statistics asserted against",
+      "sha256": "c402a3abca2e863d25ce400660881e79b132abc5d4b18bb272bcd5ee0861bd85"
+    },
+    "forward_test": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/forward_test.py",
+      "role": "model loading and quote reading used by d2surface",
+      "sha256": "88531cf5f3b792f8f59de7ba266a32c03c29f69bb33cca4fd213796412901c1a"
+    },
+    "model_metadata": {
+      "path": "../../../Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/models/nbexpk7/metadata.json",
+      "role": "frozen model metadata",
+      "sha256": "c1d58be9b62f273df32799ea744a7831726487cfdcdbab159d4227a55daa3c8d"
+    },
+    "model_phi": {
+      "path": "../../../Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/models/nbexpk7/NN_phi_final.keras",
+      "role": "frozen price network (read only)",
+      "sha256": "72f94a0754a2a07e9642dc5ba55d8a6d869c6729dfd54729f1a560e2fd5a2e3a"
+    },
+    "quotes_csv": {
+      "path": "../../../Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/dax_expk/data/dataTrain_7_August_2001.csv",
+      "role": "DAX quotes, 7 August 2001",
+      "sha256": "bea8fc4cdba40512e222c9f6527ebcdab9746268d4f4866ce4c183ec7225c45a"
+    }
+  },
+  "tau_rep": 0.373,
+  "trained_range": [
+    3600.0,
+    10000.0
+  ],
+  "verified_against_cache": [
+    "fA (rtol 1e-10)",
+    "bound at eps = 5e-4 (rtol 1e-10)",
+    "n_interior",
+    "n_neg_raw",
+    "round.n_within",
+    "round.n_neg_beyond",
+    "round.n_pos_beyond",
+    "longest_run_within.n_interior (max_run_zero)",
+    "spike_ratio",
+    "nn_price_rmse",
+    "nn_neg.trained / nn_neg.extrapolated (n_neg, n_pts)",
+    "quote price hashes",
+    "pooled counts"
+  ]
+}

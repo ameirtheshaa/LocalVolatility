@@ -1,0 +1,233 @@
+{
+  "aligned": {
+    "S_first": 5752.509765625,
+    "S_last": 4232.39990234375,
+    "S_peak": 5752.509765625,
+    "S_trough": 3787.22998046875,
+    "date_peak": "2001-08-07",
+    "date_trough": "2001-09-21",
+    "end": "2002-06-21",
+    "expiry_act365_date": "2002-06-21",
+    "expiry_date": "2002-06-21",
+    "expiry_days_365_25": 318,
+    "expiry_days_act365": 318,
+    "expiry_days_exact_365_25": 318.13275,
+    "expiry_days_exact_act365": 317.915,
+    "expiry_is_third_friday": true,
+    "expiry_is_trading_day": true,
+    "expiry_same_under_both_day_counts": true,
+    "expiry_tau": 0.871,
+    "expiry_third_friday": "2002-06-21",
+    "expiry_weekday": "Friday",
+    "fall_peak_to_trough_pct": 34.16386699419581,
+    "fall_start_to_end_pct": 26.42515919512034,
+    "kde": {
+      "bandwidth": 0.3397203362437362,
+      "grid_hi": 4.2,
+      "grid_lo": -4.2,
+      "integral": 0.9999991132776734,
+      "mean": 3.7932654808892075e-06,
+      "mode": 0.4299999999999997,
+      "n_grid": 841,
+      "peak": 0.4404995770230613,
+      "pre_shrink": 0.9468534180044105,
+      "rate": 0.04,
+      "sd": 1.0039269064267866,
+      "skew": -0.5267370890414886
+    },
+    "model_rate": {
+      "bowley_quartile": -0.02097614010907832,
+      "lag1_acf_standard": 0.9421754482440651,
+      "lag1_autocorr": 0.9675350488376248,
+      "n_eff_acf": 6.57985144937107,
+      "n_eff_ar1": 3.6465699612942655,
+      "n_zlow": 36,
+      "q05": -1.9601883632045445,
+      "q25": -0.5599449154210555,
+      "q50": 0.10848439148522562,
+      "q75": 0.7494476955264794,
+      "q95": 1.2496870625968897,
+      "qskew": -0.28894270354636503,
+      "rate": 0.04,
+      "rate_pct": 4.0,
+      "z_max": 2.556144042080894,
+      "z_min": -3.1267204910896567
+    },
+    "n": 221,
+    "original_rate": {
+      "bowley_quartile": -0.018045545687376756,
+      "lag1_acf_standard": 0.9416284187757529,
+      "lag1_autocorr": 0.9675751985122618,
+      "n_eff_acf": 6.643969219760635,
+      "n_eff_ar1": 3.6419858992980094,
+      "n_zlow": 36,
+      "q05": -1.9383833088120728,
+      "q25": -0.5466440997443118,
+      "q50": 0.10691667716424251,
+      "q75": 0.737307840671625,
+      "q95": 1.2763287295496397,
+      "qskew": -0.27246233041678275,
+      "rate": 0.045,
+      "rate_pct": 4.5,
+      "z_max": 2.588210079408897,
+      "z_min": -3.1056748673387333
+    },
+    "start": "2001-08-07",
+    "window_years": 0.876984126984127,
+    "z_low_threshold": -1.0
+  },
+  "checks": {
+    "aligned_is_a_date_ordered_prefix": true,
+    "aligned_qskew_4p5_vs_realised_json": 0.0,
+    "expiry_is_third_friday": true,
+    "expiry_same_under_both_day_counts": true,
+    "kde_integral_minus_one": 8.867223265651702e-07,
+    "n_equals_221": true,
+    "parity_items": [
+      "aligned_4.0pct_bowley_quartile",
+      "aligned_4.0pct_lag1_autocorr",
+      "aligned_4.0pct_n_eff_ar1",
+      "aligned_4.0pct_qskew",
+      "aligned_4.5pct_bowley_quartile",
+      "aligned_4.5pct_lag1_autocorr",
+      "aligned_4.5pct_n_eff_ar1",
+      "aligned_4.5pct_q05",
+      "aligned_4.5pct_q25",
+      "aligned_4.5pct_q50",
+      "aligned_4.5pct_q75",
+      "aligned_4.5pct_q95",
+      "aligned_4.5pct_qskew",
+      "full_4.0pct_bowley_quartile",
+      "full_4.0pct_lag1_autocorr",
+      "full_4.0pct_n_eff_ar1",
+      "full_4.0pct_qskew",
+      "full_4.5pct_bowley_quartile",
+      "full_4.5pct_lag1_autocorr",
+      "full_4.5pct_n_eff_ar1",
+      "full_4.5pct_q05",
+      "full_4.5pct_q25",
+      "full_4.5pct_q50",
+      "full_4.5pct_q75",
+      "full_4.5pct_q95",
+      "full_4.5pct_qskew"
+    ],
+    "parity_max_abs_diff": 0.0,
+    "scott_factor_minus_n_pow_minus_0p2": 0.0,
+    "tol": 1e-12
+  },
+  "definitions": {
+    "aligned": "closes dated on or before the longest expiry (n = 221): the date-ordered prefix of the 316 closes",
+    "bowley_quartile": "the same formula with the 25/50/75% quantiles (a robustness value, never called 'Bowley' for the 5/50/95 one)",
+    "expiry": "expiry_date = first close date + round(0.871 * 365.25) days = expiry_days_365_25; it must be the third Friday of its month (computed from the calendar) and must equal first close date + round(0.871 * 365) days (expiry_days_act365, the ACT/365 count) or the extract fails",
+    "fall_peak_to_trough_pct": "largest decline from a running peak within the aligned closes, % of the peak",
+    "fall_start_to_end_pct": "100 * (1 - last aligned close / first close)",
+    "full": "the 316-close window of Figure S1 (committed): the same statistics, recomputed here and asserted equal to realised.json's `realised` block to 1e-12",
+    "kde": "scipy gaussian_kde on z at the model rate, kernel s.d. h = Scott factor n^(-1/5) (n = 221), data pre-shrunk by (1 + h^2)^(-1/2), on linspace(-4.2, 4.2, 841): the construction of the committed realised.npz KDE, applied to the aligned sample",
+    "lag1_acf_standard": "standard sample autocorrelation at lag 1 (Box-Jenkins form) of the standardised levels z of that rate: sum_{t=1}^{n-1} (z_t - zbar)(z_{t+1} - zbar) / sum_{t=1}^{n} (z_t - zbar)^2, zbar the mean of z over the whole aligned sample (n = 221); one mean and one denominator for the whole sample, unlike lag1_autocorr (np.corrcoef of z[:-1] and z[1:]); unchanged by the affine standardisation (asserted on the un-standardised levels to 1e-12)",
+    "lag1_autocorr": "np.corrcoef(z[:-1], z[1:])[0, 1]",
+    "level": "S_i * exp(-r * i / 252), i = 0..n-1 the trading-day index counted from the first close of the full series; z = (level - mean)/sd, the mean and the ddof=1 standard deviation taken over the sample of the block that holds the numbers: the 221 aligned closes for the `aligned` block, z_his and z_his_original_rate; the 316 closes of the full window for the `full` block",
+    "model_rate": "r = 0.04, the calibrated model's rate: the statistics and the density estimate of Main Figure 5",
+    "months_past_expiry": "(last close of the FULL window - expiry) in days / (365.25/12), one decimal (months_past_expiry_exact is unrounded)",
+    "n_eff_acf": "n (1 - rho)/(1 + rho) with n = 221 and rho = lag1_acf_standard (AR(1) approximation); n_eff_ar1 is the same formula with rho = lag1_autocorr",
+    "n_eff_ar1": "n (1 - rho)/(1 + rho), AR(1) approximation",
+    "n_zlow": "number of standardised levels below -1 in that window's own standardisation",
+    "original_rate": "r = 0.045, the rate of the committed 316-close analysis (Figure S1); aligned.original_rate.qskew reproduces the `aligned.qskew` of realised.json to 1e-12 (asserted)",
+    "qskew": "(q95 + q05 - 2*q50)/(q95 - q05) from the 5/50/95% quantiles, np.quantile(method='linear'): the statistic of Figure 4 and of the implied curves of Figure 5"
+  },
+  "full": {
+    "S_first": 5752.509765625,
+    "S_last": 3165.159912109375,
+    "days_past_expiry": 133,
+    "end": "2002-11-01",
+    "fall_start_to_end_pct": 44.97775682149605,
+    "model_rate": {
+      "all_zlow_after_expiry": true,
+      "bowley_quartile": -0.4931365814520292,
+      "lag1_autocorr": 0.9925024912115732,
+      "n_eff_ar1": 1.1890638970806175,
+      "n_zlow": 67,
+      "n_zlow_after_expiry": 67,
+      "q05": -1.9505800190022096,
+      "q25": -0.7470632369572712,
+      "q50": 0.4007682259270582,
+      "q75": 0.7904136116349704,
+      "q95": 1.0716106059518316,
+      "qskew": -0.5560555482598157,
+      "rate": 0.04,
+      "rate_pct": 4.0,
+      "z_max": 1.6997002028953412,
+      "z_min": -2.4479903918521613
+    },
+    "months_past_expiry": 4.4,
+    "months_past_expiry_exact": 4.369609856262834,
+    "n": 316,
+    "n_after_expiry": 95,
+    "original_rate": {
+      "all_zlow_after_expiry": true,
+      "bowley_quartile": -0.4783366821608604,
+      "lag1_autocorr": 0.9925970690298063,
+      "n_eff_ar1": 1.1740086457721406,
+      "n_zlow": 67,
+      "n_zlow_after_expiry": 67,
+      "q05": -1.9501771360431244,
+      "q25": -0.7463769096227882,
+      "q50": 0.3929832457429612,
+      "q75": 0.7950313082946153,
+      "q95": 1.0668601339753354,
+      "qskew": -0.5532856720538616,
+      "rate": 0.045,
+      "rate_pct": 4.5,
+      "z_max": 1.7101723102807258,
+      "z_min": -2.442414846613623
+    },
+    "start": "2001-08-07",
+    "window_years": 1.253968253968254,
+    "z_low_threshold": -1.0
+  },
+  "grid": {
+    "n_z_window": 841,
+    "quartile_probs": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "tail_probs": [
+      0.05,
+      0.5,
+      0.95
+    ],
+    "z_window": [
+      -4.2,
+      4.2
+    ]
+  },
+  "key": "realised_aligned",
+  "notes": {
+    "day_count": "the 365.25 rule used here does not reproduce tau = 0.373 or 0.603, which ACT/365 does; the longest expiry is the same under both",
+    "expiry_metadata": "NOT verified against the quote files: the CSVs that hold the maturity dates are 0-byte Dropbox placeholders in the main checkout and absent from this worktree. The expiry is derived from tau = 0.871 and the third-Friday rule (both day counts agree on 21 Jun 2002; the other expiries are also third Fridays). Confirm against the source: if it differs, n changes.",
+    "rates": "main Figure 5: 4.0% (model rate); Figure S1 and the committed analysis: 4.5%",
+    "scope": "Qualitative only (shared sign of the asymmetry); not a forecast validation or a goodness-of-fit test. Realised: physical measure P, ONE serially dependent path (lag-1 autocorrelation about 0.97), a multi-time occupation distribution of index levels. Implied: risk-neutral measure Q, single-maturity terminal densities."
+  },
+  "sources": {
+    "w3_compute_py": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_compute.py",
+      "sha256": "e8a4c4e8a8a23b697e7c700f3bff66e45cbe47f0b79a582050e7cd4164c51bfe"
+    },
+    "w3_data_npz": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_data.npz",
+      "sha256": "24475732da16a6feab408d9b8cc072259769177c5647832cdcec45dd3308150b"
+    },
+    "w3_notes_md": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/PUBFIG_REALISED.md",
+      "sha256": "b7b7d6c61fcc861211f5946f047dc2922f81b73b18bf8f5ccf177dd2f87378ab"
+    },
+    "w3_render_py": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_render.py",
+      "sha256": "686377878554e5ee2991a773f9968f035f805028a3798fb580b464071fb36965"
+    },
+    "w3_stats_json": {
+      "path": "Synthetic_Data_Tensorflow_Advanced/paper_figures/provenance/snapshots/realised_W3/Synthetic_Data_Tensorflow_Advanced/nn_boundary_deficit_results/forward_test/pubfig_realised_stats.json",
+      "sha256": "2085ee42565753be9947c184faf2c52c657c57be56cc4066ff1cee683ab83385"
+    }
+  }
+}

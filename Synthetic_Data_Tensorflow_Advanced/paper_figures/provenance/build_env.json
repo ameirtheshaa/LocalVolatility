@@ -1,0 +1,18 @@
+{
+  "python": "3.12.7",
+  "platform": "macOS-15.7.7-arm64-arm-64bit",
+  "numpy": "2.4.4",
+  "scipy": "1.17.1",
+  "matplotlib": "3.10.8",
+  "tensorflow": "2.19.0",
+  "pdflatex": "pdfTeX 3.141592653-2.6-1.40.27 (TeX Live 2025)",
+  "fonts": {
+    "DejaVuSans.ttf": "3fdf69cabf06049ea70a00b5919340e2ce1e6d02b0cc3c4b44fb6801bd1e0d22",
+    "cmb10.ttf": "074497b50c43ea57597181591f9893d38fc12a87e95104f5657fc2481f61a23a",
+    "cmex10.ttf": "af28f0c170723ac776a71bfa595aca09e98d15ae5c3d54ce19afd5619c96a905",
+    "cmmi10.ttf": "3092965b8811fd6a6765799664845181fc1dd1330b937f915808c485d316234d",
+    "cmr10.ttf": "4dd9761b058c009db9b2145f55ee6617d093c273dd3d6c5b3e43ff6110fa9bf6",
+    "cmsy10.ttf": "bb226ed932f3f100cd0e52f5e4912ee553b41b69e7bfdb8d3854db0eb6605232"
+  },
+  "font_dir": "/opt/anaconda3/lib/python3.12/site-packages/matplotlib/mpl-data/fonts/ttf"
+}
