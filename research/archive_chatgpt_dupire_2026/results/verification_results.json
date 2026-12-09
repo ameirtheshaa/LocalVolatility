@@ -1,0 +1,298 @@
+{
+  "verdict": "PASS",
+  "checks": [
+    {
+      "name": "frozen_source_integrity",
+      "verdict": "PASS",
+      "value": [],
+      "reference": "all 108 local source hashes unchanged",
+      "tolerance": "exact SHA-256"
+    },
+    {
+      "name": "no_training_calls",
+      "verdict": "PASS",
+      "value": [],
+      "reference": "no training API called",
+      "tolerance": "exact"
+    },
+    {
+      "name": "raw_nonuniform_FD",
+      "verdict": "PASS",
+      "value": 2.370336999596434e-17,
+      "reference": "three-point quadratic second derivative",
+      "tolerance": 1e-12
+    },
+    {
+      "name": "negative_FD_retained",
+      "verdict": "PASS",
+      "value": 15,
+      "reference": 15,
+      "tolerance": "exact"
+    },
+    {
+      "name": "uneven_grid_polynomial_control",
+      "verdict": "PASS",
+      "value": 0.0,
+      "reference": 0,
+      "tolerance": 1e-12
+    },
+    {
+      "name": "uneven_grid_negative_control",
+      "verdict": "PASS",
+      "value": [
+        10.0,
+        9.5,
+        3.625
+      ],
+      "reference": "uniform-spacing formula must fail",
+      "tolerance": "not equal to 2"
+    },
+    {
+      "name": "GBM_analytic_mass",
+      "verdict": "PASS",
+      "value": 1.0000000000204363,
+      "reference": 1,
+      "tolerance": 1e-06
+    },
+    {
+      "name": "GBM_analytic_infinite_integral",
+      "verdict": "PASS",
+      "value": 1.0000000000000042,
+      "reference": 1,
+      "tolerance": 1e-09
+    },
+    {
+      "name": "GBM_NN_signed_mass_compatibility",
+      "verdict": "PASS",
+      "value": 0.9999999313116285,
+      "reference": 1.0000000000204363,
+      "tolerance": 0.0001
+    },
+    {
+      "name": "GBM_NN_signed_mean_compatibility",
+      "verdict": "PASS",
+      "value": 1020.2006609079274,
+      "reference": 1020.2013400267558,
+      "tolerance": "relative 1e-4"
+    },
+    {
+      "name": "GBM_MC_mean",
+      "verdict": "PASS",
+      "value": 0.6497093642137907,
+      "reference": 0,
+      "tolerance": "5 standard errors; 200000 paths, seed 20261102"
+    },
+    {
+      "name": "GBM_MC_distribution",
+      "verdict": "PASS",
+      "value": 0.0023396641766142423,
+      "reference": "GBM CDF",
+      "tolerance": 0.006022594486291647
+    },
+    {
+      "name": "GBM_distribution_negative_control",
+      "verdict": "PASS",
+      "value": 0.102864623542123,
+      "reference": "20% level shift must fail same bound",
+      "tolerance": 0.006022594486291647
+    },
+    {
+      "name": "GBM_histogram_mass",
+      "verdict": "PASS",
+      "value": 1.0,
+      "reference": 1,
+      "tolerance": 1e-12
+    },
+    {
+      "name": "GBM_paths_and_steps",
+      "verdict": "PASS",
+      "value": [
+        200000,
+        500
+      ],
+      "reference": [
+        200000,
+        500
+      ],
+      "tolerance": "exact"
+    },
+    {
+      "name": "forward_coordinate_Jacobian",
+      "verdict": "PASS",
+      "value": [
+        0.0,
+        0.0
+      ],
+      "reference": [
+        0,
+        0
+      ],
+      "tolerance": 1e-12
+    },
+    {
+      "name": "missing_Jacobian_negative_control",
+      "verdict": "PASS",
+      "value": 0.0001711961250694852,
+      "reference": "omitted Jacobian must lose mass",
+      "tolerance": "difference > 0.9"
+    },
+    {
+      "name": "Nicolas_exact_window",
+      "verdict": "PASS",
+      "value": [
+        316,
+        "2001-08-07",
+        "2002-11-01"
+      ],
+      "reference": [
+        316,
+        "2001-08-07",
+        "2002-11-01"
+      ],
+      "tolerance": "exact"
+    },
+    {
+      "name": "separate_standardization",
+      "verdict": "PASS",
+      "value": [
+        7.195369476051647e-16,
+        -1.1102230246251565e-16,
+        0.0,
+        1.942890293094024e-16,
+        0.0
+      ],
+      "reference": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "tolerance": 1e-10
+    },
+    {
+      "name": "realised_histogram_complete",
+      "verdict": "PASS",
+      "value": 0.9999999999999999,
+      "reference": 1,
+      "tolerance": 1e-12
+    },
+    {
+      "name": "all_maturities",
+      "verdict": "PASS",
+      "value": [
+        0.123,
+        0.2,
+        0.373,
+        0.603,
+        0.871
+      ],
+      "reference": [
+        0.123,
+        0.2,
+        0.373,
+        0.603,
+        0.871
+      ],
+      "tolerance": "exact"
+    },
+    {
+      "name": "mean_table_recomputed",
+      "verdict": "PASS",
+      "value": 0.0,
+      "reference": 0,
+      "tolerance": 1e-09
+    },
+    {
+      "name": "finite_support_integration_by_parts",
+      "verdict": "PASS",
+      "value": 1.4191797963887552e-07,
+      "reference": 0,
+      "tolerance": "relative 1e-6"
+    },
+    {
+      "name": "mean_identity_compatibility",
+      "verdict": "PASS",
+      "value": 4.057882430696935e-05,
+      "reference": 0,
+      "tolerance": "relative 1e-4"
+    },
+    {
+      "name": "simple_one_panel_figures",
+      "verdict": "PASS",
+      "value": [
+        [
+          1,
+          2,
+          3,
+          0
+        ],
+        [
+          1,
+          3,
+          3,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          0
+        ]
+      ],
+      "reference": "one panel, <=3 legend entries/objects, no paragraphs",
+      "tolerance": "exact"
+    },
+    {
+      "name": "explicit_standardization_axis",
+      "verdict": "PASS",
+      "value": "Distance from each distribution's own average\n(standard deviations)",
+      "reference": "plain English label",
+      "tolerance": "exact"
+    },
+    {
+      "name": "PDF_pages",
+      "verdict": "PASS",
+      "value": 5,
+      "reference": 5,
+      "tolerance": "exact"
+    },
+    {
+      "name": "ten_individual_exports",
+      "verdict": "PASS",
+      "value": 10,
+      "reference": 10,
+      "tolerance": "nonempty files"
+    },
+    {
+      "name": "deterministic_render",
+      "verdict": "PASS",
+      "value": [],
+      "reference": "byte-identical 12 outputs",
+      "tolerance": "SHA-256 exact"
+    }
+  ],
+  "scientific_claims": {
+    "mean_boundary_identity": "PASS",
+    "unqualified_GBM_probability_density_recovery": "FAIL",
+    "risk_neutral_equals_real_world_forecast": "not claimed"
+  },
+  "limitations": [
+    "GBM NN is signed: negative mass 0.007482916042263748. Do not claim global recovery.",
+    "DAX NN also has negative extrapolated density; signed moments are not proof of nonnegativity.",
+    "No numeric NN shape-accuracy threshold was supplied in the handoff; shape discrepancies are reported, not assigned an invented accuracy PASS.",
+    "Realised occupation and risk-neutral terminal laws describe different measures and time horizons."
+  ]
+}

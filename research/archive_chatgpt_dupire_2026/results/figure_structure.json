@@ -1,0 +1,108 @@
+[
+  {
+    "stem": "01_nn_vs_finite_difference",
+    "panels": 1,
+    "legend": [
+      "NN",
+      "Finite difference"
+    ],
+    "title": "Density from DAX option prices",
+    "xlabel": "Strike K",
+    "ylabel": "Density",
+    "explanatory_texts": 0,
+    "plot_objects": 3,
+    "xlim": [
+      3400.0,
+      10200.0
+    ],
+    "ylim": [
+      -0.00015946150502045065,
+      0.0033397593250715763
+    ]
+  },
+  {
+    "stem": "02_gbm_synthetic_check",
+    "panels": 1,
+    "legend": [
+      "Analytical",
+      "NN",
+      "Monte Carlo"
+    ],
+    "title": "Synthetic geometric Brownian motion",
+    "xlabel": "Terminal asset price $S_T$",
+    "ylabel": "Density",
+    "explanatory_texts": 0,
+    "plot_objects": 3,
+    "xlim": [
+      0.0,
+      5000.0
+    ],
+    "ylim": [
+      -4.402130792099464e-05,
+      0.0010124747032953802
+    ]
+  },
+  {
+    "stem": "03_market_vs_lognormal",
+    "panels": 1,
+    "legend": [
+      "Market-implied",
+      "Lognormal"
+    ],
+    "title": "Market-implied distribution vs lognormal",
+    "xlabel": "Future level / forward",
+    "ylabel": "Density",
+    "explanatory_texts": 0,
+    "plot_objects": 2,
+    "xlim": [
+      0.25,
+      1.6
+    ],
+    "ylim": [
+      -0.02,
+      3.5242688352253415
+    ]
+  },
+  {
+    "stem": "04_price_vs_volatility",
+    "panels": 1,
+    "legend": [
+      "From prices",
+      "From volatility"
+    ],
+    "title": "Price and volatility networks",
+    "xlabel": "Terminal DAX level",
+    "ylabel": "Density",
+    "explanatory_texts": 0,
+    "plot_objects": 2,
+    "xlim": [
+      2000.0,
+      8500.0
+    ],
+    "ylim": [
+      -3.020914725069745e-05,
+      0.0006035751259153153
+    ]
+  },
+  {
+    "stem": "05_realised_dax_comparison",
+    "panels": 1,
+    "legend": [
+      "Realised DAX",
+      "Option-implied"
+    ],
+    "title": "Distribution shapes: realised DAX vs option-implied",
+    "xlabel": "Distance from each distribution's own average\n(standard deviations)",
+    "ylabel": "Density",
+    "explanatory_texts": 0,
+    "plot_objects": 2,
+    "xlim": [
+      -4.25,
+      4.25
+    ],
+    "ylim": [
+      0.0,
+      0.7575949367088607
+    ]
+  }
+]
